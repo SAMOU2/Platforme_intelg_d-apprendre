@@ -202,7 +202,7 @@ public final class Router {
             // Ne pas réutiliser le profil d'une précédente session, même si le prochain
             // compte a le même rôle. La nouvelle barre lira le nom authentifié après connexion.
             root.getStyleClass().add("racine--login");
-            root.setLeft(null);
+            root.setRight(null);
             barreLaterale = null;
         } else {
             boolean nouvelle = barreLaterale == null || barreLaterale.role() != Session.role();
@@ -219,7 +219,7 @@ public final class Router {
                 barreLaterale.setManaged(true);
             }
             barreLaterale.setActive(route);
-            root.setLeft(barreLaterale);
+            root.setRight(barreLaterale);
         }
         barreTitre.afficherBoutonLaterale(!public_);
         barreTitre.afficherBoutonTheme(!public_);

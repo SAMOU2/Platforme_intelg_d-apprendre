@@ -162,9 +162,9 @@
 /* ------------------------------------------------------ barre latérale */
 .barre-laterale {
     -fx-background-color: -color-barre-laterale;
-    -fx-background-radius: 0 0 0 12;
-    -fx-border-color: transparent -color-separateur transparent transparent;
-    -fx-border-width: 0 0.5 0 0;
+    -fx-background-radius: 0 0 12 0;
+    -fx-border-color: transparent transparent transparent -color-separateur;
+    -fx-border-width: 0 0 0 0.5;
     -fx-padding: 8 10 10 10;
     -fx-spacing: 2;
     -fx-min-width: 244;
