@@ -71,6 +71,8 @@ public final class Router {
     private String current;
     private boolean retour = false;
     private boolean lateraleReduite = false;
+    private boolean lateraleADroite = true;
+    private boolean deplacementLaterale;
 
     public void init(Stage stage, Scene scene, BorderPane root) {
         this.stage = stage;
@@ -83,7 +85,7 @@ public final class Router {
         fr.ihm2026.ui.commun.Accessibilite.installer(scene, () -> {
             java.util.List<javafx.scene.Node> regions = new java.util.ArrayList<>();
             regions.add(barreTitre);
-            if (barreLaterale != null && root.getLeft() == barreLaterale)
+            if (barreLaterale != null && (root.getLeft() == barreLaterale || root.getRight() == barreLaterale))
                 regions.add(barreLaterale);
             if (!contenu.getChildren().isEmpty())
                 regions.add(contenu.getChildren().get(contenu.getChildren().size() - 1));
@@ -202,6 +204,7 @@ public final class Router {
             // Ne pas réutiliser le profil d'une précédente session, même si le prochain
             // compte a le même rôle. La nouvelle barre lira le nom authentifié après connexion.
             root.getStyleClass().add("racine--login");
+            root.setLeft(null);
             root.setRight(null);
             barreLaterale = null;
         } else {
@@ -219,7 +222,7 @@ public final class Router {
                 barreLaterale.setManaged(true);
             }
             barreLaterale.setActive(route);
-            root.setRight(barreLaterale);
+            placerLaterale();
         }
         barreTitre.afficherBoutonLaterale(!public_);
         barreTitre.afficherBoutonTheme(!public_);
@@ -252,20 +255,39 @@ public final class Router {
         }
     }
 
-    /**
-     * Réduit la barre latérale en rail d'icônes ou l'agrandit avec ses libellés.
-     * L'état est conservé d'un écran à l'autre : c'est un réglage d'espace de travail,
-     * pas un masquage de la navigation.
-     */
+    /** Déplace la navigation et son bouton ensemble, sans masquer les libellés. */
     public void basculerLaterale() {
-        lateraleReduite = !lateraleReduite;
-        if (barreLaterale != null) {
-            barreLaterale.setReduite(lateraleReduite);
-            Animations.basculerLaterale(barreLaterale, lateraleReduite);
-        }
-        if (barreTitre != null) {
-            barreTitre.rafraichirLaterale(lateraleReduite);
-        }
+        if (barreLaterale == null || deplacementLaterale) return;
+        double ancienX = barreLaterale.localToScene(0, 0).getX();
+        lateraleADroite = !lateraleADroite;
+        placerLaterale();
+        root.applyCss();
+        root.layout();
+        barreTitre.rafraichirLaterale(lateraleReduite);
+        if (!Animations.actives()) return;
+        deplacementLaterale = true;
+        var panneau = barreLaterale;
+        var mouvement = new javafx.animation.TranslateTransition(javafx.util.Duration.millis(360), panneau);
+        mouvement.setFromX(ancienX - panneau.localToScene(0, 0).getX());
+        mouvement.setToX(0);
+        mouvement.setInterpolator(javafx.animation.Interpolator.EASE_BOTH);
+        mouvement.setOnFinished(e -> {
+            panneau.setTranslateX(0);
+            deplacementLaterale = false;
+        });
+        mouvement.play();
+    }
+
+    private void placerLaterale() {
+        root.setLeft(null);
+        root.setRight(null);
+        barreLaterale.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("a-gauche"), !lateraleADroite);
+        if (lateraleADroite) root.setRight(barreLaterale);
+        else root.setLeft(barreLaterale);
+    }
+
+    public boolean lateraleADroite() {
+        return lateraleADroite;
     }
 
     public boolean lateraleReduite() {
