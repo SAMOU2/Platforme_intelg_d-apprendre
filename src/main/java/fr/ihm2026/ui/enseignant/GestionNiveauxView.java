@@ -14,7 +14,7 @@ final class GestionNiveauxView extends VBox {
     GestionNiveauxView() {
         super(12);
         getChildren().add(new EnteteVue("Mes niveaux et contenus pédagogiques",
-                "Créer → publier cours et entraînement → préparer le test → publier le niveau pour mes apprenants."));
+                "Les apprenants ne voient que ce qui est publié."));
         etat.setWrapText(true);
         niveaux.setCellFactory(v -> new ListCell<>() {
             @Override protected void updateItem(JsonNode n,boolean vide){super.updateItem(n,vide);

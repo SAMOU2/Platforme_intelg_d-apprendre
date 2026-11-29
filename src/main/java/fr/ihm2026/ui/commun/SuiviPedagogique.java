@@ -28,7 +28,6 @@ public final class SuiviPedagogique extends VBox {
     public SuiviPedagogique(boolean enseignant) {
         super(10);
         if (enseignant) {
-            getChildren().add(new Label("Créez et publiez vos niveaux depuis « Mes niveaux et contenus » dans le menu."));
             Button contenus = new Button("Publier cours et entraînement (mes niveaux)");
             contenus.setOnAction(e -> publierContenus(getScene().getWindow()));
             Button sujet = new Button("Préparer le test final (mes niveaux)");

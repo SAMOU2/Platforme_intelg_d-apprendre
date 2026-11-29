@@ -39,8 +39,7 @@ public class ConditionsView extends BorderPane {
         }
         getStyleClass().add("vue");
         setTop(new EnteteVue("Créer un niveau et fixer ses conditions",
-                "Parcours " + Session.langage().label() + " · les conditions sont enregistrées comme des données, "
-                        + "jamais codées en dur (BNF-09)."));
+                "Parcours " + Session.langage().label() + " · conditions enregistrées comme des données."));
 
         TextField titre = new TextField("Niveau 4 — Structures de données");
         titre.getStyleClass().add("champ");

@@ -1561,14 +1561,6 @@
     -fx-background-radius: 24;
     -fx-padding: 40 44 36 44;
 }
-.connexion-nuit .connexion-bienvenue {
-    -fx-background-color: -color-connexion-nuance-1c3457;
-    -fx-background-radius: 20;
-    -fx-text-fill: -color-connexion-accent-clair;
-    -fx-font-size: 12px;
-    -fx-font-weight: bold;
-    -fx-padding: 7 15;
-}
 .connexion-nuit .connexion-titre { -fx-font-size: 32px; -fx-text-fill: -color-connexion-texte; }
 .connexion-nuit .connexion-sous-titre { -fx-font-size: 15px; -fx-text-fill: -color-connexion-texte-secondaire; }
 .connexion-nuit .connexion-reseau-bouton {

@@ -66,8 +66,7 @@ public class OffresEnseignantsView extends BorderPane {
         getStyleClass().add("vue");
         setTop(new EnteteVue("Enseignants disponibles — " + Session.langage().label(),
                 "1 · S'inscrire en donnant votre nom · 2 · l'enseignant (ou son bot) accepte · "
-                        + "3 · vos cours s'ouvrent. La liste se synchronise toute seule : "
-                        + "une acceptation apparaît sans rien faire."));
+                        + "3 · vos cours s'ouvrent."));
 
         if (!Reseau.sessionCompteInstallee()) {
             EtatVide vide = new EtatVide("Le catalogue des enseignants est publié par le serveur "
@@ -204,8 +203,7 @@ public class OffresEnseignantsView extends BorderPane {
             }
         }
         etat.setText(offres.size() + " enseignant(s) disponible(s) en " + Session.langage().label()
-                + " · " + acces + " accès accordé(s) · " + attente + " demande(s) en attente."
-                + " Liste relue automatiquement toutes les 5 secondes.");
+                + " · " + acces + " accès accordé(s) · " + attente + " demande(s) en attente.");
     }
 
     private VBox carte(JsonNode offre) {

@@ -95,7 +95,7 @@ final class DemandesInscriptionView extends VBox {
         });
         FlowPane actions = new FlowPane(8, 8, accepter, refuser, actualiser);
 
-        getChildren().addAll(titre, aide, etat, table, actions);
+        getChildren().addAll(aide, etat, table, actions);
 
         suivi = new ActualisationVue<>(this,
                 () -> SuiviPedagogique.appeler(SuiviPedagogique.demande("demandes-recues")),
