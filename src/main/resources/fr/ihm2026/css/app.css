@@ -1623,3 +1623,16 @@
     -fx-background-color: transparent;
     -fx-padding: 0;
 }
+
+/* Le séparateur suit le côté choisi pour la navigation. */
+.barre-laterale:a-gauche {
+    -fx-background-radius: 0 0 0 12;
+    -fx-border-color: transparent -color-separateur transparent transparent;
+    -fx-border-width: 0 0.5 0 0;
+}
+.icone-theme-animee {
+    -fx-text-fill: -color-texte;
+    -fx-font-size: 20;
+    -fx-min-width: 24;
+    -fx-alignment: center;
+}
