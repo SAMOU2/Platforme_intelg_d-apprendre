@@ -28,6 +28,10 @@ import javafx.scene.layout.VBox;
 public class PanneauAssistant extends VBox {
 
     private boolean demandeEnCours;
+    private boolean verificationEnCours;
+    private final java.util.List<Long> copiesOuvertes = new java.util.ArrayList<>();
+    private final Button entrainer = new Button("Abandonner le test et réactiver l’IA");
+    private Runnable retourEntrainement = () -> {};
     /** Vrai pendant une copie ouverte : le serveur refuse l'IA (RG-13), le panneau l'explique. */
     private boolean verrouille;
     /** Action proposee quand l'assistance est suspendue : rouvrir la copie en cours. */
@@ -85,7 +89,11 @@ public class PanneauAssistant extends VBox {
             }
         });
 
-        getChildren().addAll(titre, mention, scroll, actions, champ, reprendre, pied);
+        entrainer.getStyleClass().add("btn-secondaire");
+        entrainer.setWrapText(true);
+        entrainer.setMaxWidth(Double.MAX_VALUE);
+        entrainer.setOnAction(e -> libererEntrainement());
+        getChildren().addAll(titre, mention, scroll, actions, champ, reprendre, entrainer, pied);
         setPadding(new Insets(10));
         rafraichirEtat();
     }
@@ -100,18 +108,23 @@ public class PanneauAssistant extends VBox {
         // La copie peut demarrer apres l'affichage du panneau (sujet charge en arriere-plan) :
         // l'etat est relu ici, pas seulement au changement d'onglet.
         boolean suspendue = verrouille || Session.evaluationEnCours();
-        boolean dispo = etat.disponible() && !demandeEnCours && !suspendue;
+        boolean dispo = etat.disponible() && !demandeEnCours && !verificationEnCours && !suspendue;
+        entrainer.setVisible(!copiesOuvertes.isEmpty());
+        entrainer.setManaged(!copiesOuvertes.isEmpty());
+        entrainer.setDisable(verificationEnCours || demandeEnCours);
         champ.setDisable(!dispo);
         actions.forEach(b -> b.setDisable(!dispo));
         // Le chemin de sortie est propose la ou le blocage est explique, pas seulement decrit.
         boolean sortie = suspendue && reprise != null;
         reprendre.setVisible(sortie);
         reprendre.setManaged(sortie);
-        if (suspendue) {
+        if (verificationEnCours) {
+            pied.setText("Vérification des copies ouvertes sur PC1…");
+        } else if (suspendue) {
             // Explication explicite : un panneau visible mais inerte doit dire pourquoi.
             pied.setText("Assistance suspendue : une copie de test est ouverte. Reprenez "
                     + "l'onglet « 3 · Test final » pour la soumettre ou l'abandonner, puis "
-                    + "revenez ici : l'aide IA se réactive.");
+                    + "revenez ici, ou abandonnez explicitement la tentative avec le bouton ci-dessus pour réactiver l’IA.");
         } else if (demandeEnCours) {
             pied.setText("Consultation du cours en cours…");
         } else if (!etat.disponible()) {
@@ -140,6 +153,62 @@ public class PanneauAssistant extends VBox {
     public void surReprise(Runnable action) {
         reprise = action;
         rafraichirEtat();
+    }
+
+    /** Relit le serveur : le drapeau local ne détecte pas les copies d'une ancienne session. */
+    public void synchroniserCopies(Runnable apresAbandon) {
+        retourEntrainement = apresAbandon;
+        if (!fr.ihm2026.reseau.Reseau.sessionCompteInstallee() || verificationEnCours) return;
+        verificationEnCours = true;
+        rafraichirEtat();
+        fr.ihm2026.core.TaskRunner.run(() ->
+                fr.ihm2026.ui.commun.SuiviPedagogique.appeler(
+                        fr.ihm2026.ui.commun.SuiviPedagogique.demande("copies")), copies -> {
+            copiesOuvertes.clear();
+            for (var copie : copies) {
+                if ("EN_COURS".equals(copie.path("statut").asText()))
+                    copiesOuvertes.add(copie.path("id").asLong());
+            }
+            verificationEnCours = false;
+            verrouille = !copiesOuvertes.isEmpty();
+            if (verrouille) Session.demarrerEvaluation();
+            else Session.terminerEvaluation();
+            rafraichirEtat();
+        }, erreur -> {
+            verificationEnCours = false;
+            rafraichirEtat();
+            pied.setText("Vérification des copies impossible : " + erreur.getMessage());
+        });
+    }
+
+    private void libererEntrainement() {
+        if (verificationEnCours || demandeEnCours || copiesOuvertes.isEmpty()) return;
+        if (!fr.ihm2026.ui.commun.Dialogue.confirmer(getScene().getWindow(),
+                "Revenir à l’entraînement avec IA ?",
+                "Les " + copiesOuvertes.size() + " tentative(s) de test encore ouverte(s) seront abandonnées. "
+                        + "Les réponses non soumises seront perdues. Cette action ne valide aucun niveau.",
+                "Abandonner et s’entraîner")) return;
+        var ids = java.util.List.copyOf(copiesOuvertes);
+        verificationEnCours = true;
+        rafraichirEtat();
+        fr.ihm2026.core.TaskRunner.run(() -> {
+            for (long id : ids) {
+                fr.ihm2026.ui.commun.SuiviPedagogique.appeler(
+                        fr.ihm2026.ui.commun.SuiviPedagogique.demande("abandonner").put("id", id));
+            }
+            return true;
+        }, ok -> {
+            verificationEnCours = false;
+            copiesOuvertes.clear();
+            verrouille = false;
+            Session.terminerEvaluation();
+            retourEntrainement.run();
+            rafraichirEtat();
+        }, erreur -> {
+            verificationEnCours = false;
+            rafraichirEtat();
+            pied.setText("Abandon impossible : " + erreur.getMessage() + ". Réessayez ou ouvrez Mes copies.");
+        });
     }
 
     private Button bouton(String libelle, String type) {
@@ -172,7 +241,11 @@ public class PanneauAssistant extends VBox {
 
     /** Un seul chemin : tout passe par le service, donc par les garde-fous. */
     private void echanger(String question) {
-        if (demandeEnCours) return;
+        if (demandeEnCours || verificationEnCours) return;
+        if (verrouille || Session.evaluationEnCours()) {
+            rafraichirEtat();
+            return;
+        }
         demandeEnCours = true;
         rafraichirEtat();
         ajouter(bulle(question, "ia-utilisateur"));
@@ -216,6 +289,11 @@ public class PanneauAssistant extends VBox {
             ajouter(lien);
         }
         // Le pied suit toujours l'etat reel : verrouillage, indisponibilite, ou rappel des limites.
+        if (reponse.motif() == MotifRefus.TEST_EN_COURS) {
+            verrouille = true;
+            Session.demarrerEvaluation();
+            synchroniserCopies(retourEntrainement);
+        }
         rafraichirEtat();
     }
 
