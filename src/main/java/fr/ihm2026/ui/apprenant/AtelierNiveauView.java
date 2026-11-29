@@ -39,7 +39,6 @@ public class AtelierNiveauView extends BorderPane {
     private final Button etapeCours = new Button("1 · Cours et explications");
     private final Button etapeExercices = new Button("2 · Entraînement avec IA");
     private final Button etapeTest = new Button("3 · Test final sans IA");
-    private final Label fil = new Label("Cours → exercices → test : tout se suit dans cette fenêtre.");
     private final StackPane corps = new StackPane();
     private final VBox panneauCours = new VBox(12);
     private final VBox panneauExercices = new VBox(12);
@@ -87,9 +86,7 @@ public class AtelierNiveauView extends BorderPane {
 
         etape = Session.etapeAtelier();
         etapeDemandee = etape;
-        fil.getStyleClass().add("texte-secondaire");
-        fil.setWrapText(true);
-        HBox barreEtapes = new HBox(8, etapeCours, etapeExercices, etapeTest, fil);
+        HBox barreEtapes = new HBox(8, etapeCours, etapeExercices, etapeTest);
         barreEtapes.getStyleClass().add("barre-actions");
         entete.getChildren().addAll(new EnteteVue("Niveau en cours de chargement",
                 "Cours publiés, entraînement avec aide IA, puis test final sans IA."), barreEtapes);
@@ -205,8 +202,8 @@ public class AtelierNiveauView extends BorderPane {
                 brouillon.setText(contenu.path("exercices").path(0).path("code_depart").asText(""));
                 remplissage = false;
             }
-            panneauExercices.getChildren().addAll(brouillon, new Label("Brouillon local : aucune "
-                    + "exécution automatique ni note. L'aide IA est disponible à cette étape."));
+            panneauExercices.getChildren().addAll(brouillon, new Label("Brouillon local : non exécuté, "
+                    + "non noté."));
         }
 
         rafraichirEtapes();

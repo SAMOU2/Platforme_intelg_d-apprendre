@@ -68,9 +68,8 @@ final class ParcoursServeurView extends VBox {
                             +(!n.path("periode_ouverte").asBoolean()?" · Hors période":"")
                             +(!n.path("affecte").asBoolean()?" · Inscription à un enseignant requise":""));
                     disponibilite.setWrapText(true);
-                    Label suite=new Label("Cours → exercices → test final dans la même fenêtre, puis soumission → correction de l'enseignant → note et décision publiées → niveau suivant si validé.");suite.setWrapText(true);
                     javafx.scene.layout.FlowPane actions=new javafx.scene.layout.FlowPane(8,8,cours,exercices,test);
-                    VBox carte=new VBox(8,titre,note,disponibilite,actions,suite);carte.getStyleClass().add("card");niveaux.getChildren().add(carte);
+                    VBox carte=new VBox(8,titre,note,disponibilite,actions);carte.getStyleClass().add("card");niveaux.getChildren().add(carte);
                 });
             },erreur -> etat.setText("Connexion interrompue. Nouvelle tentative automatique… " + erreur.getMessage()));
         actualiser.setOnAction(e -> suivi.actualiser());

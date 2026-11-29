@@ -321,23 +321,11 @@ public class ComptesView extends BorderPane {
 
         resumeInscriptions.getStyleClass().add("texte-secondaire");
         resumeInscriptions.setFocusTraversable(true);
-        Label note = new Label("Les comptes en attente ne peuvent pas se connecter. Le bot ne pré-accepte que des apprenants selon la politique PC1 ; les enseignants et les exceptions restent à valider ici. Toute décision est journalisée.");
+        Label note = new Label("Les comptes en attente ne peuvent pas se connecter. Le bot ne pré-accepte que des apprenants ; les cas particuliers se valident ici. Toute décision est journalisée.");
         note.getStyleClass().add("texte-secondaire");
-
-        // Périmètre administrateur : les comptes, leurs rôles et l'approbation des inscriptions.
-        // Publier un cours, préparer un sujet de test et ouvrir l'accès d'un apprenant sont des
-        // actes d'enseignant : ils ne se font plus ici. L'apprenant choisit son enseignant dans
-        // son propre catalogue, et l'enseignant (ou le bot de son offre) accepte la demande.
-        Label perimetre = new Label("Ce que l'administrateur ne fait plus : affecter un apprenant à un "
-                + "enseignant, publier le cours et l'entraînement d'un niveau, ni configurer le sujet "
-                + "d'un test. Chaque apprenant s'inscrit lui-même auprès d'un enseignant publié dans "
-                + "son catalogue ; l'enseignant accepte la demande (ou active le bot de son offre), "
-                + "et l'accès aux cours s'ouvre alors. Ces décisions apparaissent dans le journal "
-                + "d'audit comme les vôtres.");
-        perimetre.getStyleClass().add("texte-secondaire");
-        perimetre.setWrapText(true);
+        note.setWrapText(true);
         VBox contenu = new VBox(12, resumeInscriptions, filtres, bandeauEtatListe, table, pagination, barre,
-                perimetre, note);
+                note);
         contenu.getStyleClass().add("colonne");
         setCenter(contenu);
         BorderPane.setMargin(contenu, new Insets(4, 0, 0, 0));

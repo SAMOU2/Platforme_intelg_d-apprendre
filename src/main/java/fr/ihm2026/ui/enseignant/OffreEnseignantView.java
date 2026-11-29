@@ -46,10 +46,8 @@ final class OffreEnseignantView extends VBox {
         super(8);
         Label entete = new Label("Ce que les apprenants voient avant de s'inscrire");
         entete.getStyleClass().add("titre-bloc");
-        Label aide = new Label("Une offre par langage : titre, présentation, ouverture aux "
-                + "nouvelles demandes et bot d'acceptation. Elle peut être publiée avant vos "
-                + "niveaux. Les apprenants s'inscrivent depuis leur propre interface ; vous "
-                + "retrouvez leurs demandes dans « Mes apprenants et copies ».");
+        Label aide = new Label("Une offre par langage, publiable avant vos niveaux. Les apprenants "
+                + "s'inscrivent depuis leur interface ; leurs demandes arrivent dans « Mes apprenants et copies ».");
         aide.setWrapText(true);
         aide.getStyleClass().add("texte-secondaire");
         etat.setWrapText(true);
@@ -84,9 +82,7 @@ final class OffreEnseignantView extends VBox {
         presentation.setPrefRowCount(4);
         presentation.setAccessibleText("Présentation de l'offre visible par les apprenants");
         bot.setAccessibleText("Activer l'acceptation automatique des demandes par le bot");
-        Label noteBot = new Label("Bot activé : l'accès aux cours est accordé dès la réception de la "
-                + "demande, sans attendre votre décision. Chaque acceptation du bot reste listée et "
-                + "contrôlable. Bot désactivé : vous décidez de chaque demande.");
+        Label noteBot = new Label("Bot activé : l'accès aux cours est accordé dès la demande ; chaque acceptation reste listée et contrôlable. Bot désactivé : vous décidez de chaque demande.");
         noteBot.setWrapText(true);
         noteBot.getStyleClass().add("mention-ia");
 

@@ -478,11 +478,9 @@ public class VueConnexionServeur extends StackPane {
             statutReseau.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("pret"), trouve);
         });
 
-        Label bienvenue = new Label("BIENVENUE");
-        bienvenue.getStyleClass().add("connexion-bienvenue");
         Region espaceTitre = new Region();
         HBox.setHgrow(espaceTitre, Priority.ALWAYS);
-        HBox ligneTitre = new HBox(10, bienvenue, espaceTitre, ouvrirReseau);
+        HBox ligneTitre = new HBox(10, espaceTitre, ouvrirReseau);
         ligneTitre.setAlignment(Pos.CENTER_LEFT);
         ouvrirReseau.setTooltip(new javafx.scene.control.Tooltip("Paramètres réseau : adresse et port du serveur"));
         titreFormulaire.getStyleClass().add("connexion-titre");
@@ -585,7 +583,7 @@ public class VueConnexionServeur extends StackPane {
         VBox.setMargin(actionsCompte, new javafx.geometry.Insets(20, 0, 0, 0));
         actualiserModeInscription();
 
-        Label piedPoste = new Label("Plateforme d'apprentissage  ·  Poste " + this.role.label());
+        Label piedPoste = new Label("Poste " + this.role.label());
         piedPoste.getStyleClass().add("connexion-version");
         Label version = new Label("v" + fr.ihm2026.core.Config.VERSION + "  ·  " + IdentitePoste.nom());
         version.getStyleClass().add("connexion-version");
