@@ -1,6 +1,6 @@
 # Livrables de conception
 
-Référence logicielle : application **0.15.0**, migrations PostgreSQL 01 à 16.
+Référence logicielle : application **0.15.1**, migrations PostgreSQL 01 à 16.
 
 | Fichier | Version | Contenu |
 |---|---|---|

@@ -124,11 +124,21 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 assertFalse(avant.findValues("id").stream().anyMatch(n -> n.asLong()==premier || n.asLong()==etranger));
                 JsonNode copie=repo.traiter(eleve,Session.Role.APPRENANT,d("commencer").put("niveau",niveau).put("langage","python").put("rang",1));
                 long id=copie.path("id").asLong();assertTrue(repo.evaluationEnCours(eleve));
+                assertTrue(copie.path("dureeMinutes").asInt() > 0);
+                assertTrue(copie.has("secondesRestantes"));
+                assertTrue(copie.path("secondesRestantes").asLong() >= 0);
+                assertTrue(copie.path("secondesRestantes").asLong() <= copie.path("dureeMinutes").asLong() * 60);
+
                 assertThrows(IllegalStateException.class,() -> repo.traiter(p,Session.Role.ENSEIGNANT,d("publier-niveau").put("niveau",premier)));
                 assertFalse(copie.toString().contains("correcte"));
                 assertEquals(id,repo.traiter(eleve,Session.Role.APPRENANT,d("commencer").put("niveau",niveau).put("langage","python").put("rang",1)).path("id").asLong());
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,d("affecter").put("apprenant",e).put("enseignant",a)));
                 var soumission=d("soumettre").put("id",id).put("code","x = 1");
+                soumission.putObject("reponses");
+                assertThrows(IllegalArgumentException.class, () -> repo.traiter(e,Session.Role.APPRENANT,soumission));
+                assertTrue(repo.evaluationEnCours(eleve));
+                soumission.withObject("reponses").put(copie.path("questions").path(0).path("id").asText(), "   ");
+                assertThrows(IllegalArgumentException.class, () -> repo.traiter(e,Session.Role.APPRENANT,soumission));
                 soumission.putObject("reponses").put(copie.path("questions").path(0).path("id").asText(),"Une variable associe un nom à une valeur.");
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(p,Session.Role.ENSEIGNANT,soumission));
                 repo.traiter(eleve,Session.Role.APPRENANT,soumission);assertFalse(repo.evaluationEnCours(eleve));

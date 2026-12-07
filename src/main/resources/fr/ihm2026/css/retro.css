@@ -70,8 +70,8 @@
 }
 .racine--retro .barre-laterale {
     -fx-background-radius: 0;
-    -fx-border-width: 0 2 0 0;
-    -fx-border-color: transparent -color-bordure-forte transparent transparent;
+    -fx-border-width: 0 0 0 2;
+    -fx-border-color: transparent transparent transparent -color-bordure-forte;
 }
 .racine--retro .tuile-icone-laterale,
 .racine--retro .pastille-parcours {
@@ -343,3 +343,9 @@
     -fx-text-fill: #d5dfed;
 }
 .racine--retro .racine--login .titre-fenetre { -fx-text-fill: #c6d0df; }
+
+.racine--retro .barre-laterale:a-gauche {
+    -fx-background-radius: 0;
+    -fx-border-width: 0 2 0 0;
+    -fx-border-color: transparent -color-bordure-forte transparent transparent;
+}

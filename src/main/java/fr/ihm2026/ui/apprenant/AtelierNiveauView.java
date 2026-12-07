@@ -336,6 +336,10 @@ public class AtelierNiveauView extends BorderPane {
             assistant.surReprise(this::reprendreEvaluation);
         }
         assistant.verrouiller(Session.evaluationEnCours());
+        assistant.synchroniserCopies(() -> {
+            test = null; // Une copie abandonnée ne doit jamais être réutilisée par l'onglet Test.
+            rafraichirEtapes();
+        });
         setRight(assistant);
     }
 }
