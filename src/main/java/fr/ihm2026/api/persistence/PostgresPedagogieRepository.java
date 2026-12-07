@@ -122,13 +122,25 @@ public final class PostgresPedagogieRepository {
         }
         try(var p=c.prepareStatement("SELECT id FROM niveaux WHERE id=? FOR UPDATE")){p.setLong(1,niveau);p.executeQuery().close();}
         try(var p=c.prepareStatement("""
-            SELECT 1 FROM niveaux n WHERE n.id=?
-            AND EXISTS(SELECT 1 FROM cours x JOIN blocs b ON b.cours_id=x.id WHERE x.niveau_id=n.id AND x.statut='PUBLIE')
-            AND EXISTS(SELECT 1 FROM entrainements_niveaux e WHERE e.niveau_id=n.id AND e.publie)
-            AND EXISTS(SELECT 1 FROM tests t JOIN questions q ON q.test_id=t.id WHERE t.niveau_id=n.id AND q.active_pedagogique)
-            AND (n.rang=1 OR EXISTS(SELECT 1 FROM niveaux precedent WHERE precedent.parcours_id=n.parcours_id AND precedent.rang=n.rang-1 AND precedent.statut='PUBLIE'))
+            SELECT
+              EXISTS(SELECT 1 FROM cours x JOIN blocs b ON b.cours_id=x.id WHERE x.niveau_id=n.id AND x.statut='PUBLIE') AS cours_pret,
+              EXISTS(SELECT 1 FROM entrainements_niveaux e WHERE e.niveau_id=n.id AND e.publie) AS exercice_pret,
+              EXISTS(SELECT 1 FROM tests t JOIN questions q ON q.test_id=t.id WHERE t.niveau_id=n.id AND q.active_pedagogique) AS test_pret,
+              (n.rang=1 OR EXISTS(SELECT 1 FROM niveaux precedent WHERE precedent.parcours_id=n.parcours_id AND precedent.rang=n.rang-1 AND precedent.statut='PUBLIE')) AS precedent_pret
+            FROM niveaux n WHERE n.id=?
             """)){
-            p.setLong(1,niveau);try(var r=p.executeQuery()){if(!r.next())throw new IllegalStateException("Publiez d'abord cours, entraînement, questions du test et niveau précédent.");}
+            p.setLong(1,niveau);
+            try(var r=p.executeQuery()) {
+                if(!r.next()) throw new IllegalArgumentException("Niveau introuvable.");
+                List<String> manquants = new ArrayList<>();
+                if(!r.getBoolean("cours_pret")) manquants.add("un cours publié contenant au moins un bloc");
+                if(!r.getBoolean("exercice_pret")) manquants.add("un entraînement publié");
+                if(!r.getBoolean("test_pret")) manquants.add("au moins une question active du test");
+                if(!r.getBoolean("precedent_pret")) manquants.add("le niveau précédent (" + (rang - 1) + ") publié dans ce même parcours");
+                if(!manquants.isEmpty()) throw new IllegalStateException("Publication du niveau " + rang
+                        + " impossible. Éléments manquants : " + String.join(" ; ", manquants)
+                        + ". Vérifiez que les contenus ont été enregistrés sur ce niveau, et non sur un autre niveau ou langage.");
+            }
         }
         // Même verrou apprenant que commencer/inscription : ne pas masquer une copie encore ouverte.
         try(var p=c.prepareStatement("SELECT u.id FROM utilisateurs u JOIN affectations_pedagogiques a ON a.apprenant_id=u.id WHERE a.enseignant_id=? ORDER BY u.id FOR UPDATE OF u")){
