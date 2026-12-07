@@ -135,10 +135,12 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,d("affecter").put("apprenant",e).put("enseignant",a)));
                 var soumission=d("soumettre").put("id",id).put("code","x = 1");
                 soumission.putObject("reponses");
-                assertThrows(IllegalArgumentException.class, () -> repo.traiter(eleve,Session.Role.APPRENANT,soumission));
+                assertThrows(IllegalArgumentException.class, () -> repo.traiter(e,Session.Role.APPRENANT,soumission));
+
                 assertTrue(repo.evaluationEnCours(eleve));
                 soumission.withObject("reponses").put(copie.path("questions").path(0).path("id").asText(), "   ");
-                assertThrows(IllegalArgumentException.class, () -> repo.traiter(eleve,Session.Role.APPRENANT,soumission));
+                assertThrows(IllegalArgumentException.class, () -> repo.traiter(e,Session.Role.APPRENANT,soumission));
+
                 soumission.putObject("reponses").put(copie.path("questions").path(0).path("id").asText(),"Une variable associe un nom à une valeur.");
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(p,Session.Role.ENSEIGNANT,soumission));
                 repo.traiter(eleve,Session.Role.APPRENANT,soumission);assertFalse(repo.evaluationEnCours(eleve));
