@@ -192,6 +192,9 @@ public final class PostgresPedagogieRepository {
 
     private static JsonNode preparerTest(Connection c,long acteur,JsonNode d) throws SQLException {
         long niveau=id(d,"niveau");
+        int duree = d.path("dureeMinutes").asInt(45);
+        if (d.has("dureeMinutes") && (!d.path("dureeMinutes").isIntegralNumber() || duree < 1 || duree > 480))
+            throw new IllegalArgumentException("La durée doit être comprise entre 1 et 480 minutes.");
         JsonNode questions=d.path("questions");
         if(!questions.isArray() || questions.isEmpty() || questions.size()>20)throw new IllegalArgumentException("De 1 à 20 questions requises");
         for(JsonNode q:questions)if(!q.isTextual() || q.asText().isBlank() || q.asText().length()>1500)throw new IllegalArgumentException("Énoncé invalide");
@@ -203,6 +206,9 @@ public final class PostgresPedagogieRepository {
         try(var p=c.prepareStatement("SELECT id FROM tests WHERE niveau_id=? FOR UPDATE")){p.setLong(1,niveau);try(var r=p.executeQuery()){r.next();test=r.getLong(1);}}
         try(var p=c.prepareStatement("SELECT 1 FROM tentatives WHERE test_id=? AND enseignant_id IS NOT NULL AND statut='EN_COURS'")) {
             p.setLong(1,test);try(var r=p.executeQuery()){if(r.next())throw new IllegalStateException("Un apprenant passe ce test. Attendez sa soumission avant de changer le sujet.");}
+        }
+        try (var p = c.prepareStatement("UPDATE tests SET duree_minutes=? WHERE id=?")) {
+            p.setInt(1, duree); p.setLong(2, test); p.executeUpdate();
         }
         int position;
         try(var p=c.prepareStatement("SELECT coalesce(max(position),0) FROM questions WHERE test_id=?")){p.setLong(1,test);try(var r=p.executeQuery()){r.next();position=r.getInt(1);}}
@@ -523,7 +529,7 @@ public final class PostgresPedagogieRepository {
             p.setLong(1,acteur);p.setLong(2,test);
             try(var r=p.executeQuery()) { if(r.next()) {
                 if(!"EN_COURS".equals(r.getString(3))) throw new IllegalStateException("Une copie est déjà en attente de correction.");
-                return JSON.createObjectNode().put("id",r.getLong(1)).set("questions",JSON.readTree(r.getString(2)));
+                return contexteTemps(c, r.getLong(1)).set("questions",JSON.readTree(r.getString(2)));
             } }
         }
         int numero;
@@ -540,9 +546,25 @@ public final class PostgresPedagogieRepository {
         if(questions.isEmpty()) throw new IllegalStateException("Ce test n'a pas de questions configurées.");
         try(var p=c.prepareStatement("INSERT INTO tentatives(apprenant_id,test_id,numero,enseignant_id,sujet_snapshot,seuil_snapshot) VALUES(?,?,?,?,?::jsonb,?) RETURNING id")) {
             p.setLong(1,acteur);p.setLong(2,test);p.setInt(3,numero);p.setLong(4,prof);p.setString(5,questions.toString());p.setInt(6,seuil);
-            try(var r=p.executeQuery()){r.next();long copie=r.getLong(1);audit(c,acteur,"DEBUT_TEST",copie);return JSON.createObjectNode().put("id",copie).set("questions",questions);}
+            try(var r=p.executeQuery()){r.next();long copie=r.getLong(1);audit(c,acteur,"DEBUT_TEST",copie);return contexteTemps(c, copie).set("questions",questions);}
         }
     }
+    /** Temps calculé par PC1 depuis le début réel : une reprise ne remet pas le compteur à zéro. */
+    private static ObjectNode contexteTemps(Connection c, long copie) throws SQLException {
+        try (var p = c.prepareStatement("""
+                SELECT x.duree_minutes,
+                  greatest(0, ceil(x.duree_minutes * 60 - extract(epoch FROM (clock_timestamp() - t.commencee_le))))::bigint AS restant
+                FROM tentatives t JOIN tests x ON x.id=t.test_id WHERE t.id=?
+                """)) {
+            p.setLong(1, copie);
+            try (var r = p.executeQuery()) {
+                if (!r.next()) throw new IllegalStateException("Copie introuvable.");
+                return JSON.createObjectNode().put("id", copie).put("dureeMinutes", r.getInt(1))
+                        .put("secondesRestantes", r.getLong(2));
+            }
+        }
+    }
+
     private static JsonNode soumettre(Connection c,long acteur,JsonNode d) throws Exception {
         long copie=id(d,"id"); String sujet;
         try(var p=c.prepareStatement("SELECT sujet_snapshot::text FROM tentatives WHERE id=? AND apprenant_id=? AND enseignant_id IS NOT NULL AND statut='EN_COURS' FOR UPDATE")) {
@@ -554,9 +576,19 @@ public final class PostgresPedagogieRepository {
             if(!reponses.isObject()) throw new IllegalArgumentException("Réponses invalides");
             Set<String> ids=new HashSet<>();questions.forEach(q -> ids.add(q.path("id").asText()));
             var champs=reponses.fieldNames();while(champs.hasNext()) if(!ids.contains(champs.next())) throw new IllegalArgumentException("Question inconnue");
+            List<String> manquantes = new ArrayList<>();
+            int numero = 0;
+            for (JsonNode q : questions) {
+                numero++;
+                JsonNode valeur = reponses.get(q.path("id").asText());
+                if (valeur == null || valeur.isNull() || (valeur.isTextual() && valeur.asText().isBlank()))
+                    manquantes.add(String.valueOf(numero));
+            }
+            if (questions.isEmpty()) throw new IllegalArgumentException("Le test ne contient aucune question.");
+            if (!manquantes.isEmpty()) throw new IllegalArgumentException(
+                    "Copie incomplète. Questions à compléter : " + String.join(", ", manquantes));
             for(JsonNode q:questions){
                 JsonNode valeur=reponses.get(q.path("id").asText());
-                if(valeur==null || valeur.isNull()) continue;
                 if("QCM".equals(q.path("type").asText())) {
                     boolean trouve=false;for(JsonNode prop:q.path("propositions")) if(valeur.isIntegralNumber() && prop.path("id").asLong()==valeur.asLong()) trouve=true;
                     if(!trouve) throw new IllegalArgumentException("Proposition invalide");
