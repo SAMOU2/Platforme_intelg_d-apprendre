@@ -36,11 +36,6 @@ public class BarreLaterale extends VBox {
 
     private static final String ICONE_PARCOURS = "M1 3.2 L5.5 1.6 L10.5 3.4 L15 1.9 L15 12.8 "
             + "L10.5 14.4 L5.5 12.6 L1 14.1 Z M5.5 1.6 L5.5 12.6 M10.5 3.4 L10.5 14.4";
-    private static final String ICONE_COURS = "M2 2.4 C4.2 1.4 6.2 1.6 8 2.8 L8 14 "
-            + "C6.2 12.8 4.2 12.6 2 13.6 Z M14 2.4 C11.8 1.4 9.8 1.6 8 2.8 L8 14 "
-            + "C9.8 12.8 11.8 12.6 14 13.6 Z";
-    private static final String ICONE_EXERCICE = "M3.2 4.2 L5.2 4.2 L8.8 8 L5.2 11.8 L3.2 11.8 "
-            + "L6.8 8 Z M9.4 10.6 L14 10.6 L14 12.4 L9.4 12.4 Z";
     private static final String ICONE_BORD = "M2 12.6 L14 12.6 L14 14.2 L2 14.2 Z "
             + "M3.2 10.4 L5.2 10.4 L5.2 5.6 L3.2 5.6 Z M7 10.4 L9 10.4 L9 2.6 L7 2.6 Z "
             + "M10.8 10.4 L12.8 10.4 L12.8 7.4 L10.8 7.4 Z";
@@ -94,8 +89,6 @@ public class BarreLaterale extends VBox {
                 getChildren().add(entree("Parcours", Router.PARCOURS, ICONE_PARCOURS, "nav-parcours"));
                 getChildren().add(entree("Enseignants et inscription", Router.OFFRES, ICONE_OFFRES,
                         "nav-offres"));
-                getChildren().add(entree("Cours", Router.COURS, ICONE_COURS, "nav-cours"));
-                getChildren().add(entree("Exercice", Router.EXERCICE, ICONE_EXERCICE, "nav-exercice"));
                 getChildren().add(entree("Mes copies et décisions", Router.RESULTAT, ICONE_RESULTATS,
                         "nav-resultats"));
                 getChildren().add(entree("Tableau de bord", Router.TABLEAU_BORD, ICONE_BORD, "nav-bord"));

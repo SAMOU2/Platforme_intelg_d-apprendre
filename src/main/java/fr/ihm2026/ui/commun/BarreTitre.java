@@ -29,8 +29,10 @@ public class BarreTitre extends HBox {
 
     private static final String CHEVRON_GAUCHE = "M10 2 L4.5 8 L10 14 L8 16 L0.5 8 L8 0 Z";
     private static final String CHEVRON_DROIT = "M6 2 L11.5 8 L6 14 L8 16 L15.5 8 L8 0 Z";
-    private static final String ICONE_LATERALE = "M2 3.1 H14 V5 H2 Z "
-            + "M2 7.05 H14 V8.95 H2 Z M2 11 H14 V12.9 H2 Z";
+    private final SVGPath iconeLaterale = new SVGPath();
+    private final Label iconeTheme = new Label();
+    private javafx.animation.Animation mouvementBouton;
+    private boolean changementTheme;
 
     private final Router router;
     private final Stage stage;
@@ -78,15 +80,12 @@ public class BarreTitre extends HBox {
             retroActif.run();
         });
 
-        theme.setText(ThemeManager.isDark() ? "☾" : "☀");
+        iconeTheme.setText(ThemeManager.isDark() ? "☾" : "☀");
+        iconeTheme.getStyleClass().add("icone-theme-animee");
+        theme.setGraphic(iconeTheme);
         theme.getStyleClass().add("bouton-apparence");
-        theme.setAccessibleText("Changer l’apparence claire ou sombre");
-        theme.setTooltip(new Tooltip("Apparence : clair / sombre"));
-        theme.setOnAction(e -> {
-            boolean sombre = !ThemeManager.isDark();
-            theme.setText(sombre ? "☾" : "☀");
-            ThemeManager.basculer(router.scene(), sombre);
-        });
+        actualiserInfoTheme();
+        theme.setOnAction(e -> animerTheme());
 
         Region espace = new Region();
         HBox.setHgrow(espace, Priority.ALWAYS);
@@ -95,15 +94,15 @@ public class BarreTitre extends HBox {
         aide.getStyleClass().add("bouton-aide-fenetre");
         aide.setAccessibleText("Aide accessibilité et raccourcis clavier, F1");
         aide.setOnAction(e -> Accessibilite.aide(stage));
-        // Le bouton de la barre latérale reste en haut à gauche, dans le même axe visuel que
-        // la navigation qu'il réduit ou agrandit ; les réglages d'apparence restent à droite.
-        getChildren().addAll(feux, boutonLaterale(), retourButton(), avanceButton(), titre,
-                espace, style, theme, aide);
+        // Le bouton suit le côté de la navigation ; sa flèche indique le prochain déplacement.
+        getChildren().addAll(feux, retourButton(), avanceButton(), titre,
+                espace, style, theme, aide, boutonLaterale());
     }
 
     private Button boutonLaterale() {
         laterale.getStyleClass().addAll("bouton-apparence", "bouton-laterale");
-        laterale.setGraphic(chevron(ICONE_LATERALE, "icone-bouton-laterale"));
+        iconeLaterale.getStyleClass().add("icone-bouton-laterale");
+        laterale.setGraphic(iconeLaterale);
         laterale.setTooltip(infoLaterale);
         laterale.setOnAction(e -> router.basculerLaterale());
         rafraichirLaterale(router.lateraleReduite());
@@ -124,15 +123,76 @@ public class BarreTitre extends HBox {
 
     /** Nomme l'action réellement disponible, au lieu d'un libellé générique afficher/masquer. */
     public void rafraichirLaterale(boolean reduite) {
-        String action = reduite
-                ? "Agrandir la barre latérale avec les libellés"
-                : "Réduire la barre latérale en icônes";
+        boolean droite = router.lateraleADroite();
+        String action = droite ? "Déplacer la navigation à gauche" : "Déplacer la navigation à droite";
         laterale.setAccessibleText(action);
         infoLaterale.setText(action);
-        laterale.getStyleClass().remove("bouton-laterale-reduite");
-        if (reduite) {
-            laterale.getStyleClass().add("bouton-laterale-reduite");
+        iconeLaterale.setContent(droite ? CHEVRON_GAUCHE : CHEVRON_DROIT);
+        if (!getChildren().contains(laterale)) return;
+        int cible = droite ? getChildren().size() - 1 : 1;
+        if (getChildren().indexOf(laterale) == cible) return;
+        if (mouvementBouton != null) mouvementBouton.stop();
+        double ancienX = laterale.localToScene(0, 0).getX();
+        laterale.setTranslateX(0);
+        getChildren().remove(laterale);
+        getChildren().add(cible, laterale);
+        layout();
+        if (fr.ihm2026.core.Animations.actives()) {
+            var glissement = new javafx.animation.TranslateTransition(javafx.util.Duration.millis(360), laterale);
+            glissement.setFromX(ancienX - laterale.localToScene(0, 0).getX());
+            glissement.setToX(0);
+            glissement.setInterpolator(javafx.animation.Interpolator.EASE_BOTH);
+            mouvementBouton = glissement;
+            glissement.play();
         }
+    }
+
+    private void actualiserInfoTheme() {
+        String action = ThemeManager.isDark() ? "Activer le thème clair" : "Activer le thème sombre";
+        theme.setAccessibleText(action);
+        theme.setTooltip(new Tooltip(action));
+    }
+
+    private void animerTheme() {
+        if (changementTheme) return;
+        boolean sombre = !ThemeManager.isDark();
+        changementTheme = true;
+        theme.setDisable(true);
+        Runnable appliquer = () -> {
+            iconeTheme.setText(sombre ? "☾" : "☀");
+            ThemeManager.basculer(router.scene(), sombre);
+            String action = sombre ? "Activer le thème clair" : "Activer le thème sombre";
+            theme.setAccessibleText(action);
+            theme.setTooltip(new Tooltip(action));
+        };
+        if (!fr.ihm2026.core.Animations.actives()) {
+            appliquer.run();
+            changementTheme = false;
+            theme.setDisable(false);
+            return;
+        }
+        var animation = new javafx.animation.Timeline(
+                new javafx.animation.KeyFrame(javafx.util.Duration.ZERO,
+                        new javafx.animation.KeyValue(iconeTheme.rotateProperty(), 0),
+                        new javafx.animation.KeyValue(iconeTheme.scaleXProperty(), 1),
+                        new javafx.animation.KeyValue(iconeTheme.scaleYProperty(), 1),
+                        new javafx.animation.KeyValue(iconeTheme.opacityProperty(), 1)),
+                new javafx.animation.KeyFrame(javafx.util.Duration.millis(150), e -> appliquer.run(),
+                        new javafx.animation.KeyValue(iconeTheme.rotateProperty(), 90),
+                        new javafx.animation.KeyValue(iconeTheme.scaleXProperty(), 0.3),
+                        new javafx.animation.KeyValue(iconeTheme.scaleYProperty(), 0.3),
+                        new javafx.animation.KeyValue(iconeTheme.opacityProperty(), 0)),
+                new javafx.animation.KeyFrame(javafx.util.Duration.millis(520),
+                        new javafx.animation.KeyValue(iconeTheme.rotateProperty(), 360, javafx.animation.Interpolator.EASE_OUT),
+                        new javafx.animation.KeyValue(iconeTheme.scaleXProperty(), 1),
+                        new javafx.animation.KeyValue(iconeTheme.scaleYProperty(), 1),
+                        new javafx.animation.KeyValue(iconeTheme.opacityProperty(), 1)));
+        animation.setOnFinished(e -> {
+            iconeTheme.setRotate(0);
+            changementTheme = false;
+            theme.setDisable(false);
+        });
+        animation.play();
     }
 
     private Button retourButton() {

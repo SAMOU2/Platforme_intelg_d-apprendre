@@ -13,7 +13,11 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 public final class SuiviPedagogique extends VBox {
     private static final ObjectMapper JSON = new ObjectMapper();
     private final TableView<JsonNode> table = new TableView<>();
-    private final TextArea detail = new TextArea();
+    private final Label detail = new Label();
+    private final Label identiteCopie = new Label("Sélectionnez une copie pour lire les réponses.");
+    private final FlowPane accesQuestions = new FlowPane(6, 6);
+    private final ScrollPane lecture = new ScrollPane();
+    private final VBox cartesReponses = new VBox(10);
     private final Label etat = new Label();
     private final Button actualiser = new Button("Actualiser");
     private final TextField note = new TextField();
@@ -44,15 +48,22 @@ public final class SuiviPedagogique extends VBox {
         }
         table.setPlaceholder(new Label("Aucune copie. Cliquez sur Actualiser."));
         table.setPrefHeight(220);
-        detail.setEditable(false);detail.setWrapText(true);detail.setPrefRowCount(10);
+        detail.setWrapText(true);
+        detail.setMaxWidth(Double.MAX_VALUE);
+        detail.setMinHeight(Region.USE_PREF_SIZE);
+        detail.getStyleClass().add("resume-copie");
+        identiteCopie.setWrapText(true);
+        identiteCopie.getStyleClass().add("enonce-copie");
         note.setPromptText("Note sur 20 (ex. 14.5)");
         commentaire.setPromptText("Correction et commentaire pour l'apprenant (obligatoire)");
         commentaire.setPrefRowCount(4);commentaire.setWrapText(true);
         correction.getChildren().addAll(new Label("Correction humaine"),note,commentaire,valide,new HBox(8,enregistrer,publier));
         correction.setVisible(enseignant);correction.setManaged(enseignant);correction.setDisable(true);
         table.getSelectionModel().selectedItemProperty().addListener((o,a,copie) -> {
-            if(copie==null){detail.clear();correction.setDisable(true);return;}
+            if(copie==null){detail.setText("");cartesReponses.getChildren().clear();accesQuestions.getChildren().clear();
+            identiteCopie.setText("Sélectionnez une copie pour lire les réponses.");correction.setDisable(true);return;}
             detail.setText(details(copie));
+            afficherReponses(copie);
             correction.setDisable(charge || !"SOUMISE".equals(copie.path("statut").asText()));
             note.setText(copie.path("note_brouillon").isNull()?"":copie.path("note_brouillon").asText(""));
             commentaire.setText(copie.path("commentaire_brouillon").asText(""));
@@ -61,8 +72,11 @@ public final class SuiviPedagogique extends VBox {
         actualiser.setOnAction(e -> charger(enseignant));
         enregistrer.setOnAction(e -> corriger(false,enseignant));
         publier.setOnAction(e -> corriger(true,enseignant));
-        getChildren().addAll(actualiser,etat,table,detail,correction);
-        VBox.setVgrow(detail,Priority.ALWAYS);
+        lecture.setContent(new VBox(12, cartesReponses, detail));
+        lecture.setFitToWidth(true);
+        lecture.setPrefViewportHeight(340);
+        getChildren().addAll(actualiser,etat,table,identiteCopie,accesQuestions,lecture,correction);
+        VBox.setVgrow(lecture,Priority.ALWAYS);
         charger(enseignant);
     }
     private void occupe(boolean oui) {
@@ -81,7 +95,8 @@ public final class SuiviPedagogique extends VBox {
             StringBuilder noms=new StringBuilder();resultat[1].forEach(u -> noms.append(u.path("nom").asText()).append(" · "));
             etat.setText(enseignant ? "Apprenants inscrits à vos cours : " + (noms.isEmpty()?"aucun pour l'instant — les apprenants s'inscrivent depuis leur interface, acceptez leurs demandes ci-dessus":noms)
                     : "Les notes ne sont visibles qu'après publication par l'enseignant. Les copies en attente ne sont pas notées automatiquement.");
-            detail.clear();occupe(false);
+            detail.setText("");cartesReponses.getChildren().clear();accesQuestions.getChildren().clear();
+            identiteCopie.setText("Sélectionnez une copie pour lire les réponses.");occupe(false);
         }, erreur -> {occupe(false);etat.setText(erreur.getMessage());});
     }
     private void corriger(boolean publication,boolean enseignant) {
@@ -104,21 +119,82 @@ public final class SuiviPedagogique extends VBox {
                     publication?"Correction publiée.":"Brouillon enregistré (invisible pour l'apprenant).");charger(enseignant);
         },erreur -> {occupe(false);etat.setText(erreur.getMessage());});
     }
+    private void afficherReponses(JsonNode copie) {
+        cartesReponses.getChildren().clear();
+        accesQuestions.getChildren().clear();
+        identiteCopie.setText("Copie #" + copie.path("id").asText() + " · " + copie.path("apprenant").asText("Étudiant")
+                + " · " + copie.path("langage").asText() + " · Niveau " + copie.path("rang").asText()
+                + " · " + copie.path("statut").asText());
+        lecture.setVvalue(0);
+        try {
+            JsonNode sujet = JSON.readTree(copie.path("sujet").asText("[]"));
+            JsonNode reponses = JSON.readTree(copie.path("reponses").asText("{}"));
+            int numero = 0;
+            for (JsonNode q : sujet) {
+                numero++;
+                JsonNode valeur = reponses.get(q.path("id").asText());
+                String texte = "";
+                if (valeur != null && !valeur.isNull()) {
+                    if ("QCM".equals(q.path("type").asText())) {
+                        for (JsonNode proposition : q.path("propositions")) {
+                            if (valeur.isIntegralNumber() && proposition.path("id").asLong() == valeur.asLong())
+                                texte = proposition.path("texte").asText();
+                        }
+                    } else texte = valeur.asText();
+                }
+                boolean manquante = texte.isBlank();
+                Label numeroLabel = new Label("QUESTION " + numero);
+                numeroLabel.getStyleClass().add("badge-question-copie");
+                Label type = new Label("QCM".equals(q.path("type").asText()) ? "Choix multiple" : "Réponse libre");
+                HBox entete = new HBox(12, numeroLabel, type);
+                entete.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                Label enonce = new Label(q.path("enonce").asText());
+                enonce.setWrapText(true);
+                enonce.getStyleClass().add("enonce-copie");
+                Label statut = new Label(manquante ? "○ Réponse non renseignée" : "✓ Réponse de l’étudiant (non évaluée)");
+                statut.setWrapText(true);
+                statut.getStyleClass().add("statut-reponse-copie");
+                Label reponse = new Label(manquante ? "Aucune réponse soumise pour cette question." : texte);
+                reponse.setWrapText(true);
+                reponse.setMaxWidth(Double.MAX_VALUE);
+                reponse.setMinHeight(Region.USE_PREF_SIZE);
+                reponse.setFocusTraversable(true);
+                Button copier = new Button("Copier la réponse");
+                copier.getStyleClass().add("btn-secondaire");
+                copier.setAccessibleText("Copier la réponse à la question " + numero);
+                copier.setDisable(manquante);
+                String contenuReponse = texte;
+                copier.setOnAction(e -> {
+                    var contenu = new javafx.scene.input.ClipboardContent();
+                    contenu.putString(contenuReponse);
+                    javafx.scene.input.Clipboard.getSystemClipboard().setContent(contenu);
+                });
+                reponse.setAccessibleText("Réponse de l’étudiant à la question " + numero);
+                reponse.getStyleClass().add("reponse-etudiant");
+                VBox carte = new VBox(12, entete, enonce, new Separator(), statut, reponse, copier);
+                carte.setMinHeight(Region.USE_PREF_SIZE);
+                carte.getStyleClass().addAll("card", "carte-reponse");
+                carte.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("manquante"), manquante);
+                cartesReponses.getChildren().add(carte);
+                Button acces = new Button("Q" + numero + (manquante ? " ○" : " ✓"));
+                acces.getStyleClass().add("btn-secondaire");
+                acces.setAccessibleText("Lire la question " + numero + (manquante ? ", sans réponse" : ", réponse saisie"));
+                acces.setOnAction(e -> {
+                    lecture.applyCss();
+                    lecture.layout();
+                    double hauteur = lecture.getContent().getBoundsInLocal().getHeight() - lecture.getViewportBounds().getHeight();
+                    lecture.setVvalue(hauteur <= 0 ? 0 : Math.min(1, Math.max(0, carte.getBoundsInParent().getMinY() / hauteur)));
+                    reponse.requestFocus();
+                });
+                accesQuestions.getChildren().add(acces);
+            }
+        } catch (Exception ex) {
+            cartesReponses.getChildren().add(new Label("Impossible de lire les réponses de cette copie."));
+        }
+    }
+
     private static String details(JsonNode copie) {
         StringBuilder b=new StringBuilder("Copie #"+copie.path("id").asText()+" — "+copie.path("statut").asText()+"\n");
-        try {
-            JsonNode sujet=JSON.readTree(copie.path("sujet").asText("[]"));
-            JsonNode reponses=JSON.readTree(copie.path("reponses").asText("{}"));
-            for(JsonNode q:sujet) {
-                b.append("\n").append(q.path("enonce").asText()).append("\nRéponse : ");
-                JsonNode choix=reponses.get(q.path("id").asText());
-                if(choix==null || choix.isNull())b.append("Non renseignée");
-                else if("QCM".equals(q.path("type").asText())) {
-                    for(JsonNode p:q.path("propositions")) if(p.path("id").asLong()==choix.asLong())b.append(p.path("texte").asText());
-                } else b.append(choix.asText());
-                b.append("\n");
-            }
-        }catch(Exception ex){b.append("\nAucune réponse soumise à afficher.\n");}
         b.append("\nCode :\n").append(copie.path("code_source").asText(""));
         if(!copie.path("publie_le").isNull()) b.append("\n\nNote : ").append(copie.path("note").asText())
                 .append("/20\nDécision : ").append(copie.path("valide").asBoolean()?"VALIDÉ":"NON VALIDÉ")
@@ -175,14 +251,19 @@ public final class SuiviPedagogique extends VBox {
             choix.setMaxWidth(Double.MAX_VALUE);
             choix.setPrefWidth(620);
             if (choix.getItems().size() == 1) choix.getSelectionModel().selectFirst();
+            Spinner<Integer> duree = new Spinner<>(1, 480, 45);
+            duree.setAccessibleText("Durée indicative du test en minutes, de 1 à 480");
+            Label regleTemps = new Label("À la fin du temps : avertissement uniquement. L’étudiant peut compléter toutes les réponses avant de soumettre.");
+            regleTemps.setWrapText(true);
             TextArea questions=new TextArea();questions.setPromptText("Une question à réponse libre par ligne (1 à 20). Pas de corrigé ici.");questions.setPrefRowCount(8);questions.setWrapText(true);
             Label aide=new Label("Ce sujet remplacera les questions actives du niveau pour les futures tentatives. Les anciennes copies restent conservées. Correction manuelle par l'enseignant affecté.");aide.setWrapText(true);
             Dialog<ButtonType> dialog=new Dialog<>();dialog.initOwner(owner);dialog.setTitle("Configurer un sujet de test");
-            dialog.getDialogPane().setContent(new VBox(10,aide,new Label("Niveau à préparer"),choix,questions));dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK,ButtonType.CANCEL);
+            dialog.getDialogPane().setContent(new VBox(10,aide,new Label("Niveau à préparer"),choix,new Label("Durée indicative (minutes)"),duree,regleTemps,questions));dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK,ButtonType.CANCEL);
             Dialogue.appliquerTheme(dialog.getDialogPane(),owner);
             dialog.getDialogPane().lookupButton(ButtonType.OK).disableProperty().bind(choix.valueProperty().isNull().or(questions.textProperty().isEmpty()));
             dialog.showAndWait().filter(b -> b==ButtonType.OK).ifPresent(b -> {
-                ObjectNode d=demande("preparer-test").put("niveau",choix.getValue().path("id").asLong());
+                ObjectNode d=demande("preparer-test").put("niveau",choix.getValue().path("id").asLong())
+                        .put("dureeMinutes", duree.getValue());
                 ArrayNode liste=d.putArray("questions");questions.getText().lines().filter(l -> !l.isBlank()).forEach(liste::add);
                 TaskRunner.run(() -> appeler(d),ok -> Notifications.afficher(owner,Notifications.Type.SUCCES,"Sujet enregistré pour les prochaines tentatives."),
                         erreur -> Dialogue.erreur(owner,"Sujet non enregistré",erreur.getMessage()));
