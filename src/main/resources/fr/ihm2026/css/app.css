@@ -1777,7 +1777,8 @@
 
 /* Les mains gardent leur couleur, mais ne se confondent plus avec le corps. */
 .mascotte-main .mascotte-bras-contour,
-.mascotte-main .mascotte-paume-contour {
+.mascotte-main .mascotte-paume-contour,
+.mascotte-main .mascotte-doigt {
     -fx-stroke: -color-mascotte-pupille;
     -fx-stroke-width: 1.8;
     -fx-stroke-line-cap: round;
@@ -1786,3 +1787,6 @@
 .mascotte-main .mascotte-noire {
     -fx-stroke: -color-mascotte-oeil;
 }
+
+/* Traits plus fins pour séparer les doigts sans épaissir la silhouette. */
+.mascotte-main .mascotte-doigt { -fx-stroke-width: 1.2; }

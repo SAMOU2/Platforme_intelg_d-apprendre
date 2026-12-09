@@ -69,7 +69,30 @@ final class MascottesConnexion extends VBox {
         for(double position:new double[]{x-espacement,x+espacement}){
             Rectangle bras=new Rectangle(-3,0,6,24);bras.setArcWidth(6);bras.setArcHeight(6);bras.getStyleClass().addAll(couleur,"mascotte-bras-contour");
             Circle paume=new Circle(8);paume.getStyleClass().addAll(couleur,"mascotte-paume-contour");
-            Group main=new Group(bras,paume);main.getStyleClass().add("mascotte-main");
+            Group main=new Group(bras);main.getStyleClass().add("mascotte-main");
+            double cote=position<x?-1:1;
+            // Quatre doigts arrondis de longueurs différentes, articulés à leur base.
+            for(int doigt=0;doigt<4;doigt++){
+                double longueur=doigt==0?10:doigt==3?9:13;
+                double base=-5.4+doigt*3.6;
+                Rectangle phalange=new Rectangle(base-1.7,-6-longueur,3.4,longueur+4);
+                phalange.setArcWidth(3.4);phalange.setArcHeight(3.4);
+                phalange.getStyleClass().addAll(couleur,"mascotte-doigt");
+                javafx.scene.transform.Rotate flexion=new javafx.scene.transform.Rotate(0,base,-3);
+                // La flexion suit la pose de la main, même lors d’une inversion rapide.
+                flexion.angleProperty().bind(main.translateYProperty().multiply((doigt-1.5)*.22));
+                phalange.getTransforms().add(flexion);main.getChildren().add(phalange);
+            }
+            main.getChildren().add(paume);
+            Rectangle pouce=new Rectangle(cote<0?-11:6,-3,5,11);
+            pouce.setArcWidth(5);pouce.setArcHeight(5);pouce.getStyleClass().addAll(couleur,"mascotte-doigt","mascotte-pouce");
+            javafx.scene.transform.Rotate pliPouce=new javafx.scene.transform.Rotate(cote*25,cote*7,5);
+            pliPouce.angleProperty().bind(main.translateYProperty().multiply(cote*.5).add(cote*25));
+            pouce.getTransforms().add(pliPouce);main.getChildren().add(pouce);
+            // Pivot explicite au poignet, sans centre dépendant des doigts animés.
+            javafx.scene.transform.Rotate poignet=new javafx.scene.transform.Rotate(0,0,14);
+            poignet.angleProperty().bind(main.translateYProperty().multiply(cote*.25));
+            main.getTransforms().add(poignet);
             // Les mains décoratives ne participent pas aux mesures de mise en page à chaque frame.
             main.setManaged(false);
             main.setLayoutX(position);main.setLayoutY(y);main.setTranslateY(42);main.setVisible(false);

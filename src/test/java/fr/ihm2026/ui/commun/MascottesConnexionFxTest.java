@@ -32,7 +32,14 @@ class MascottesConnexionFxTest {
                 double[] depart=new double[8];java.util.Arrays.fill(depart,42);
                 var geste=mascottes.creerCouverture(depart,true);
                 assertEquals(560,geste.getTotalDuration().toMillis(),.001);
+                assertEquals(40,mascottes.lookupAll(".mascotte-doigt").size());
+                assertEquals(8,mascottes.lookupAll(".mascotte-pouce").size());
+                var doigt=mascottes.lookupAll(".mascotte-doigt").stream()
+                        .filter(n->!n.getStyleClass().contains("mascotte-pouce")).findFirst().orElseThrow();
+                var flexion=(javafx.scene.transform.Rotate)doigt.getTransforms().getFirst();
+                double angleDepart=flexion.getAngle();assertTrue(Math.abs(angleDepart)>0);
                 geste.play();geste.pause();geste.jumpTo(javafx.util.Duration.millis(280));
+                assertTrue(Math.abs(flexion.getAngle())<Math.abs(angleDepart),"Les doigts se resserrent pendant la montée");
                 var mains=mascottes.lookupAll(".mascotte-main");
                 mains.forEach(m->{assertTrue(m.isVisible());assertTrue(m.getTranslateY()>0 && m.getTranslateY()<42);assertFalse(m.isManaged());});
                 double[] milieu=mains.stream().mapToDouble(javafx.scene.Node::getTranslateY).toArray();
