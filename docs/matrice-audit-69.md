@@ -85,3 +85,5 @@ Bilan conservateur : **8 corrigés côté code, 56 partiels, 5 ouverts**. Les me
 Code vérifié : `c6321de`. CI Java25/PostgreSQL16 [48313672783](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48313672783) réussie :251 tests Java,0 échec,0 erreur,3 ignorés ;149 tests Python réussis. Les migrations21–24 ont été exécutées sur une base CI jetable, pas sur PC1.
 
 Une nouvelle construction Windows du même code a été lancée : [48315087156](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48315087156). Son statut et ses artefacts sont consignés dans `docs/preuves-validation-audit.md`. Les MSI utilisent une CA éphémère : test uniquement, pas un déploiement PC1. Aucune recette humaine Windows/NVDA/SMTP ni QCM graphique métier complet n’est attestée.
+
+Relance après correction de collision TCP/UDP éphémère : code `52c0419`, CI Windows **48315344855 réussie**, trois MSI de test construits/installés/inspectés/désinstallés sur runner jetable, CI Java/PostgreSQL **48315345897 réussie**. Artefact de test et limites dans `docs/preuves-validation-audit.md`. Aucun constat supplémentaire n’est clôturé par cette construction.

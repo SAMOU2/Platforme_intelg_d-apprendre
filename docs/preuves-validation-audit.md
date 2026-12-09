@@ -62,3 +62,10 @@ Interface ajoutée : pagination de l'historique côté serveur, tableau de suivi
 - Premier lancement Windows **48315087156 échoué** : `NavigationFxTest` rencontre `Address already in use: bind`, aucune construction MSI exécutée. Correction du choix de port éphémère commun TCP/UDP et libération du serveur TCP lors d'un échec UDP ; une nouvelle exécution sera consignée ci-dessous.
 - Aucune sauvegarde/migration de PC1 ni réception SMTP réelle n'a été effectuée. Recette graphique QCM complète, coupures réseau métier, clavier physique/NVDA125/150 : **NON EXÉCUTÉS**. Ne pas confondre le test du routeur JavaFX avec ces scénarios.
 - Matrice revue :8 corrigés côté code /56 partiels /5 ouverts. Les constats46 et49 passent d'ouverts à partiels grâce au lot13, pas à acceptés.
+
+### Résultat de la relance Windows
+
+- Correctif `52c0419` : [CI Windows48315344855](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48315344855) **réussie**. Test de navigation JavaFX réussi ; les trois MSI ont été construits, installés, inspectés puis désinstallés sur le runner Windows jetable. Aucun logiciel du poste utilisateur n’a été désinstallé.
+- [Artefact MSI de test16292515023](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48315344855/artifacts/16292515023) :162850004 octets, nom `installateurs-windows-TEST-NON-DISTRIBUABLES`, CA éphémère. Les fichiers restent sur GitHub ; téléchargement local non attesté. Ne pas utiliser pour PC1 réel.
+- [CI Java/PostgreSQL48315345897](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48315345897) **réussie** sur le même correctif.
+- Ces résultats ne clôturent ni la recette QCM métier graphique ni NVDA/clavier humain ni SMTP réel. Le déploiement PC1 et sa sauvegarde restent non effectués, faute d’accès au serveur.
