@@ -56,6 +56,14 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 assertTrue(publie.path("questions").path(0).path("propositions").path(0).path("correcte").asBoolean());
                 repo.traiter(prof,Session.Role.ENSEIGNANT,d("publier-contenus").put("niveau",niveau).put("revisionEdition",1)
                         .put("cours","Cours QCM").put("exercice","Exercice QCM").put("code","x=1"));
+                var regles=d("modifier-niveau").put("niveau",niveau).put("revisionEdition",2).put("titre","QCM planifié").put("seuil",12).put("tentatives",3).put("debut","").put("fin","");
+                assertThrows(IllegalArgumentException.class,()->repo.traiter(p,Session.Role.ENSEIGNANT,regles.deepCopy().put("debut","2027-02-02").put("fin","2027-01-01")));
+                assertEquals(3,repo.traiter(prof,Session.Role.ENSEIGNANT,regles).path("revisionEdition").asInt());
+                assertThrows(IllegalStateException.class,()->repo.traiter(p,Session.Role.ENSEIGNANT,regles));
+                assertEquals(4,repo.traiter(prof,Session.Role.ENSEIGNANT,d("archiver-niveau").put("niveau",niveau).put("revisionEdition",3).put("motif","Archivage de test")).path("revisionEdition").asInt());
+                final long eArchive=eleve;
+                assertThrows(IllegalArgumentException.class,()->repo.traiter(eArchive,Session.Role.APPRENANT,d("contenus").put("niveau",niveau).put("langage","python")));
+                assertEquals(5,repo.traiter(prof,Session.Role.ENSEIGNANT,d("restaurer-niveau").put("niveau",niveau).put("revisionEdition",4).put("motif","Restauration de test")).path("revisionEdition").asInt());
                 var commencer=d("commencer").put("niveau",niveau).put("langage","python").put("rang",1);
                 var preparation=repo.traiter(eleve,Session.Role.APPRENANT,d("preparation-test").put("niveau",niveau).put("langage","python"));
                 assertTrue(preparation.path("historique").isEmpty());assertFalse(repo.evaluationEnCours(eleve));
@@ -154,6 +162,14 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,affectation));
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,d("affectations")));
                 assertEquals(0,repo.traiter(prof,Session.Role.ENSEIGNANT,d("mes-apprenants")).size());
+                var brouillonOffre=d("brouillon-offre").put("langage","python").put("titre","Titre privé unique "+suffixe).put("presentation","Texte privé à ne pas publier")
+                        .put("auto_acceptation",false).put("ouverte",true).put("version",0);
+                assertEquals(1,repo.traiter(prof,Session.Role.ENSEIGNANT,brouillonOffre).path("version").asInt());
+                assertThrows(IllegalStateException.class,()->repo.traiter(p,Session.Role.ENSEIGNANT,brouillonOffre));
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,()->repo.traiter(e,Session.Role.APPRENANT,brouillonOffre));
+                assertTrue(repo.traiter(prof,Session.Role.ENSEIGNANT,d("mon-offre")).toString().contains("Titre privé unique"));
+                assertFalse(repo.traiter(autre,Session.Role.ENSEIGNANT,d("mon-offre")).toString().contains("Titre privé unique"));
+                assertFalse(repo.traiter(eleve,Session.Role.APPRENANT,d("offres").put("langage","python")).toString().contains("Titre privé unique"));
                 repo.traiter(prof,Session.Role.ENSEIGNANT,d("publier-offre").put("langage","python")
                         .put("titre","Python pas à pas").put("presentation","Niveaux publiés, correction personnelle de chaque copie.")
                         .put("auto_acceptation",false).put("ouverte",true));

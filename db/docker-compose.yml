@@ -44,6 +44,8 @@ services:
       - ./19-version-publication-contenus.sql:/docker-entrypoint-initdb.d/19-version-publication-contenus.sql:ro
       - ./20-archives-comptes.sql:/docker-entrypoint-initdb.d/20-archives-comptes.sql:ro
       - ./21-reponses-entrainement.sql:/docker-entrypoint-initdb.d/21-reponses-entrainement.sql:ro
+      - ./23-brouillons-offres.sql:/docker-entrypoint-initdb.d/23-brouillons-offres.sql:ro
+      - ./22-cycle-niveaux.sql:/docker-entrypoint-initdb.d/22-cycle-niveaux.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ihm2026 -d ihm2026"]
       interval: 5s

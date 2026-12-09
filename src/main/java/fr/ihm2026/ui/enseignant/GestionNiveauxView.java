@@ -18,7 +18,7 @@ final class GestionNiveauxView extends VBox {
         etat.setWrapText(true);
         niveaux.setCellFactory(v -> new ListCell<>() {
             @Override protected void updateItem(JsonNode n,boolean vide){super.updateItem(n,vide);
-                setText(vide || n==null?null:n.path("langage").asText()+" · Niveau "+n.path("rang").asInt()+" — "+n.path("titre").asText()+" · "+n.path("statut").asText());}
+                setText(vide || n==null?null:n.path("langage").asText()+" · Niveau "+n.path("rang").asInt()+" — "+n.path("titre").asText()+" · "+n.path("statut").asText()+(n.path("archive_le").isNull()?"":" · ARCHIVÉ"));}
         });
         Button creer=new Button("1 · Créer un niveau");creer.setOnAction(e -> creer());
         Button contenus=new Button("2 · Publier cours et entraînement");
@@ -42,7 +42,10 @@ final class GestionNiveauxView extends VBox {
             });
         });
         actualiser.setOnAction(e -> charger());
-        FlowPane actions=new FlowPane(8,8,creer,contenus,test,publier,actualiser);
+        Button modifier=new Button("Modifier / planifier"),archiver=new Button("Archiver / restaurer");
+        modifier.disableProperty().bind(niveaux.getSelectionModel().selectedItemProperty().isNull());archiver.disableProperty().bind(niveaux.getSelectionModel().selectedItemProperty().isNull());
+        modifier.setOnAction(e->gerer(false));archiver.setOnAction(e->gerer(true));
+        FlowPane actions=new FlowPane(8,8,creer,contenus,test,publier,modifier,archiver,actualiser);
         // L'offre est ce que les apprenants lisent avant de s'inscrire eux-mêmes ; repliée par
         // défaut pour laisser la place à la liste des niveaux.
         TitledPane offre=new TitledPane("Mon offre de formation (catalogue des apprenants)",new OffreEnseignantView());
@@ -50,11 +53,46 @@ final class GestionNiveauxView extends VBox {
         getChildren().addAll(actions,offre,etat,niveaux);VBox.setVgrow(niveaux,Priority.ALWAYS);charger();
     }
     private void charger(){
+        long selection=niveaux.getSelectionModel().getSelectedItem()==null?0:niveaux.getSelectionModel().getSelectedItem().path("id").asLong();
         actualiser.setDisable(true);
         TaskRunner.run(() -> SuiviPedagogique.appeler(SuiviPedagogique.demande("catalogue-tests")),liste -> {
             niveaux.getItems().clear();liste.forEach(niveaux.getItems()::add);actualiser.setDisable(false);
+            niveaux.getItems().stream().filter(n->n.path("id").asLong()==selection).findFirst().ifPresent(n->niveaux.getSelectionModel().select(n));
             etat.setText(liste.isEmpty()?"Vous n'avez pas encore de niveau. Créez votre niveau 1 dans le langage souhaité.":"Les brouillons restent invisibles aux apprenants. Sélectionnez un niveau : ses éditeurs ouvriront exactement ce niveau avec ses contenus existants.");
         },erreur -> {actualiser.setDisable(false);etat.setText(erreur.getMessage());});
+    }
+    private void gerer(boolean archive){
+        JsonNode selection=niveaux.getSelectionModel().getSelectedItem();if(selection==null)return;
+        TaskRunner.run(()->SuiviPedagogique.appeler(SuiviPedagogique.demande("impact-niveau").put("niveau",selection.path("id").asLong())),impact->{
+            Dialog<ButtonType> dialogue=new Dialog<>();dialogue.initOwner(getScene().getWindow());dialogue.setTitle(archive?"Archiver / restaurer un niveau":"Modifier et planifier le niveau");
+            dialogue.setHeaderText(selection.path("langage").asText()+" · Niveau "+impact.path("rang").asText()+" — "+impact.path("titre").asText());
+            TextField titre=new TextField(impact.path("titre").asText()),motif=new TextField();
+            Spinner<Integer> seuil=new Spinner<>(0,20,impact.path("seuil").asInt()),essais=new Spinner<>(1,10,impact.path("tentatives_max").asInt());
+            DatePicker debut=new DatePicker(),fin=new DatePicker();
+            if(!impact.path("periode_debut").isNull())debut.setValue(java.time.LocalDate.parse(impact.path("periode_debut").asText()));
+            if(!impact.path("periode_fin").isNull())fin.setValue(java.time.LocalDate.parse(impact.path("periode_fin").asText()));
+            debut.setEditable(false);fin.setEditable(false);
+            Button sansDates=new Button("Retirer les dates");sansDates.setOnAction(e->{debut.setValue(null);fin.setValue(null);});
+            Label resultat=new Label();resultat.setWrapText(true);
+            boolean estArchive=!impact.path("archive_le").isNull();
+            Label explication=new Label(impact.path("apprenants").asLong()+" apprenant(s) inscrit(s), "+impact.path("copies").asLong()+" copie(s), dont "+impact.path("copies_ouvertes").asLong()+" en cours/en correction.\n"
+                    +(archive?(estArchive?"Restaurer rendra le niveau publié de nouveau visible selon ses dates.":"Archiver masque le niveau sans effacer copies, notes ni réponses. Les niveaux suivants publiés doivent être archivés d’abord.")
+                    :"Le seuil et le quota s’appliquent aux prochaines tentatives. Les copies existantes gardent leur seuil initial. Les dates bornent l’accès au test, pas la visibilité du cours. Aucune publication automatique."));explication.setWrapText(true);explication.setMaxWidth(620);
+            VBox formulaire=archive?new VBox(10,explication,new Label("Motif obligatoire"),motif):new VBox(10,explication,new Label("Titre"),titre,new Label("Seuil /20"),seuil,new Label("Tentatives maximum"),essais,new Label("Début (inclus)"),debut,new Label("Fin (incluse)"),fin,sansDates);
+            dialogue.getDialogPane().setContent(new VBox(10,formulaire,resultat));
+            var action=new ButtonType(archive?(estArchive?"Restaurer ce niveau":"Archiver ce niveau"):"Enregistrer les règles",ButtonBar.ButtonData.OK_DONE);
+            dialogue.getDialogPane().getButtonTypes().addAll(action,ButtonType.CANCEL);boolean[] occupe={false};
+            dialogue.setOnCloseRequest(e->{if(occupe[0])e.consume();});
+            dialogue.getDialogPane().lookupButton(action).addEventFilter(javafx.event.ActionEvent.ACTION,e->{e.consume();if(occupe[0])return;
+                String operation=archive?(estArchive?"restaurer-niveau":"archiver-niveau"):"modifier-niveau";
+                var requete=SuiviPedagogique.demande(operation).put("niveau",selection.path("id").asLong()).put("revisionEdition",impact.path("revision_edition").asLong())
+                        .put("titre",titre.getText()).put("seuil",seuil.getValue()).put("tentatives",essais.getValue()).put("motif",motif.getText())
+                        .put("debut",debut.getValue()==null?"":debut.getValue().toString()).put("fin",fin.getValue()==null?"":fin.getValue().toString());
+                occupe[0]=true;formulaire.setDisable(true);resultat.setText("Enregistrement…");
+                TaskRunner.run(()->SuiviPedagogique.appeler(requete),ok->{occupe[0]=false;dialogue.close();charger();},erreur->{occupe[0]=false;formulaire.setDisable(false);resultat.setText("Aucune réussite confirmée ; champs conservés. "+erreur.getMessage());});
+            });
+            Dialogue.appliquerTheme(dialogue.getDialogPane(),getScene().getWindow());dialogue.showAndWait();
+        },erreur->etat.setText(erreur.getMessage()));
     }
     private void creer(){
         Dialog<ButtonType> dialogue=new Dialog<>();dialogue.initOwner(getScene().getWindow());dialogue.setTitle("Créer un niveau réel");

@@ -40,7 +40,9 @@ final class OffreEnseignantView extends VBox {
     private final Label etat = new Label();
     private final Button publier = new Button("Publier mon offre");
     private final Button actualiser = new Button("Actualiser");
-    private boolean occupe;
+    private boolean occupe,sale,remplissage,retourSelection;
+    private long versionBrouillon;
+    private final Button sauver=new Button("Enregistrer le brouillon privé"),reprendre=new Button("Reprendre le brouillon privé");
 
     OffreEnseignantView() {
         super(8);
@@ -72,7 +74,11 @@ final class OffreEnseignantView extends VBox {
                 return null;
             }
         });
-        langues.valueProperty().addListener((o, avant, offre) -> remplir(offre));
+        langues.valueProperty().addListener((o, avant, offre) -> {
+            if(retourSelection)return;
+            if(sale){retourSelection=true;langues.setValue(avant);retourSelection=false;etat.setText("Enregistrez le brouillon privé avant de changer de langage.");return;}
+            remplir(offre);
+        });
 
         titre.setPromptText("Exemple : Python du débutant aux fonctions (5 niveaux)");
         titre.setAccessibleText("Titre de l'offre visible par les apprenants");
@@ -89,7 +95,12 @@ final class OffreEnseignantView extends VBox {
         publier.getStyleClass().add("btn-primary");
         publier.setOnAction(e -> publierOffre());
         actualiser.setOnAction(e -> charger());
-        FlowPane actions = new FlowPane(8, 8, publier, actualiser);
+        Button apercu=new Button("Prévisualiser l’offre");apercu.setOnAction(e->previsualiser());
+        sauver.setOnAction(e->sauverBrouillon());reprendre.setOnAction(e->reprendreBrouillon());
+        FlowPane actions = new FlowPane(8, 8, sauver,reprendre,apercu,publier,actualiser);
+        titre.textProperty().addListener((o,a,b)->modifier());presentation.textProperty().addListener((o,a,b)->modifier());
+        bot.selectedProperty().addListener((o,a,b)->modifier());ouverte.selectedProperty().addListener((o,a,b)->modifier());
+        getProperties().put("autoriser-sortie",(java.util.function.BooleanSupplier)()-> !occupe && (!sale || Dialogue.confirmer(getScene()==null?null:getScene().getWindow(),"Quitter sans enregistrer l’offre ?","Les modifications non enregistrées de ce langage seront perdues.","Quitter sans enregistrer")));
 
         getChildren().addAll(entete, aide, new Label("Langage"), langues, new Label("Titre de l'offre"),
                 titre, new Label("Présentation"), presentation, bot, noteBot, ouverte, actions, etat);
@@ -97,29 +108,34 @@ final class OffreEnseignantView extends VBox {
     }
 
     private void remplir(JsonNode offre) {
+        remplissage=true;
+        versionBrouillon=offre==null?0:offre.path("brouillon").path("version").asLong();
+        reprendre.setDisable(versionBrouillon==0);
         if (offre == null) {
             titre.clear();
             presentation.clear();
             bot.setSelected(false);
             ouverte.setSelected(true);
-            return;
+            remplissage=false;sale=false;return;
         }
         titre.setText(offre.path("titre").isNull() ? "" : offre.path("titre").asText(""));
         presentation.setText(offre.path("presentation").isNull() ? "" : offre.path("presentation").asText(""));
         bot.setSelected(offre.path("auto_acceptation").asBoolean());
         ouverte.setSelected(offre.path("ouverte").asBoolean(true));
+        remplissage=false;sale=false;
     }
 
     private void charger() {
-        if (occupe) {
-            return;
-        }
+        if (occupe) return;
+        if(sale){etat.setText("Enregistrez le brouillon privé avant d’actualiser.");return;}
         occupe = true;
+        bloquer(true);
         actualiser.setDisable(true);
         publier.setDisable(true);
         etat.setText("Chargement de vos offres depuis PC1…");
         TaskRunner.run(() -> SuiviPedagogique.appeler(SuiviPedagogique.demande("mon-offre")), offres -> {
             occupe = false;
+            bloquer(false);
             actualiser.setDisable(false);
             publier.setDisable(false);
             String langageCourant = Session.langage().code();
@@ -154,10 +170,39 @@ final class OffreEnseignantView extends VBox {
                             + "publié, et leurs demandes arrivent dans « Mes apprenants et copies ».");
         }, erreur -> {
             occupe = false;
+            bloquer(false);
             actualiser.setDisable(false);
             publier.setDisable(false);
             etat.setText("Offres indisponibles : " + erreur.getMessage());
         });
+    }
+
+    private void modifier(){if(!remplissage){sale=true;etat.setText("Modifications non enregistrées — enregistrer un brouillon ne publie pas l’offre.");}}
+    private void bloquer(boolean oui){langues.setDisable(oui);titre.setDisable(oui);presentation.setDisable(oui);bot.setDisable(oui);ouverte.setDisable(oui);sauver.setDisable(oui);reprendre.setDisable(oui||versionBrouillon==0);}
+    private ObjectNode saisie(String action){return SuiviPedagogique.demande(action).put("langage",langues.getValue().path("langage").asText()).put("titre",titre.getText()).put("presentation",presentation.getText()).put("auto_acceptation",bot.isSelected()).put("ouverte",ouverte.isSelected()).put("version",versionBrouillon);}
+    private void sauverBrouillon(){
+        if(occupe||langues.getValue()==null)return;
+        ObjectNode requete=saisie("brouillon-offre");JsonNode selection=langues.getValue();occupe=true;bloquer(true);publier.setDisable(true);actualiser.setDisable(true);
+        TaskRunner.run(()->SuiviPedagogique.appeler(requete),ok->{
+            versionBrouillon=ok.path("version").asLong();((ObjectNode)selection).putObject("brouillon").put("version",versionBrouillon).put("contenu",requete.toString());
+            occupe=false;sale=false;bloquer(false);publier.setDisable(false);actualiser.setDisable(false);etat.setText("Brouillon privé enregistré sur PC1 — non publié.");
+        },erreur->{occupe=false;bloquer(false);publier.setDisable(false);actualiser.setDisable(false);etat.setText("Brouillon non confirmé ; saisies conservées. "+erreur.getMessage());});
+    }
+    private void reprendreBrouillon(){
+        if(occupe||langues.getValue()==null||versionBrouillon==0)return;
+        if(!Dialogue.confirmer(getScene().getWindow(),"Reprendre le brouillon privé ?","Cela remplacera les champs de l’offre dans cette fenêtre, sans publier.","Reprendre"))return;
+        try{JsonNode contenu=new com.fasterxml.jackson.databind.ObjectMapper().readTree(langues.getValue().path("brouillon").path("contenu").asText());
+            titre.setText(contenu.path("titre").asText());presentation.setText(contenu.path("presentation").asText());bot.setSelected(contenu.path("auto_acceptation").asBoolean());ouverte.setSelected(contenu.path("ouverte").asBoolean());
+            sale=false;etat.setText("Brouillon privé repris — différent de la version publiée jusqu’à publication explicite.");
+        }catch(Exception erreur){etat.setText("Brouillon illisible : aucun champ n’a été publié. "+erreur.getMessage());}
+    }
+    private void previsualiser(){
+        if(langues.getValue()==null)return;
+        Label texte=new Label(langues.getValue().path("langage").asText()+" — "+Session.utilisateur()+"\n"+titre.getText()+"\n\n"+presentation.getText()
+                +"\n\n"+langues.getValue().path("niveaux_publies").asInt()+" niveau(x) publié(s)"
+                +"\n"+(ouverte.isSelected()?"Inscriptions ouvertes":"Inscriptions fermées")+" · "+(bot.isSelected()?"Admission automatique":"Admission sur demande")
+                +"\n\nAperçu du contenu, non publié. Les statuts individuels de demande dépendent du compte apprenant.");texte.setWrapText(true);texte.setMaxWidth(550);
+        javafx.scene.control.Dialog<javafx.scene.control.ButtonType> dialogue=new javafx.scene.control.Dialog<>();dialogue.initOwner(getScene().getWindow());dialogue.setTitle("Aperçu de mon offre");dialogue.getDialogPane().setContent(texte);dialogue.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.CLOSE);Dialogue.appliquerTheme(dialogue.getDialogPane(),getScene().getWindow());dialogue.showAndWait();
     }
 
     private void publierOffre() {
@@ -186,6 +231,7 @@ final class OffreEnseignantView extends VBox {
             return;
         }
         occupe = true;
+        bloquer(true);
         publier.setDisable(true);
         actualiser.setDisable(true);
         etat.setText("Publication de l'offre…");
@@ -200,9 +246,10 @@ final class OffreEnseignantView extends VBox {
                     Notifications.Type.SUCCES, bot.isSelected()
                             ? "Offre publiée : le bot accepte désormais les demandes immédiatement."
                             : "Offre publiée : les demandes attendront votre décision.");
-            charger();
+            sale=false;occupe=false;bloquer(false);charger();
         }, erreur -> {
             occupe = false;
+            bloquer(false);
             publier.setDisable(false);
             actualiser.setDisable(false);
             etat.setText("Publication impossible : " + erreur.getMessage());

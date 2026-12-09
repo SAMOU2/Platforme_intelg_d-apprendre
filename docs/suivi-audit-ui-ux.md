@@ -185,3 +185,11 @@ Validation lot11 : 145 tests Python réussis. [CI Java/PostgreSQL du commit31eb6
 - Gestion complète des niveaux, brouillons/aperçu des offres et bilan/reprise de parcours non réalisés par ce lot. Recette graphique non exécutée.
 
 Validation lot12 : **147 tests Python réussis**, [compilation et suite Java/PostgreSQL réussies](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48311676795) (251 recensés,3 ignorés,0 échec/erreur). Couverture ajoutée :251 copies paginées, filtres, bornes, recherche journal positive/vide et autorisations. Aucun nouveau test graphique ou MSI dans ce lot.
+
+## Lot13 — cycle des niveaux et brouillons d'offres (en validation)
+
+- Migration22 : archivage réversible des niveaux, conservation des contenus/copies/progressions. Retrait des niveaux archivés des parcours et compteurs publics ; archivage d'un prérequis refusé tant qu'un niveau suivant reste publié. Restauration dans l'ordre des prérequis.
+- Modification du titre, seuil, quota et dates de disponibilité du test, sans publication automatique. Aperçu du nombre d'inscrits/copies et refus si copie en cours/en correction. Verrous, contrôle de révision et journal des changements. Fenêtre conservée en cas d'erreur, sélection conservée à l'actualisation.
+- Migration23 : brouillons privés d'offres par professeur/langage avec version optimiste. Enregistrement, reprise explicite, aperçu de contenu (pas une simulation de demande individuelle), protection sortie/changement de langue, champs figés pendant l'envoi.
+- Tests JDBC étendus pour dates invalides, révision obsolète, archivage/restauration et confidentialité/conflits des brouillons d'offres.
+- Bilan/reprise de parcours et suivi des lectures de cours non réalisés par ces changements. Recette graphique, NVDA, SMTP réel non exécutés.

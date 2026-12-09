@@ -19,8 +19,13 @@ public final class PostgresPedagogieRepository {
             try {
                 JsonNode resultat = switch (demande.path("action").asText()) {
                     case "catalogue-tests" -> { exiger(role == Session.Role.ADMINISTRATEUR || role == Session.Role.ENSEIGNANT);
-                        yield liste(c,"SELECT n.id,n.rang,n.titre,n.statut::text,l.code AS langage FROM niveaux n JOIN parcours p ON p.id=n.parcours_id JOIN langages l ON l.id=p.langage_id WHERE (? OR n.cree_par=?) ORDER BY l.code,n.rang,n.id",role==Session.Role.ADMINISTRATEUR,acteur); }
+                        yield liste(c,"SELECT n.id,n.rang,n.titre,n.statut::text,n.seuil,n.tentatives_max,n.periode_debut,n.periode_fin,n.archive_le,n.motif_archive,n.revision_edition,l.code AS langage FROM niveaux n JOIN parcours p ON p.id=n.parcours_id JOIN langages l ON l.id=p.langage_id WHERE (? OR n.cree_par=?) ORDER BY l.code,n.rang,n.id",role==Session.Role.ADMINISTRATEUR,acteur); }
                     case "preparer-test" -> { droitEdition(c,acteur,role,id(demande,"niveau")); verifierRevisionEdition(c,demande); var resultatPublication = preparerTest(c,acteur,demande); avancerRevisionEdition(c,demande,resultatPublication); yield resultatPublication; }
+                    case "impact-niveau" -> {exiger(role==Session.Role.ENSEIGNANT);droitEdition(c,acteur,role,id(demande,"niveau"));yield impactNiveau(c,demande);}
+                    case "modifier-niveau", "archiver-niveau", "restaurer-niveau" -> {
+                        exiger(role==Session.Role.ENSEIGNANT);droitEdition(c,acteur,role,id(demande,"niveau"));
+                        var resultatNiveau=modifierNiveau(c,acteur,demande);avancerRevisionEdition(c,demande,resultatNiveau);yield resultatNiveau;
+                    }
                     case "creer-niveau" -> { exiger(role==Session.Role.ENSEIGNANT); yield creerNiveau(c,acteur,demande); }
                     case "publier-niveau" -> { exiger(role==Session.Role.ENSEIGNANT); droitEdition(c,acteur,role,id(demande,"niveau")); yield publierNiveau(c,acteur,demande); }
                     case "enregistrer-brouillon-contenu" -> { droitEdition(c,acteur,role,id(demande,"niveau")); yield enregistrerBrouillonContenu(c,acteur,demande); }
@@ -38,6 +43,7 @@ public final class PostgresPedagogieRepository {
                     case "inscrire-offre" -> { exiger(role==Session.Role.APPRENANT); yield inscrireOffre(c,acteur,demande); }
                     case "mes-demandes" -> { exiger(role==Session.Role.APPRENANT); yield mesDemandes(c,acteur); }
                     case "annuler-demande" -> { exiger(role==Session.Role.APPRENANT); yield annulerDemande(c,acteur,demande); }
+                    case "brouillon-offre" -> {exiger(role==Session.Role.ENSEIGNANT);yield brouillonOffre(c,acteur,demande);}
                     case "mon-offre" -> { exiger(role==Session.Role.ENSEIGNANT); yield monOffre(c,acteur); }
                     case "publier-offre" -> { exiger(role==Session.Role.ENSEIGNANT); yield publierOffre(c,acteur,demande); }
                     case "demandes-recues" -> { exiger(role==Session.Role.ENSEIGNANT); yield demandesRecues(c,acteur); }
@@ -121,8 +127,56 @@ public final class PostgresPedagogieRepository {
         }
         audit(c,acteur,"CREATION_NIVEAU",resultat.path("id").asLong());return resultat;
     }
+    private static JsonNode impactNiveau(Connection c,JsonNode d) throws SQLException {
+        long niveau=id(d,"niveau");
+        return liste(c,"""
+            SELECT n.id,n.titre,n.rang,n.seuil,n.tentatives_max,n.periode_debut,n.periode_fin,n.archive_le,n.revision_edition,
+              (SELECT count(*) FROM tentatives t JOIN tests x ON x.id=t.test_id WHERE x.niveau_id=n.id) AS copies,
+              (SELECT count(*) FROM tentatives t JOIN tests x ON x.id=t.test_id WHERE x.niveau_id=n.id AND t.statut IN ('EN_COURS','SOUMISE')) AS copies_ouvertes,
+              (SELECT count(*) FROM niveaux suite WHERE suite.parcours_id=n.parcours_id AND suite.rang>n.rang AND suite.statut='PUBLIE' AND suite.archive_le IS NULL) AS suivants_publies,
+              (SELECT count(*) FROM affectations_pedagogiques a WHERE a.enseignant_id=n.cree_par) AS apprenants
+            FROM niveaux n WHERE n.id=?
+            """,niveau).path(0);
+    }
+    private static ObjectNode modifierNiveau(Connection c,long acteur,JsonNode d) throws SQLException {
+        long niveau=id(d,"niveau");String action=d.path("action").asText();
+        // Même verrou de parcours que la publication : empêche d'archiver un prérequis pendant la publication du suivant.
+        try(var q=c.prepareStatement("SELECT p.id FROM parcours p JOIN niveaux n ON n.parcours_id=p.id WHERE n.id=? FOR UPDATE OF p")){q.setLong(1,niveau);q.executeQuery().close();}
+        verifierRevisionEdition(c,d);
+        try(var q=c.prepareStatement("SELECT id FROM tests WHERE niveau_id=? FOR UPDATE")){q.setLong(1,niveau);q.executeQuery().close();}
+        JsonNode impact=impactNiveau(c,d);
+        if(impact.path("copies_ouvertes").asLong()>0)throw new IllegalStateException("Des copies sont en cours ou en correction. Terminez-les avant de modifier ce niveau.");
+        if("modifier-niveau".equals(action)) {
+            if(!impact.path("archive_le").isNull())throw new IllegalStateException("Restaurez le niveau avant de le modifier.");
+            String titre=d.path("titre").asText().strip();int seuil=d.path("seuil").asInt(-1),max=d.path("tentatives").asInt(-1);
+            if(titre.isEmpty()||titre.length()>180||!d.path("seuil").isIntegralNumber()||!d.path("tentatives").isIntegralNumber()||seuil<0||seuil>20||max<1||max>10)throw new IllegalArgumentException("Titre, seuil de 0 à20 et tentatives de1 à10 requis.");
+            java.time.LocalDate debut=null,fin=null;
+            try{if(!d.path("debut").asText("").isBlank())debut=java.time.LocalDate.parse(d.path("debut").asText());if(!d.path("fin").asText("").isBlank())fin=java.time.LocalDate.parse(d.path("fin").asText());}
+            catch(java.time.format.DateTimeParseException e){throw new IllegalArgumentException("Dates invalides (AAAA-MM-JJ).");}
+            if(debut!=null&&fin!=null&&fin.isBefore(debut))throw new IllegalArgumentException("La fin doit suivre le début.");
+            try(var q=c.prepareStatement("UPDATE niveaux SET titre=?,seuil=?,tentatives_max=?,periode_debut=?,periode_fin=?,maj_le=now() WHERE id=?")){
+                q.setString(1,titre);q.setInt(2,seuil);q.setInt(3,max);q.setObject(4,debut);q.setObject(5,fin);q.setLong(6,niveau);q.executeUpdate();
+            }
+        }else {
+            boolean archiver="archiver-niveau".equals(action);String motif=d.path("motif").asText().strip();
+            if(motif.length()<5||motif.length()>1000)throw new IllegalArgumentException("Un motif de5 à1000 caractères est requis.");
+            if(!archiver)try(var q=c.prepareStatement("SELECT 1 FROM niveaux n WHERE n.id=? AND n.rang>1 AND NOT EXISTS(SELECT 1 FROM niveaux p WHERE p.parcours_id=n.parcours_id AND p.rang=n.rang-1 AND p.statut='PUBLIE' AND p.archive_le IS NULL)")){
+                q.setLong(1,niveau);try(var r=q.executeQuery()){if(r.next())throw new IllegalStateException("Restaurez et publiez d'abord le niveau précédent.");}
+            }
+            if(archiver && impact.path("suivants_publies").asLong()>0)throw new IllegalStateException("Archivez d'abord les niveaux publiés suivants pour ne pas supprimer un prérequis.");
+            if(archiver != impact.path("archive_le").isNull())throw new IllegalStateException("État modifié : rechargez la liste.");
+            try(var q=c.prepareStatement(archiver?"UPDATE niveaux SET archive_le=now(),motif_archive=?,maj_le=now() WHERE id=?":"UPDATE niveaux SET archive_le=NULL,motif_archive=?,maj_le=now() WHERE id=?")){q.setString(1,motif);q.setLong(2,niveau);q.executeUpdate();}
+        }
+        try(var q=c.prepareStatement("INSERT INTO journal_audit(acteur_id,action,cible,details) VALUES (?,?,?,?::jsonb)")){
+            q.setLong(1,acteur);q.setString(2,action.toUpperCase(java.util.Locale.ROOT));q.setString(3,Long.toString(niveau));q.setString(4,d.toString());q.executeUpdate();
+        }
+        return JSON.createObjectNode().put("ok",true);
+    }
+
     private static JsonNode publierNiveau(Connection c,long acteur,JsonNode d) throws SQLException {
         long niveau=id(d,"niveau"),parcours,langage;int rang;
+        try(var q=c.prepareStatement("SELECT archive_le FROM niveaux WHERE id=?")){q.setLong(1,niveau);try(var r=q.executeQuery()){if(r.next() && r.getObject(1)!=null)throw new IllegalStateException("Restaurez le niveau archivé avant publication.");}}
+
         try(var p=c.prepareStatement("SELECT n.parcours_id,p.langage_id,n.rang FROM niveaux n JOIN parcours p ON p.id=n.parcours_id WHERE n.id=? AND n.cree_par=? FOR NO KEY UPDATE OF p")){
             p.setLong(1,niveau);p.setLong(2,acteur);try(var r=p.executeQuery()){exiger(r.next());parcours=r.getLong(1);langage=r.getLong(2);rang=r.getInt(3);}
         }
@@ -132,7 +186,7 @@ public final class PostgresPedagogieRepository {
               EXISTS(SELECT 1 FROM cours x JOIN blocs b ON b.cours_id=x.id WHERE x.niveau_id=n.id AND x.statut='PUBLIE') AS cours_pret,
               EXISTS(SELECT 1 FROM entrainements_niveaux e WHERE e.niveau_id=n.id AND e.publie) AS exercice_pret,
               EXISTS(SELECT 1 FROM tests t JOIN questions q ON q.test_id=t.id WHERE t.niveau_id=n.id AND q.active_pedagogique) AS test_pret,
-              (n.rang=1 OR EXISTS(SELECT 1 FROM niveaux precedent WHERE precedent.parcours_id=n.parcours_id AND precedent.rang=n.rang-1 AND precedent.statut='PUBLIE')) AS precedent_pret
+              (n.rang=1 OR EXISTS(SELECT 1 FROM niveaux precedent WHERE precedent.parcours_id=n.parcours_id AND precedent.rang=n.rang-1 AND precedent.statut='PUBLIE' AND precedent.archive_le IS NULL)) AS precedent_pret
             FROM niveaux n WHERE n.id=?
             """)){
             p.setLong(1,niveau);
@@ -426,7 +480,7 @@ public final class PostgresPedagogieRepository {
               SELECT o.enseignant_id,o.langage_id FROM offres_enseignants o
               UNION
               SELECT pe.enseignant_id,pe.langage_id FROM parcours_enseignants pe
-               WHERE EXISTS(SELECT 1 FROM niveaux n WHERE n.parcours_id=pe.parcours_id AND n.statut='PUBLIE')
+               WHERE EXISTS(SELECT 1 FROM niveaux n WHERE n.parcours_id=pe.parcours_id AND n.statut='PUBLIE' AND n.archive_le IS NULL)
             )
             SELECT e.id AS enseignant_id,e.nom AS enseignant,l.code AS langage,
              coalesce(o.titre,'Formation '||l.libelle||' — '||e.nom) AS titre,
@@ -434,10 +488,10 @@ public final class PostgresPedagogieRepository {
              coalesce(o.auto_acceptation,FALSE) AS acceptation_bot,
              coalesce(o.ouverte,TRUE) AS ouverte,
              (SELECT count(*) FROM parcours_enseignants pe JOIN niveaux n ON n.parcours_id=pe.parcours_id
-               WHERE pe.enseignant_id=e.id AND pe.langage_id=l.id AND n.statut='PUBLIE') AS niveaux_publies,
+               WHERE pe.enseignant_id=e.id AND pe.langage_id=l.id AND n.statut='PUBLIE' AND n.archive_le IS NULL) AS niveaux_publies,
              (SELECT coalesce(string_agg('Niveau '||n.rang||' — '||n.titre,' · ' ORDER BY n.rang),'')
                 FROM parcours_enseignants pe JOIN niveaux n ON n.parcours_id=pe.parcours_id
-               WHERE pe.enseignant_id=e.id AND pe.langage_id=l.id AND n.statut='PUBLIE') AS niveaux_titres,
+               WHERE pe.enseignant_id=e.id AND pe.langage_id=l.id AND n.statut='PUBLIE' AND n.archive_le IS NULL) AS niveaux_titres,
              EXISTS(SELECT 1 FROM affectations_pedagogiques a WHERE a.apprenant_id=? AND a.enseignant_id=e.id) AS inscrit,
              (SELECT dm.id FROM demandes_inscription dm WHERE dm.apprenant_id=? AND dm.enseignant_id=e.id ORDER BY dm.id DESC LIMIT 1) AS demande_id,
              (SELECT dm.statut FROM demandes_inscription dm WHERE dm.apprenant_id=? AND dm.enseignant_id=e.id ORDER BY dm.id DESC LIMIT 1) AS statut_demande,
@@ -491,7 +545,7 @@ public final class PostgresPedagogieRepository {
         boolean coursPublies;
         try(var p=c.prepareStatement("""
             SELECT EXISTS(SELECT 1 FROM parcours_enseignants pe JOIN niveaux n ON n.parcours_id=pe.parcours_id
-             WHERE pe.enseignant_id=? AND pe.langage_id=? AND n.statut='PUBLIE')
+             WHERE pe.enseignant_id=? AND pe.langage_id=? AND n.statut='PUBLIE' AND n.archive_le IS NULL)
             """)) {
             p.setLong(1,enseignant);p.setLong(2,langue);
             try(var r=p.executeQuery()) { r.next();coursPublies=r.getBoolean(1); }
@@ -551,16 +605,39 @@ public final class PostgresPedagogieRepository {
         audit(c,acteur,"DEMANDE_ACCES_RETIREE",demande);return JSON.createObjectNode().put("ok",true);
     }
     /** L'offre publiée par l'enseignant : ce que les apprenants voient avant de s'inscrire. */
+    private static JsonNode brouillonOffre(Connection c,long acteur,JsonNode d) throws SQLException {
+        String langage=d.path("langage").asText();
+        if(!List.of("java","python","cpp").contains(langage)||!d.path("titre").isTextual()||d.path("titre").asText().length()>180
+                ||!d.path("presentation").isTextual()||d.path("presentation").asText().length()>3000
+                ||!d.path("auto_acceptation").isBoolean()||!d.path("ouverte").isBoolean()||!d.path("version").isIntegralNumber()||d.path("version").asLong()<0)
+            throw new IllegalArgumentException("Brouillon invalide (titre180, présentation3000 caractères maximum).");
+        ObjectNode contenu=JSON.createObjectNode().put("titre",d.path("titre").asText()).put("presentation",d.path("presentation").asText())
+                .put("auto_acceptation",d.path("auto_acceptation").asBoolean()).put("ouverte",d.path("ouverte").asBoolean());
+        try(var q=c.prepareStatement("""
+            INSERT INTO brouillons_offres(auteur_id,langage,contenu,version) VALUES (?,?,?::jsonb,1)
+            ON CONFLICT(auteur_id,langage) DO UPDATE SET contenu=excluded.contenu,version=brouillons_offres.version+1,modifie_le=now()
+             WHERE brouillons_offres.version=? RETURNING version
+            """)) {
+            // Une version non nulle ne doit jamais recréer un brouillon qui a disparu.
+            if(d.path("version").asLong()>0)try(var existe=c.prepareStatement("SELECT 1 FROM brouillons_offres WHERE auteur_id=? AND langage=?")){
+                existe.setLong(1,acteur);existe.setString(2,langage);try(var r=existe.executeQuery()){if(!r.next())throw new IllegalStateException("Brouillon disparu : rechargez avant d’enregistrer.");}
+            }
+            q.setLong(1,acteur);q.setString(2,langage);q.setString(3,contenu.toString());q.setLong(4,d.path("version").asLong());
+            try(var r=q.executeQuery()){if(!r.next())throw new IllegalStateException("Brouillon modifié dans une autre fenêtre. Vos saisies restent ici ; copiez-les avant de recharger.");return JSON.createObjectNode().put("version",r.getLong(1));}
+        }
+    }
     private static JsonNode monOffre(Connection c,long acteur) throws SQLException {
-        return liste(c,"""
+        JsonNode offres=liste(c,"""
             SELECT l.code AS langage,o.titre,o.presentation,o.auto_acceptation,o.ouverte,o.maj_le,
              (SELECT count(*) FROM parcours_enseignants pe JOIN niveaux n ON n.parcours_id=pe.parcours_id
-               WHERE pe.enseignant_id=? AND pe.langage_id=l.id AND n.statut='PUBLIE') AS niveaux_publies,
+               WHERE pe.enseignant_id=? AND pe.langage_id=l.id AND n.statut='PUBLIE' AND n.archive_le IS NULL) AS niveaux_publies,
              (SELECT count(*) FROM demandes_inscription dm WHERE dm.enseignant_id=? AND dm.langage_id=l.id AND dm.statut='EN_ATTENTE') AS demandes_attente,
              (SELECT count(*) FROM affectations_pedagogiques a WHERE a.enseignant_id=?) AS apprenants_inscrits
             FROM langages l LEFT JOIN offres_enseignants o ON o.enseignant_id=? AND o.langage_id=l.id
             WHERE l.code IN ('java','python','cpp') ORDER BY l.code
             """,acteur,acteur,acteur,acteur);
+        for(var offre:offres)((ObjectNode)offre).set("brouillon",liste(c,"SELECT contenu::text,version,modifie_le FROM brouillons_offres WHERE auteur_id=? AND langage=?",acteur,offre.path("langage").asText()).path(0));
+        return offres;
     }
     private static JsonNode publierOffre(Connection c,long acteur,JsonNode d) throws SQLException {
         String langage=d.path("langage").asText();
@@ -718,13 +795,13 @@ public final class PostgresPedagogieRepository {
                THEN 'EN_COURS' ELSE 'VERROUILLE' END AS etat
             FROM niveaux n CROSS JOIN garde JOIN parcours p ON p.id=n.parcours_id JOIN langages l ON l.id=p.langage_id
             LEFT JOIN progressions g ON g.niveau_id=n.id AND g.apprenant_id=?
-            WHERE l.code=? AND n.statut='PUBLIE' AND p.actif
+            WHERE l.code=? AND n.statut='PUBLIE' AND n.archive_le IS NULL AND p.actif
             AND (
               EXISTS(SELECT 1 FROM parcours_enseignants pe JOIN affectations_pedagogiques a ON a.enseignant_id=pe.enseignant_id
                 WHERE a.apprenant_id=garde.apprenant AND pe.parcours_id=p.id)
               OR (NOT EXISTS(SELECT 1 FROM parcours_enseignants pe WHERE pe.parcours_id=p.id)
                 AND NOT EXISTS(SELECT 1 FROM parcours_enseignants pe JOIN affectations_pedagogiques a ON a.enseignant_id=pe.enseignant_id
-                  JOIN niveaux prive ON prive.parcours_id=pe.parcours_id AND prive.statut='PUBLIE'
+                  JOIN niveaux prive ON prive.parcours_id=pe.parcours_id AND prive.statut='PUBLIE' AND prive.archive_le IS NULL
                   WHERE a.apprenant_id=garde.apprenant AND pe.langage_id=p.langage_id))
             ) ORDER BY n.rang,n.id
             """,acteur,acteur,acteur,langage);
@@ -751,12 +828,12 @@ public final class PostgresPedagogieRepository {
         try(var p=c.prepareStatement("""
             SELECT x.id,n.id,n.seuil,n.tentatives_max FROM tests x JOIN niveaux n ON n.id=x.niveau_id
             JOIN parcours p ON p.id=n.parcours_id JOIN langages l ON l.id=p.langage_id
-            WHERE l.code=? AND n.rang=? AND n.id=? AND n.statut='PUBLIE' AND p.actif
+            WHERE l.code=? AND n.rang=? AND n.id=? AND n.statut='PUBLIE' AND n.archive_le IS NULL AND p.actif
             AND (n.periode_debut IS NULL OR n.periode_debut<=current_date)
             AND (n.periode_fin IS NULL OR n.periode_fin>=current_date)
             AND (n.rang=1 OR EXISTS(SELECT 1 FROM progressions g JOIN niveaux precedent ON precedent.id=g.niveau_id
               WHERE g.apprenant_id=? AND g.etat='VALIDE' AND precedent.parcours_id=n.parcours_id AND precedent.rang=n.rang-1))
-            ORDER BY x.id LIMIT 1 FOR SHARE OF x
+            ORDER BY x.id LIMIT 1 FOR SHARE OF x,n
             """)) {
             p.setString(1,langage);p.setInt(2,rang);p.setLong(3,niveauDemande);p.setLong(4,acteur);
             try(var r=p.executeQuery()) { if(!r.next()) throw new IllegalStateException("Ce test n'est pas publié, est hors période ou le niveau précédent n'est pas validé."); test=r.getLong(1);niveau=r.getLong(2);seuil=r.getInt(3);max=r.getInt(4); }
