@@ -8,8 +8,8 @@ import javafx.scene.layout.*;
 /** La progression affichée vient de la décision publiée, jamais du calcul local. */
 final class ParcoursServeurView extends VBox {
     ParcoursServeurView(Router router) {
-        getProperties().put("chargement-en-cours", true);
         super(12);
+        getProperties().put("chargement-en-cours", true);
         Label etat=new Label("Chargement des niveaux publiés sur PC1…");etat.setWrapText(true);
         Button actualiser=new Button("Actualiser le parcours");
         Button enseignants=new Button("Enseignants et inscription");

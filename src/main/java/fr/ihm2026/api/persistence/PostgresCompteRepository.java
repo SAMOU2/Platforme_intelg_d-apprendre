@@ -66,7 +66,7 @@ public final class PostgresCompteRepository {
             String sql = """
                     SELECT id, nom, email, role::text AS role, actif, statut_inscription, cree_le
                     FROM utilisateurs
-                    """ + clausePage.sql() + """
+                    """ + clausePage.sql() + "\n" + """
                     ORDER BY CASE statut_inscription WHEN 'EN_ATTENTE' THEN 0 ELSE 1 END,
                              cree_le ASC, id ASC
                     LIMIT ? OFFSET ?
