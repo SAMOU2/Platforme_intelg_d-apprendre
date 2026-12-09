@@ -3,7 +3,6 @@ package fr.ihm2026.ui.commun;
 import fr.ihm2026.core.Animations;
 import javafx.animation.*;
 import javafx.scene.Group;
-import javafx.scene.control.Button;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
@@ -19,9 +18,12 @@ import java.util.*;
 final class MascottesConnexion extends VBox {
     private final List<Group> yeux=new ArrayList<>();
     private final List<Circle> pupilles=new ArrayList<>();
-    private boolean pause,secret;
+    private final List<Group> personnages=new ArrayList<>();
+    private final List<javafx.scene.transform.Rotate> inclinaisons=new ArrayList<>();
+    private Timeline danse;
+    private boolean secret;
     private final javafx.event.EventHandler<javafx.scene.input.MouseEvent> regard=e->{
-        if(pause||secret||!Animations.actives()||!isVisible())return;
+        if(secret||!Animations.actives()||!isVisible())return;
         for(Circle pupille:pupilles){var point=pupille.getParent().sceneToLocal(e.getSceneX(),e.getSceneY());double longueur=Math.max(1,Math.hypot(point.getX(),point.getY()));pupille.setTranslateX(3*point.getX()/longueur);pupille.setTranslateY(2*point.getY()/longueur);}
     };
     private final Timeline rythme=new Timeline(new KeyFrame(Duration.seconds(4),e->cligner()));
@@ -36,10 +38,8 @@ final class MascottesConnexion extends VBox {
         personnage(dessin,orange,"mascotte-orange",122,211,7);
         Rectangle jaune=new Rectangle(188,135,64,125);jaune.setArcWidth(64);jaune.setArcHeight(64);
         Rectangle piedJaune=new Rectangle(188,198,64,62);piedJaune.getStyleClass().add("mascotte-jaune");
-        personnage(dessin,jaune,"mascotte-jaune",221,158,6);dessin.getChildren().add(piedJaune);
-        Button mouvement=new Button("Mettre l’animation en pause");mouvement.setWrapText(true);mouvement.setMaxWidth(280);
-        mouvement.setOnAction(e->{pause=!pause;mouvement.setText(pause?"Reprendre l’animation":"Mettre l’animation en pause");synchroniser();});
-        getChildren().addAll(dessin,mouvement);rythme.setCycleCount(Animation.INDEFINITE);
+        Group personnageJaune=personnage(dessin,jaune,"mascotte-jaune",221,158,6);personnageJaune.getChildren().add(1,piedJaune);
+        getChildren().add(dessin);rythme.setCycleCount(Animation.INDEFINITE);
         sceneProperty().addListener((o,a,b)->{
             if(a!=null){a.windowProperty().removeListener(fenetreChangee);a.removeEventHandler(javafx.scene.input.MouseEvent.MOUSE_MOVED,regard);}
             if(b!=null){b.windowProperty().addListener(fenetreChangee);b.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_MOVED,regard);}
@@ -51,20 +51,47 @@ final class MascottesConnexion extends VBox {
     private final javafx.beans.value.ChangeListener<javafx.stage.Window> fenetreChangee=(o,a,b)->observer(b);
     private javafx.stage.Window fenetre;
     private void observer(javafx.stage.Window nouvelle){if(fenetre!=null)fenetre.showingProperty().removeListener(affichage);fenetre=nouvelle;if(fenetre!=null)fenetre.showingProperty().addListener(affichage);synchroniser();}
-    private void personnage(Pane dessin,Shape corps,String couleur,double x,double y,double espacement){
+    private Group personnage(Pane dessin,Shape corps,String couleur,double x,double y,double espacement){
         corps.getStyleClass().add(couleur);Group personnage=new Group(corps);
         for(double position:new double[]{x-espacement,x+espacement}){
             Circle blanc=new Circle(5.5);blanc.getStyleClass().add("mascotte-oeil");Circle pupille=new Circle(2.5);pupille.getStyleClass().add("mascotte-pupille");pupilles.add(pupille);
             Group oeil=new Group(blanc,pupille);oeil.setLayoutX(position);oeil.setLayoutY(y);yeux.add(oeil);personnage.getChildren().add(oeil);
         }
-        dessin.getChildren().add(personnage);
+        // Pivot au sol pour que le personnage se penche sans tourner autour de ses yeux.
+        javafx.scene.transform.Rotate inclinaison=new javafx.scene.transform.Rotate(0,x,260);
+        personnage.getTransforms().add(inclinaison);inclinaisons.add(inclinaison);personnages.add(personnage);
+        dessin.getChildren().add(personnage);return personnage;
+    }
+    private boolean peutBouger(){
+        return !secret&&Animations.actives()&&isVisible()&&getScene()!=null&&fenetre!=null&&fenetre.isShowing();
+    }
+    private void reinitialiserCorps(){
+        personnages.forEach(p->{p.setTranslateY(0);p.setTranslateX(0);});inclinaisons.forEach(r->r.setAngle(0));
+    }
+    private void danser(){
+        if(!peutBouger())return;
+        // Cycle fini revenant à zéro : terminerTout() et mouvement réduit restaurent
+        // un état neutre, au lieu de figer un personnage au milieu d’un rebond.
+        danse=new Timeline();
+        for(int i=0;i<personnages.size();i++){
+            Group corps=personnages.get(i);var rotation=inclinaisons.get(i);double sens=i%2==0?1:-1;
+            double depart=250.0*i;
+            danse.getKeyFrames().addAll(
+                new KeyFrame(Duration.ZERO,new KeyValue(corps.translateYProperty(),0),new KeyValue(rotation.angleProperty(),0)),
+                new KeyFrame(Duration.millis(depart+600),new KeyValue(corps.translateYProperty(),-4-i,Interpolator.EASE_BOTH),new KeyValue(rotation.angleProperty(),sens*2,Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(depart+1200),new KeyValue(corps.translateYProperty(),0,Interpolator.EASE_BOTH),new KeyValue(rotation.angleProperty(),0,Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(depart+2100),new KeyValue(corps.translateYProperty(),-2,Interpolator.EASE_BOTH),new KeyValue(rotation.angleProperty(),-sens*1.5,Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(4000),new KeyValue(corps.translateYProperty(),0,Interpolator.EASE_BOTH),new KeyValue(rotation.angleProperty(),0,Interpolator.EASE_BOTH)));
+        }
+        danse.setOnFinished(e->{reinitialiserCorps();danser();});Animations.suivre(danse);danse.play();
     }
     void protegerSaisie(boolean proteger){secret=proteger;synchroniser();}
     private void synchroniser(){
+        Animations.arreter(danse);reinitialiserCorps();
         pupilles.forEach(p->{p.setTranslateX(0);p.setTranslateY(0);});
         rythme.stop();gestes.forEach(Animations::arreter);gestes.clear();yeux.forEach(o->o.setScaleY(secret?.12:1));
-        if(!pause&&!secret&&Animations.actives()&&isVisible()&&getScene()!=null&&fenetre!=null&&fenetre.isShowing()){
-            Animations.suivre(rythme);rythme.playFromStart();
+        if(!secret&&Animations.actives()&&isVisible()&&getScene()!=null&&fenetre!=null&&fenetre.isShowing()){
+            Animations.suivre(rythme);rythme.playFromStart();danser();
         }else Animations.arreter(rythme);
     }
     private void cligner(){
