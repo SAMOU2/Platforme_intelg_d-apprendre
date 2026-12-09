@@ -1,0 +1,45 @@
+# État vérifié de la validation de l’audit
+
+## Résultats effectivement exécutés
+
+| Vérification | Résultat | Preuve |
+|---|---|---|
+| Suite Python complète | **143 tests réussis**, aucun échec | Exécution locale et workflow Java/PostgreSQL |
+| Compilation Java 25 | **Réussie** sur Linux et Windows | Workflows ci-dessous |
+| Suite Maven avec PostgreSQL serveur 16/pgvector | **251 tests recensés : 248 exécutés, 3 ignorés, 0 échec, 0 erreur** | [CI Java/PostgreSQL](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48307977663), commit `429bab7` |
+| Migrations PostgreSQL | **01 à 20 appliquées sur base jetable réelle** | Étape « Migrer la base de test jetable » du workflow ci-dessus |
+| QCM/brouillon/reprise/publication/apprenant, côté dépôt JDBC | **Réussi** | `PostgresPedagogieRepositoryIntegrationTest` : 2 tests, aucun ignoré ; notice « QCM … REUSSI » |
+| Archives/transfert/récupération des comptes, côté dépôt JDBC | **Réussi** | `GestionComptesIntegrationTest` : 6 tests, aucun ignoré |
+| Filtrage/pagination des comptes, côté dépôt JDBC | **Réussi** | `PostgresCompteRepositoryIntegrationTest` : 7 tests, aucun ignoré |
+| Navigation en vraie scène JavaFX Windows | **1 test réussi, aucun ignoré** | [CI Windows](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48307566916), code applicatif `50be727` |
+| Trois MSI de recette | **Construction + installation + inspection + désinstallation réussies** | Même CI Windows ; artefact ci-dessous |
+| Recette humaine QCM, clavier, NVDA, échelles Windows | **NON EXÉCUTÉE** | [Protocole à exécuter](recette-audit-windows.md) |
+| Réception réelle des e-mails | **NON EXÉCUTÉE** | Aucun SMTP configuré ici |
+
+Les trois tests ignorés de la suite Linux ne sont pas comptés comme réussis. Le test JavaFX conditionnel est exécuté séparément sous Windows. Les envois d'e-mails simulés par les tests ne prouvent pas la livraison par le SMTP de PC1.
+
+## MSI disponibles — attention à la CA
+
+[Artefact `installateurs-windows-TEST-NON-DISTRIBUABLES`](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48307566916/artifacts/16287860170) — trois MSI et manifeste SHA-256, environ 163 Mo, conservation CI limitée à 7 jours.
+
+**CA éphémère de CI : ne pas déployer sur les postes de classe.** Les étapes de contrôle ont installé puis désinstallé uniquement dans le runner Windows jetable. Aucune désinstallation sur les postes de l'utilisateur.
+
+Le code applicatif testé par ces MSI est le même que dans la CI Java finale ; le commit suivant `429bab7` ajoute uniquement documentation et résumé de résultats CI. Les changements ultérieurs de documentation ne modifient pas ces binaires.
+
+Pour des MSI réellement liés à PC1, relancer le workflow en `mode_test=false` avec le certificat **public** et son empreinte vérifiée sur PC1. Aucune clé privée ni aucun `.p12` ne doit être fourni. La connexion effective au PC1 de classe reste ensuite à recetter.
+
+## Corrections découvertes pendant les tests
+
+- Les 12 anciens échecs Python vérifiaient des éléments de l'ancienne interface : position gauche du menu, fond animé, anciens formulaires et libellés. Assertions remplacées par les contrats actuels, sans suppression des tests ni `skip` ajouté pour les masquer.
+- Deux séparateurs SQL manquants avant `GROUP BY` et `ORDER BY` dans le répertoire administrateur provoquaient des erreurs avec filtres : corrigés et couverts par le vrai PostgreSQL.
+- Le code complémentaire facultatif était refusé s'il était omis dans une requête de sauvegarde : corrigé et vérifié dans le scénario QCM.
+- La restauration de défilement arrivait avant le contenu asynchrone : différée à la notification de première lecture réussie ; test JavaFX Windows couvrant Retour/Avance, langue, niveau, étape et position.
+- Le test WiX de refus d'un cache corrompu propageait son code d'échec attendu et arrêtait la fabrication : code de sortie remis à zéro **uniquement après vérification du refus attendu**.
+
+## Limites de couverture
+
+Le test de navigation utilise des vues de test pour isoler le routeur. Il n'ouvre pas le cours réel d'un utilisateur ni un véritable dialogue d'édition QCM. Le scénario QCM JDBC couvre les contrats de stockage/lecture/publication et de copie apprenant, pas tous les clics, les dimensions des cartes, le focus ni la lecture d'écran. Les erreurs de réseau après écriture et les scénarios de concurrence exhaustive ne sont pas entièrement couverts.
+
+## Bilan PDF
+
+[Matrice exhaustive des 69 constats](matrice-audit-69.md) : **8 corrigés côté code, 50 partiels, 11 ouverts**. Aucun constat n'est déclaré accepté par recette humaine. Ce bilan remplace toute impression antérieure que l'ensemble du PDF était terminé.

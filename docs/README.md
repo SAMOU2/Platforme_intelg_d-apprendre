@@ -29,3 +29,9 @@ python3 outils/generer_documents_v2.py
 ```
 
 Le script régénère les PNG puis les PDF ci-dessus. Les éléments marqués « recette Windows » dans les documents ne doivent pas être présentés comme prouvés sans exécution réelle sous Windows (Maven/JUnit, JavaFX, Docker/PostgreSQL, réseau, SMTP/NVIDIA ou NVDA selon le scénario).
+
+### Validation de l’audit UI/UX
+
+- [Preuves exécutées : Java, PostgreSQL et MSI Windows](preuves-validation-audit.md)
+- [Matrice des 69 constats : corrigé côté code / partiel / ouvert](matrice-audit-69.md)
+- [Recette humaine Windows, clavier et NVDA restant à exécuter](recette-audit-windows.md)

@@ -149,3 +149,16 @@ Restent ouverts : renvoi du **code de connexion** (distinct du code de réinitia
 - Vérifié : 21 tests structurels ciblés passés ; syntaxe Java sans erreur tree-sitter. PGlite : migration20 appliquée puis rejouée, contrainte refusant une archive active et restauration laissant le compte inactif testées. Tests JDBC rédigés pour aperçu/transfert d'affectation et archivage/révocation/restauration, **non exécutés**.
 - Aucun SMTP configuré dans l'environnement ; aucun mail réel envoyé. Réseau sortant ne permet pas l'accès à un serveur SMTP. Réception activation/connexion/récupération à valider sur PC1 configuré, sans exposer les secrets dans le dépôt ou le chat.
 - Compilation Java, scénarios concurrents JDBC, Windows et NVDA toujours non validés. Cette section décrit des changements à vérifier, pas une recette terminée.
+
+## Lot 10 — validation réelle Java/PostgreSQL/Windows et inventaire exhaustif
+
+**Cette section actualise les limites des lots précédents.** Compilation et intégration ne sont plus simplement rédigées : elles ont été exécutées dans GitHub Actions.
+
+- Suite Python : 143 réussis ; 12 anciennes assertions adaptées aux changements demandés, sans tests désactivés pour masquer un échec.
+- Java25 + vrai PostgreSQL16/pgvector : 251 recensés, 248 exécutés, 3 ignorés, aucun échec/erreur. Migrations01–20 appliquées ; nouveaux scénarios QCM et archives/transfert exécutés.
+- JavaFX Windows : test de navigation différée réussi (vues de test isolant le routeur).
+- Trois MSI **de recette avec CA éphémère** construits, installés, inspectés et désinstallés sur runner Windows. Non distribuables aux postes PC1. Aucun poste utilisateur modifié.
+- Correction de deux concaténations SQL des filtres, du code complémentaire omis, du défilement restauré trop tôt et du code de sortie du contrôle WiX.
+- Matrice69 produite : 8 corrigés côté code, 50 partiels, 11 ouverts. Ni QCM graphique complet, ni clavier humain, ni NVDA, ni SMTP réel ne sont déclarés validés.
+
+Voir [preuves et liens CI](preuves-validation-audit.md), [matrice69](matrice-audit-69.md) et [protocole Windows/clavier/NVDA](recette-audit-windows.md).
