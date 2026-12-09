@@ -213,3 +213,11 @@ Les positions de lecture sont sauvegardées après2 secondes d'inactivité et à
 Le dialogue administrateur reste ouvert pendant la validation et l'envoi asynchrone. Validation nom/e-mail/rôle et mot de passe12 points de code minimum/72 octets UTF-8 maximum, sans fermer le formulaire. Une erreur conserve les saisies dans la fenêtre et invite à vérifier l'annuaire en cas de réponse réseau incertaine ; pas de promesse de réconciliation automatique. Double-clic/fermeture bloqués pendant l'envoi. Copie du secret effacée après traitement et champ secret effacé à la sortie. La création directe n'envoie pas d'e-mail : précisé dans l'en-tête et après succès.
 
 Le constat62 passe à partiel. Le69 est rectifié à partiel pour tenir compte du bilan/reprise du lot13, sans nouvelle attestation humaine. Bilan :8 corrigés côté code /60 partiels /1 ouvert ; les partiels comprennent encore des fonctionnalités incomplètes et des preuves manquantes. Aucun nouveau MSI ne contient encore les lots14–15.
+
+## Lisibilité des réponses — espace de lecture/rédaction dédié
+
+- Vue enseignant connectée : admissions et suivi des apprenants repliés initialement ; suppression du ScrollPane externe qui repoussait la correction sous toute la liste. Zone copies/réponses/correction en panneaux redimensionnables, orientation adaptée à la largeur.
+- Lecture des réponses en grand : espace redimensionnable pour toute la copie ou une réponse, identité de copie conservée. L'énoncé est repliable et la réponse apparaît avant lui. La zone de lecture déplacée dans un dialogue est réattachée à la fermeture, sans modifier les données de correction.
+- Apprenant : champs agrandis (10–12 lignes), police16px et accès « Agrandir ma réponse » dans entraînement, test et révision rapide. Le grand éditeur est lié au champ d'origine, donc conserve sa logique d'autosauvegarde et ses gardes ; fermer ne soumet rien. Le lien est retiré à la fermeture.
+- Pas de promesse d'absence totale de défilement pour des réponses arbitrairement longues : l'objectif est de supprimer les petites zones imbriquées et d'offrir une grande surface de lecture.
+-170 tests Python réussis localement, dont contrats de disposition et conservation du champ source. Compilation Java/recette visuelle Windows/NVDA non exécutées pour cette modification. Aucun MSI généré.

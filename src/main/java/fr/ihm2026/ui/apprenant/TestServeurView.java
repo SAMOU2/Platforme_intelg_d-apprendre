@@ -148,7 +148,8 @@ final class TestServeurView extends BorderPane {
                     TextArea texte=new TextArea();
                     texte.setAccessibleText("Votre réponse : " + enonce.getText());
                     enonce.setLabelFor(texte);
-                    texte.setPrefRowCount(4);carte.getChildren().add(texte);
+                    texte.setPrefRowCount(10);texte.setWrapText(true);texte.getStyleClass().add("reponse-redaction");
+                    carte.getChildren().addAll(ReponseEtendue.bouton(texte,enonce.getText()),texte);
                     reponses.put(q.path("id").asText(),() -> JSON.getNodeFactory().textNode(texte.getText()));
                     texte.setText(sujet.path("reponses").path(q.path("id").asText()).asText(""));
                     texte.textProperty().addListener((o, avant, apres) -> { rafraichirProgression(); modifierReponse(); });

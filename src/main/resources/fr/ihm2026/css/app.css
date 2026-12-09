@@ -1738,3 +1738,20 @@
 .mascotte-violette { -fx-fill: -color-mascotte-violette; }
 .mascotte-noire { -fx-fill: -color-mascotte-noire; }
 .mascotte-orange { -fx-fill: -color-mascotte-orange; }
+
+/* Les réponses sont le contenu principal, pas une note sous un long énoncé. */
+.reponse-redaction, .reponse-etendue {
+    -fx-font-size: 16px;
+    -fx-text-fill: -color-texte;
+    -fx-control-inner-background: -color-surface;
+}
+.reponse-redaction .content, .reponse-etendue .content { -fx-padding: 16; }
+.carte-reponse .reponse-etudiant {
+    -fx-font-family: "Segoe UI", "DejaVu Sans", sans-serif;
+    -fx-font-size: 16px;
+    -fx-background-color: -color-surface-2;
+    -fx-text-fill: -color-texte;
+    -fx-padding: 18;
+}
+
+.carte-reponse .reponse-code { -fx-font-family: monospace; }

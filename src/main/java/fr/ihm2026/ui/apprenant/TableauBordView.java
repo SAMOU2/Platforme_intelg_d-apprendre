@@ -41,6 +41,7 @@ public class TableauBordView extends BorderPane {
         Label etat = new Label("Chargement de votre progression personnelle…");
         etat.setWrapText(true);
         Button relire = new Button("Actualiser / Réessayer");
+        relire.getStyleClass().add("btn-secondaire");
         VBox niveaux = new VBox(10);
         javafx.scene.control.ScrollPane lecture = new javafx.scene.control.ScrollPane(niveaux);
         lecture.setFitToWidth(true);
@@ -61,6 +62,7 @@ public class TableauBordView extends BorderPane {
                     if(reprise.isMissingNode()||reprise.isNull())break JsonNodeReprise;
                     for(var niveau:liste)if(niveau.path("id").asLong()==reprise.path("niveau_id").asLong()){
                         Button reprendre=new Button("Reprendre ma dernière consultation — niveau "+niveau.path("rang").asInt());
+                        reprendre.getStyleClass().add("btn-primary");
                         reprendre.setOnAction(e->{Session.setLangage(langage);Session.setNiveauServeurId(niveau.path("id").asLong());Session.setRangNiveauCourant(niveau.path("rang").asInt());
                             Session.setEtapeAtelier("EXERCICES".equals(reprise.path("etape").asText())?Session.EtapeAtelier.EXERCICES:Session.EtapeAtelier.COURS);router.go(Router.ATELIER);});
                         niveaux.getChildren().add(reprendre);break;
@@ -84,6 +86,7 @@ public class TableauBordView extends BorderPane {
                     Label decision = new Label(statut);
                     decision.setWrapText(true);
                     Button ouvrir = new Button("Ouvrir le cours de ce niveau");
+                    ouvrir.getStyleClass().add("btn-primary");
                     ouvrir.setDisable("VERROUILLE".equals(n.path("etat").asText()) || !n.path("cours_pret").asBoolean());
                     ouvrir.setOnAction(e -> {
                         Session.setLangage(langage);
@@ -103,6 +106,7 @@ public class TableauBordView extends BorderPane {
                     Label vide = new Label("Aucun niveau publié accessible dans ce langage. Consultez votre inscription et les formations disponibles.");
                     vide.setWrapText(true);
                     Button offres = new Button("Voir mon inscription et les formations");
+                    offres.getStyleClass().add("btn-secondaire");
                     offres.setOnAction(e -> { Session.setLangage(langage); router.go(Router.OFFRES); });
                     niveaux.getChildren().addAll(vide, offres);
                 }
@@ -140,6 +144,7 @@ public class TableauBordView extends BorderPane {
                 });
 
         Button revoir = new Button("Revoir le cours du niveau en cours");
+        revoir.getStyleClass().add("btn-secondaire");
         revoir.setOnAction(e -> router.go(Router.COURS));
         Button refaire = new Button("Repasser le test");
         refaire.getStyleClass().add("btn-primary");

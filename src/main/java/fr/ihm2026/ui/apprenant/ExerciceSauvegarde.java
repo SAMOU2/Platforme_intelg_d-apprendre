@@ -23,14 +23,14 @@ final class ExerciceSauvegarde extends VBox {
         super(8);this.niveau=niveau;this.langage=langage;exercice=donnees.path("id").asLong();version=donnees.path("version").asLong();
         Label enonce=new Label(donnees.path("enonce").asText());enonce.setWrapText(true);
         reponse=new TextArea(donnees.path("reponse").isTextual()?donnees.path("reponse").asText():donnees.path("code_depart").asText());
-        reponse.setAccessibleText("Réponse privée à l’exercice : "+enonce.getText());reponse.setPrefRowCount(8);enonce.setLabelFor(reponse);
+        reponse.setAccessibleText("Réponse privée à l’exercice : "+enonce.getText());reponse.setPrefRowCount(12);reponse.setWrapText(true);reponse.getStyleClass().add("reponse-redaction");enonce.setLabelFor(reponse);
         reponse.focusedProperty().addListener((o,a,b)->{if(b)selection.accept(reponse::getText);});selection.accept(reponse::getText);
         reponse.textProperty().addListener((o,a,b)->{sale=true;revision++;etat.setText("Modifications non enregistrées…");delai.playFromStart();});
         delai.setOnFinished(e->sauver());
         Button sauver=new Button("Enregistrer / Réessayer"),copier=new Button("Copier ma réponse");
         sauver.setOnAction(e->sauver());copier.setOnAction(e->{ClipboardContent contenu=new ClipboardContent();contenu.putString(reponse.getText());Clipboard.getSystemClipboard().setContent(contenu);etat.setText("Réponse copiée. Vérifiez toujours son état de sauvegarde.");});
         etat.setWrapText(true);etat.setFocusTraversable(true);etat.setText(version>0?"Réponse restaurée du serveur — non notée.":"Code de départ — votre réponse sera sauvegardée après modification.");
-        getChildren().addAll(enonce,reponse,new javafx.scene.layout.FlowPane(8,8,sauver,copier),etat);
+        getChildren().addAll(new Label("Votre réponse — entraînement privé"),ReponseEtendue.bouton(reponse,enonce.getText()),enonce,reponse,new javafx.scene.layout.FlowPane(8,8,sauver,copier),etat);
         getStyleClass().add("card");
         getProperties().put("autoriser-sortie",(java.util.function.BooleanSupplier)()->{
             if(!nonEnregistre())return true;

@@ -36,11 +36,11 @@ public class ResultatsView extends BorderPane {
             // aux cours publiés (l'administrateur n'affecte plus les apprenants).
             javafx.scene.control.TitledPane demandes = new javafx.scene.control.TitledPane(
                     "Demandes d'inscription reçues", new DemandesInscriptionView());
-            demandes.setExpanded(true);
-            VBox contenu = new VBox(14, demandes, new fr.ihm2026.ui.commun.SuiviPedagogique(true));
+            demandes.setExpanded(false);
+            var suivi=new fr.ihm2026.ui.commun.SuiviPedagogique(true);
+            VBox contenu = new VBox(14, demandes,suivi);VBox.setVgrow(suivi,Priority.ALWAYS);
             contenu.getStyleClass().add("colonne");
-            ScrollPane scroll = new ScrollPane(contenu);
-            scroll.setFitToWidth(true); setCenter(scroll); return;
+            setCenter(contenu); return;
         }
         getStyleClass().add("vue");
         setTop(new EnteteVue("Résultats du niveau 3 — " + Session.langage().label(),

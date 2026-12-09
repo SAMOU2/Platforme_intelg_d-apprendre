@@ -86,13 +86,13 @@ public class BarreLaterale extends VBox {
         switch (role) {
             case APPRENANT -> {
                 getChildren().add(entete("Apprendre"));
+                getChildren().add(entree("Tableau de bord", Router.TABLEAU_BORD, ICONE_BORD, "nav-bord"));
                 getChildren().add(entree("Parcours", Router.PARCOURS, ICONE_PARCOURS, "nav-parcours"));
                 getChildren().add(entree("Exercices", Router.BANQUE_EXERCICES, ICONE_RESULTATS, "nav-exercices"));
                 getChildren().add(entree("Enseignants et inscription", Router.OFFRES, ICONE_OFFRES,
                         "nav-offres"));
                 getChildren().add(entree("Mes copies et décisions", Router.RESULTAT, ICONE_RESULTATS,
                         "nav-resultats"));
-                getChildren().add(entree("Tableau de bord", Router.TABLEAU_BORD, ICONE_BORD, "nav-bord"));
                 getChildren().addAll(entete("Parcours"), sectionParcours);
                 for (Session.Langage langage : Session.Langage.values()) {
                     sectionParcours.getChildren().add(ligneParcours(langage));
