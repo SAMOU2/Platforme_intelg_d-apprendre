@@ -363,3 +363,12 @@ ayant déjà un parcours/offre du même langage est refusé. Les copies non publ
 sont reprises ; les copies publiées conservent le correcteur initial. Les
 brouillons privés ne sont pas transférés. La reprise de propriété des niveaux
 incrémente leur révision pour empêcher une ancienne fenêtre de publier.
+
+### Migration21 — réponses d'entraînement
+
+Appliquer `21-reponses-entrainement.sql` avant le déploiement. Réponses privées
+par apprenant et identifiant d'exercice, version optimiste pour éviter les
+écrasements entre fenêtres. La publication remplace les exercices en les
+retirant de la publication sans effacer les anciennes réponses. Pas de note
+ni d'exécution automatique. L'accès au niveau et l'exercice publié sont
+revérifiés à chaque écriture.

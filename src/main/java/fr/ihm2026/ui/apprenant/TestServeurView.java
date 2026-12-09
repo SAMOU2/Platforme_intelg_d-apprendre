@@ -89,9 +89,40 @@ final class TestServeurView extends BorderPane {
         retour.setOnAction(e -> enregistrer(() -> router.go(Router.RESULTAT)));
         FlowPane commandes = new FlowPane(10, 8, sauvegarder, retour, abandonner, soumettre);
         setBottom(commandes);soumettre.setDisable(true);abandonner.setDisable(true);
+        long niveauSelectionne=Session.niveauServeurId();String langueSelectionnee=Session.langage().code();int rangSelectionne=Session.rangNiveauCourant();
+        var preparation=SuiviPedagogique.demande("preparation-test").put("niveau",niveauSelectionne).put("langage",langueSelectionnee);
+        sauvegarder.setDisable(true);
+        Button commencer=new Button("Commencer ma tentative");commencer.setDisable(true);
+        liste.getChildren().add(commencer);
+        TaskRunner.run(()->client.pedagogie(preparation),infos->{
+            var regles=infos.path("regles").path(0);int utilisees=0;boolean ouverte=false,pending=false;
+            for(var tentative:infos.path("historique")) {
+                String statut=tentative.path("statut").asText();
+                if(!"ANNULEE".equals(statut))utilisees++;
+                ouverte |= "EN_COURS".equals(statut);pending |= "SOUMISE".equals(statut);
+            }
+            Label consignes=new Label("Niveau "+rangSelectionne+" · "+infos.path("niveau").path("titre").asText()
+                    +"\nDurée conseillée : "+regles.path("duree_minutes").asInt()+" minutes. Dépassement autorisé : avertissement uniquement."
+                    +"\nTentatives utilisées : "+utilisees+" / "+regles.path("tentatives_max").asInt()
+                    +"\nCorrection par votre enseignant ; toutes les réponses sont obligatoires. Le code complémentaire est facultatif. L’IA est suspendue pendant la tentative."
+                    +"\nLire cet écran ne démarre aucune tentative.");consignes.setWrapText(true);
+            liste.getChildren().add(0,consignes);
+            commencer.setText(ouverte?"Reprendre ma tentative":"Commencer ma tentative");
+            boolean pret=infos.path("niveau").path("cours_pret").asBoolean() && infos.path("niveau").path("exercice_pret").asBoolean()
+                    && infos.path("niveau").path("test_pret").asBoolean() && infos.path("niveau").path("periode_ouverte").asBoolean();
+            commencer.setDisable(pending || !pret || (!ouverte && utilisees>=regles.path("tentatives_max").asInt()));
+            etat.setText(pending?"Votre copie est en correction. Consultez Mes copies.":"Vérifiez les consignes puis démarrez explicitement.");
+            tempsRestant.setText("Préparation — aucune nouvelle tentative commencée.");
+            commencer.setOnAction(e->{commencer.setDisable(true);sauvegarder.setDisable(false);liste.getChildren().clear();liste.getChildren().add(etat);demarrer(router,niveauSelectionne,langueSelectionnee,rangSelectionne);});
+            Router.contenuCharge(this);
+        },erreur->{etat.setText("Préparation indisponible : "+erreur.getMessage());});
+        soumettre.setOnAction(e -> envoyer(router,false));
+        abandonner.setOnAction(e -> envoyer(router,true));
+    }
+    private void demarrer(Router router,long niveauSelectionne,String langueSelectionnee,int rangSelectionne) {
         occupe=true;
         TaskRunner.run(() -> client.pedagogie(SuiviPedagogique.demande("commencer")
-                .put("niveau",Session.niveauServeurId()).put("langage",Session.langage().code()).put("rang",Session.rangNiveauCourant())),sujet -> {
+                .put("niveau",niveauSelectionne).put("langage",langueSelectionnee).put("rang",rangSelectionne)),sujet -> {
             copie=sujet.path("id").asLong();Session.demarrerEvaluation();
             demarrerHorloge(sujet);
             sujet.path("questions").forEach(q -> {
@@ -144,8 +175,6 @@ final class TestServeurView extends BorderPane {
             etat.setText("Copie #"+copie+" · Vérifiez l’état de sauvegarde avant de quitter. Enregistrer ne soumet pas la copie à l’enseignant.");
             occupe=false;soumettre.setDisable(cartes.isEmpty());abandonner.setDisable(false);
         },erreur -> {occupe=false;etat.setText(erreur.getMessage());});
-        soumettre.setOnAction(e -> envoyer(router,false));
-        abandonner.setOnAction(e -> envoyer(router,true));
     }
     private void modifierReponse() {
         if (restauration || occupe) return;

@@ -165,6 +165,7 @@ try {
         '18-brouillons-contenus.sql'          = 'SELECT to_regclass(''public.brouillons_contenus'') IS NOT NULL;'
         '19-version-publication-contenus.sql' = 'SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema=''public'' AND table_name=''niveaux'' AND column_name=''revision_edition'');'
         '20-archives-comptes.sql' = 'SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name=''utilisateurs'' AND column_name=''archive_le'');'
+        '21-reponses-entrainement.sql' = 'SELECT to_regclass(''public.reponses_entrainement'') IS NOT NULL;'
     }
 
     $manquantes = @()

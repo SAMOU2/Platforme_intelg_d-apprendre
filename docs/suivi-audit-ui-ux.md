@@ -162,3 +162,10 @@ Restent ouverts : renvoi du **code de connexion** (distinct du code de réinitia
 - Matrice69 produite : 8 corrigés côté code, 50 partiels, 11 ouverts. Ni QCM graphique complet, ni clavier humain, ni NVDA, ni SMTP réel ne sont déclarés validés.
 
 Voir [preuves et liens CI](preuves-validation-audit.md), [matrice69](matrice-audit-69.md) et [protocole Windows/clavier/NVDA](recette-audit-windows.md).
+
+## Lot 11 — demandes de continuation : premier lot fonctionnel
+
+- Réponses d'entraînement privées par exercice, versionnées côté serveur (migration21). Chaque carte affiche son propre code de départ, sa réponse restaurée et son état ; sauvegarde temporisée, réessai et copie de secours. Une réponse non enregistrée bloque les sorties et le changement d'étape. Une actualisation ne remplace pas un éditeur sale.
+- Préparation du test en lecture seule : durée indicative, quota, méthode de correction, réponses requises et suspension de l'IA. Seul « Commencer ma tentative » ou « Reprendre ma tentative » appelle commencer. Identité niveau/langue/rang capturée avant les requêtes asynchrones.
+- Test JDBC étendu : consultation préparation sans tentative créée, sauvegarde/relecture exercice et conflit de version.
+- Les cinq autres chantiers demandés (historique filtrable des copies, cycle complet des niveaux, offres privées/prévisualisées, files/suivi/journal consultable, bilan/reprise) **ne sont pas déclarés réalisés dans ce lot**.

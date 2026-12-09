@@ -54,6 +54,8 @@ public class AtelierNiveauView extends BorderPane {
     private Session.EtapeAtelier etape = Session.EtapeAtelier.COURS;
     /** Étape demandée à l'ouverture : appliquée dès que le niveau est lu sur PC1. */
     private Session.EtapeAtelier etapeDemandee = Session.EtapeAtelier.COURS;
+    private final java.util.Map<Long,ExerciceSauvegarde> exercicesPrives=new java.util.LinkedHashMap<>();
+    private java.util.function.Supplier<String> codeActif=()->"";
     private boolean brouillonModifie;
     private boolean remplissage;
 
@@ -153,7 +155,7 @@ public class AtelierNiveauView extends BorderPane {
     // ------------------------------------------------------------------ contenu
     private void afficherContenu(JsonNode contenu) {
         if ("niveau-obsolete".equals(contenu.path("action").asText(""))) {
-            if (brouillonModifie) {
+            if (brouillonModifie || exercicesPrives.values().stream().anyMatch(ExerciceSauvegarde::nonEnregistre)) {
                 etat.setText("Votre parcours a changé : ce niveau n'est plus accessible. Votre "
                         + "brouillon reste affiché, copiez-le avant de revenir au parcours à jour.");
             } else {
@@ -187,24 +189,16 @@ public class AtelierNiveauView extends BorderPane {
             }
         }
 
-        panneauExercices.getChildren().clear();
-        if (contenu.path("exercices").isEmpty()) {
-            panneauExercices.getChildren().add(new EtatVide("Entraînement en préparation."));
-        }
-        for (JsonNode exercice : contenu.path("exercices")) {
-            Label enonce = new Label(exercice.path("enonce").asText(""));
-            enonce.setWrapText(true);
-            enonce.getStyleClass().add("enonce");
-            panneauExercices.getChildren().add(enonce);
-        }
-        if (!contenu.path("exercices").isEmpty() || brouillonModifie) {
-            if (!brouillonModifie) {
-                remplissage = true;
-                brouillon.setText(contenu.path("exercices").path(0).path("code_depart").asText(""));
-                remplissage = false;
+        // Une actualisation ne doit pas détacher un éditeur contenant une réponse non enregistrée.
+        if (exercicesPrives.values().stream().noneMatch(ExerciceSauvegarde::nonEnregistre)) {
+            panneauExercices.getChildren().clear();
+            if (contenu.path("exercices").isEmpty()) panneauExercices.getChildren().add(new EtatVide("Entraînement en préparation."));
+            for (JsonNode exercice : contenu.path("exercices")) {
+                long idExercice=exercice.path("id").asLong();
+                ExerciceSauvegarde editeur=exercicesPrives.computeIfAbsent(idExercice,id -> new ExerciceSauvegarde(
+                        Session.niveauServeurId(),Session.langage().code(),exercice,selection -> codeActif=selection));
+                panneauExercices.getChildren().add(editeur);
             }
-            panneauExercices.getChildren().addAll(brouillon, new Label("Brouillon local : non exécuté, "
-                    + "non noté."));
         }
 
         rafraichirEtapes();
@@ -280,6 +274,9 @@ public class AtelierNiveauView extends BorderPane {
             rafraichirEtapes();
             return;
         }
+        if (nouvelle != etape && exercicesPrives.values().stream().anyMatch(ExerciceSauvegarde::nonEnregistre)) {
+            etat.setText("Enregistrez les réponses d’entraînement avant de changer d’étape.");return;
+        }
         etape = nouvelle;
         etapeDemandee = nouvelle;
         Session.setEtapeAtelier(nouvelle);
@@ -332,7 +329,7 @@ public class AtelierNiveauView extends BorderPane {
 
     private void ouvrirAssistant() {
         if (assistant == null) {
-            assistant = new PanneauAssistant(brouillon::getText);
+            assistant = new PanneauAssistant(()->codeActif.get());
             // Sortie explicite du blocage : la copie ouverte est dans cet atelier, on y retourne.
             assistant.surReprise(this::reprendreEvaluation);
         }

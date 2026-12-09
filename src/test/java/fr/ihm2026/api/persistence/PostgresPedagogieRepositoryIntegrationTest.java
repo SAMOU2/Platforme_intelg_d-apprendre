@@ -57,6 +57,15 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 repo.traiter(prof,Session.Role.ENSEIGNANT,d("publier-contenus").put("niveau",niveau).put("revisionEdition",1)
                         .put("cours","Cours QCM").put("exercice","Exercice QCM").put("code","x=1"));
                 var commencer=d("commencer").put("niveau",niveau).put("langage","python").put("rang",1);
+                var preparation=repo.traiter(eleve,Session.Role.APPRENANT,d("preparation-test").put("niveau",niveau).put("langage","python"));
+                assertTrue(preparation.path("historique").isEmpty());assertFalse(repo.evaluationEnCours(eleve));
+                long exercice=preparation.path("exercices").path(0).path("id").asLong();
+                var exerciceSauve=d("sauver-exercice").put("niveau",niveau).put("langage","python").put("exercice",exercice).put("version",0).put("reponse","ma réponse privée");
+                assertEquals(1,repo.traiter(eleve,Session.Role.APPRENANT,exerciceSauve).path("version").asInt());
+                final long elevePrive=eleve;
+                assertThrows(IllegalStateException.class,()->repo.traiter(elevePrive,Session.Role.APPRENANT,exerciceSauve));
+                var relu=repo.traiter(eleve,Session.Role.APPRENANT,d("contenus").put("niveau",niveau).put("langage","python"));
+                assertEquals("ma réponse privée",relu.path("exercices").path(0).path("reponse").asText());
                 var copie=repo.traiter(eleve,Session.Role.APPRENANT,commencer);
                 assertEquals(2,copie.path("questions").size());
                 assertEquals("QCM",copie.path("questions").path(0).path("type").asText());

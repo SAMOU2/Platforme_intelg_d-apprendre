@@ -26,6 +26,8 @@ public final class PostgresPedagogieRepository {
                     case "enregistrer-brouillon-contenu" -> { droitEdition(c,acteur,role,id(demande,"niveau")); yield enregistrerBrouillonContenu(c,acteur,demande); }
                     case "edition-niveau" -> { droitEdition(c,acteur,role,id(demande,"niveau")); yield editionNiveau(c,acteur,demande); }
                     case "publier-contenus" -> { droitEdition(c,acteur,role,id(demande,"niveau")); verifierRevisionEdition(c,demande); var resultatPublication = publierContenus(c,acteur,demande); avancerRevisionEdition(c,demande,resultatPublication); yield resultatPublication; }
+                    case "sauver-exercice" -> { exiger(role==Session.Role.APPRENANT); yield sauverExercice(c,acteur,demande); }
+                    case "preparation-test" -> { exiger(role==Session.Role.APPRENANT); yield preparationTest(c,acteur,demande); }
                     case "contenus" -> { exiger(role==Session.Role.APPRENANT); yield contenus(c,acteur,demande); }
                     // L'affectation d'un apprenant n'est plus un acte d'administration : elle
                     // résulte de sa demande d'inscription acceptée par l'enseignant (ou par le
@@ -309,6 +311,30 @@ public final class PostgresPedagogieRepository {
         }
         audit(c,acteur,"PUBLICATION_COURS_ENTRAINEMENT",niveau);return JSON.createObjectNode().put("ok",true);
     }
+    private static JsonNode sauverExercice(Connection c,long acteur,JsonNode d) throws SQLException {
+        contenus(c,acteur,d); // Vérifie le niveau, la langue et l'accès courant.
+        long exercice=id(d,"exercice"),niveau=id(d,"niveau");
+        if(!d.path("reponse").isTextual() || d.path("reponse").asText().length()>16000 || !d.path("version").isIntegralNumber() || d.path("version").asLong()<0)
+            throw new IllegalArgumentException("Réponse invalide (16000 caractères maximum).");
+        try(var q=c.prepareStatement("SELECT id FROM entrainements_niveaux WHERE id=? AND niveau_id=? AND publie FOR SHARE")) {
+            q.setLong(1,exercice);q.setLong(2,niveau);try(var r=q.executeQuery()){if(!r.next())throw new IllegalStateException("Exercice remplacé : copiez votre réponse avant de recharger.");}
+        }
+        try(var q=c.prepareStatement("""
+            INSERT INTO reponses_entrainement(apprenant_id,exercice_id,reponse) SELECT ?,?,? WHERE ?=0
+            ON CONFLICT(apprenant_id,exercice_id) DO NOTHING
+            """)){q.setLong(1,acteur);q.setLong(2,exercice);q.setString(3,d.path("reponse").asText());q.setLong(4,d.path("version").asLong());if(q.executeUpdate()==1)return JSON.createObjectNode().put("version",1);}
+        try(var q=c.prepareStatement("UPDATE reponses_entrainement SET reponse=?,version=version+1,modifie_le=now() WHERE apprenant_id=? AND exercice_id=? AND version=? RETURNING version")) {
+            q.setString(1,d.path("reponse").asText());q.setLong(2,acteur);q.setLong(3,exercice);q.setLong(4,d.path("version").asLong());
+            try(var r=q.executeQuery()){if(!r.next())throw new IllegalStateException("Réponse modifiée dans une autre fenêtre. Copiez vos saisies avant de recharger.");return JSON.createObjectNode().put("version",r.getLong(1));}
+        }
+    }
+    private static JsonNode preparationTest(Connection c,long acteur,JsonNode d) throws SQLException {
+        ObjectNode resultat=(ObjectNode)contenus(c,acteur,d);
+        resultat.set("regles",liste(c,"SELECT t.duree_minutes,n.tentatives_max,n.seuil FROM niveaux n JOIN tests t ON t.niveau_id=n.id WHERE n.id=?",id(d,"niveau")));
+        resultat.set("historique",liste(c,"SELECT t.id,t.statut::text,t.numero FROM tentatives t JOIN tests x ON x.id=t.test_id WHERE t.apprenant_id=? AND x.niveau_id=? ORDER BY t.numero DESC",acteur,id(d,"niveau")));
+        return resultat;
+    }
+
     private static JsonNode contenus(Connection c,long acteur,JsonNode d) throws SQLException {
         long niveau=id(d,"niveau");
         JsonNode accessibles=niveaux(c,acteur,d); JsonNode selection=null;
@@ -317,7 +343,7 @@ public final class PostgresPedagogieRepository {
         if("VERROUILLE".equals(selection.path("etat").asText()))throw new IllegalStateException("Le niveau précédent doit être validé par l'enseignant.");
         ObjectNode resultat=JSON.createObjectNode();resultat.set("niveau",selection);
         resultat.set("blocs",liste(c,"SELECT b.type,b.langage,b.contenu FROM blocs b JOIN cours x ON x.id=b.cours_id WHERE x.niveau_id=? AND x.statut='PUBLIE' ORDER BY x.id,b.position",niveau));
-        resultat.set("exercices",liste(c,"SELECT id,enonce,code_depart FROM entrainements_niveaux WHERE niveau_id=? AND publie ORDER BY id",niveau));
+        resultat.set("exercices",liste(c,"SELECT e.id,e.enonce,e.code_depart,r.reponse,coalesce(r.version,0) AS version FROM entrainements_niveaux e LEFT JOIN reponses_entrainement r ON r.exercice_id=e.id AND r.apprenant_id=? WHERE e.niveau_id=? AND e.publie ORDER BY e.id",acteur,niveau));
         return resultat;
     }
 
