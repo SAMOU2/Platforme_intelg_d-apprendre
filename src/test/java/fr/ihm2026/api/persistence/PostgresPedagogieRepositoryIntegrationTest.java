@@ -22,6 +22,63 @@ class PostgresPedagogieRepositoryIntegrationTest {
     private static long inserer(Connection c,String sql,Object... valeurs)throws SQLException {
         try(var p=c.prepareStatement(sql)){for(int i=0;i<valeurs.length;i++)p.setObject(i+1,valeurs[i]);try(var r=p.executeQuery()){r.next();return r.getLong(1);}}
     }
+    @Test void qcmStructureBrouillonReprisePublicationEtCopieApprenant() throws Exception {
+        var cfg=PostgresConfiguration.depuisEnvironnement();var repo=new PostgresPedagogieRepository(cfg);
+        long prof=0,eleve=0,parcours=0;String suffixe=UUID.randomUUID().toString();
+        try(var c=DriverManager.getConnection(cfg.url(),cfg.utilisateur(),cfg.motDePasse())) {
+            try {
+                String sql="INSERT INTO utilisateurs(nom,email,mot_de_passe,role,actif,statut_inscription) VALUES(?,?,'fixture',?::role_utilisateur,true,'ACCEPTE') RETURNING id";
+                prof=inserer(c,sql,"Prof QCM","prof-qcm-"+suffixe+"@example.org","ENSEIGNANT");
+                eleve=inserer(c,sql,"Élève QCM","eleve-qcm-"+suffixe+"@example.org","APPRENANT");
+                parcours=inserer(c,"INSERT INTO parcours(langage_id,libelle) SELECT id,? FROM langages WHERE code='python' RETURNING id","QCM "+suffixe);
+                long niveau=inserer(c,"INSERT INTO niveaux(parcours_id,rang,titre,seuil,statut,cree_par) VALUES(?,1,'QCM',12,'PUBLIE',?) RETURNING id",parcours,prof);
+                try(var q=c.prepareStatement("INSERT INTO affectations_pedagogiques(apprenant_id,enseignant_id,affecte_par) VALUES(?,?,?)")){q.setLong(1,eleve);q.setLong(2,prof);q.setLong(3,prof);q.executeUpdate();}
+                var publication=d("preparer-test").put("niveau",niveau).put("revisionEdition",0).put("dureeMinutes",30);
+                var questions=publication.putArray("questions");
+                var qcm=questions.addObject().put("type","QCM").put("enonce","Quelle valeur ?\nDeuxième ligne.").put("bareme",2);
+                qcm.putArray("propositions").addObject().put("texte","Une valeur").put("correcte",true);
+                qcm.withArray("propositions").addObject().put("texte","Une autre").put("correcte",false);
+                questions.addObject().put("type","REPONSE_COURTE").put("enonce","Expliquez.").put("bareme",1);
+                var brouillon=d("enregistrer-brouillon-contenu").put("niveau",niveau).put("typeEditeur","test").put("version",0);
+                var contenu=brouillon.putObject("contenu").put("cours","").put("exercice","").put("code","").put("questions","").put("dureeMinutes",30);
+                var structure=contenu.putObject("structure");structure.putArray("blocs");structure.putArray("exercices");structure.set("questions",questions.deepCopy());
+                assertEquals(1,repo.traiter(prof,Session.Role.ENSEIGNANT,brouillon).path("version").asInt());
+                var edition=repo.traiter(prof,Session.Role.ENSEIGNANT,d("edition-niveau").put("niveau",niveau));
+                var restaure=JSON.readTree(edition.path("brouillons").path(0).path("contenu").asText());
+                assertEquals(questions,restaure.path("structure").path("questions"));
+                assertTrue(edition.path("questions").isEmpty(),"Le brouillon n'est pas publié");
+                var invalide=publication.deepCopy();((ObjectNode)invalide.path("questions").path(0).path("propositions").path(1)).put("correcte",true);
+                final long p=prof;
+                assertThrows(IllegalArgumentException.class,()->repo.traiter(p,Session.Role.ENSEIGNANT,invalide));
+                assertEquals(1,repo.traiter(prof,Session.Role.ENSEIGNANT,publication).path("revisionEdition").asInt());
+                var publie=repo.traiter(prof,Session.Role.ENSEIGNANT,d("edition-niveau").put("niveau",niveau));
+                assertEquals(2,publie.path("questions").size());
+                assertTrue(publie.path("questions").path(0).path("propositions").path(0).path("correcte").asBoolean());
+                var commencer=d("commencer").put("niveau",niveau).put("langage","python").put("rang",1);
+                var copie=repo.traiter(eleve,Session.Role.APPRENANT,commencer);
+                assertEquals(2,copie.path("questions").size());
+                assertEquals("QCM",copie.path("questions").path(0).path("type").asText());
+                assertFalse(copie.toString().contains("correcte"),"Pas de corrigé transmis à l'apprenant");
+                String idQcm=copie.path("questions").path(0).path("id").asText();
+                long choix=copie.path("questions").path(0).path("propositions").path(1).path("id").asLong();
+                var sauvegarde=d("sauvegarder-tentative").put("id",copie.path("id").asLong());sauvegarde.putObject("reponses").put(idQcm,choix);
+                repo.traiter(eleve,Session.Role.APPRENANT,sauvegarde);
+                var reprise=repo.traiter(eleve,Session.Role.APPRENANT,commencer);
+                assertEquals(copie.path("id"),reprise.path("id"));assertEquals(choix,reprise.path("reponses").path(idQcm).asLong());
+                final long e=eleve;
+                assertThrows(IllegalArgumentException.class,()->repo.traiter(e,Session.Role.APPRENANT,sauvegarde.deepCopy().put("action","soumettre")));
+                sauvegarde.withObject("reponses").put(copie.path("questions").path(1).path("id").asText(),"Mon explication.");
+                repo.traiter(eleve,Session.Role.APPRENANT,sauvegarde.put("action","soumettre"));
+                assertFalse(repo.evaluationEnCours(eleve));
+            } finally {
+                for(String table:new String[]{"tentatives","affectations_pedagogiques"})try(var q=c.prepareStatement("DELETE FROM "+table+" WHERE apprenant_id=?")){q.setLong(1,eleve);q.executeUpdate();}
+                try(var q=c.prepareStatement("DELETE FROM parcours WHERE id=?")){q.setLong(1,parcours);q.executeUpdate();}
+                try(var q=c.prepareStatement("DELETE FROM journal_audit WHERE acteur_id IN (?,?)")){q.setLong(1,prof);q.setLong(2,eleve);q.executeUpdate();}
+                try(var q=c.prepareStatement("DELETE FROM utilisateurs WHERE id IN (?,?)")){q.setLong(1,prof);q.setLong(2,eleve);q.executeUpdate();}
+            }
+        }
+    }
+
     @Test void inscriptionOffreSoumissionCorrectionPublicationEtIsolation()throws Exception {
         var config=PostgresConfiguration.depuisEnvironnement();
         var repo=new PostgresPedagogieRepository(config);

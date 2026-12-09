@@ -150,7 +150,7 @@ public final class PostgresCompteRepository {
         try (PreparedStatement requete = connexion.prepareStatement("""
                 SELECT statut_inscription, count(*)
                 FROM utilisateurs
-                """ + clause.sql() + """
+                """ + clause.sql() + "\n" + """
                 GROUP BY statut_inscription
                 """)) {
             remplir(requete, clause.parametres(), 1);

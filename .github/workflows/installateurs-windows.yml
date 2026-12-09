@@ -9,13 +9,18 @@ on:
       - '.github/workflows/installateurs-windows.yml'
   workflow_dispatch:
     inputs:
+      mode_test:
+        description: 'CA éphémère : MSI de test uniquement, non distribuables sur PC1'
+        required: false
+        default: true
+        type: boolean
       certificat_public_base64:
         description: 'Certificat PUBLIC CA de PC1 encodé en Base64 (pas de .p12)'
-        required: true
+        required: false
         type: string
       empreinte_sha256:
         description: 'Empreinte SHA-256 de la CA vérifiée sur PC1'
-        required: true
+        required: false
         type: string
 
 permissions:
@@ -37,9 +42,10 @@ jobs:
         env:
           CERTIFICAT_PUBLIC_BASE64: ${{ inputs.certificat_public_base64 }}
           EMPREINTE_PC1: ${{ inputs.empreinte_sha256 }}
+          MODE_TEST: ${{ inputs.mode_test }}
         run: |
           $certificat = Join-Path $env:RUNNER_TEMP 'autorite-publique.cer'
-          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request' -or $env:MODE_TEST -eq 'true') {
             # CA jetable de test uniquement : les MSI obtenus ne seront jamais distribués.
             $magasin = Join-Path $env:RUNNER_TEMP 'ca-ephemere.p12'
             & "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -alias test -keyalg RSA -keysize 2048 -dname 'CN=CA test CI' -validity 2 -ext 'BC=ca:true' -ext 'KU=keyCertSign,cRLSign' -keystore $magasin -storetype PKCS12 -storepass changeit -keypass changeit
@@ -78,7 +84,7 @@ jobs:
         shell: pwsh
         run: ./outils/installateur/tester-installateurs.ps1 -EmpreinteSHA256 $env:EMPREINTE_PC1
       - name: Publier les MSI liés à PC1
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && !inputs.mode_test
         uses: actions/upload-artifact@v4
         with:
           name: installateurs-windows-pc1
@@ -87,3 +93,13 @@ jobs:
             target/installateurs/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
+      - name: Conserver les MSI de recette — CA jetable
+        if: github.event_name == 'workflow_dispatch' && inputs.mode_test
+        uses: actions/upload-artifact@v4
+        with:
+          name: installateurs-windows-TEST-NON-DISTRIBUABLES
+          path: |
+            target/installateurs/*.msi
+            target/installateurs/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
