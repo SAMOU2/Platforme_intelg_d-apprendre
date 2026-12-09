@@ -8,8 +8,8 @@ class LectureReponsesTest(unittest.TestCase):
         self.assertIn('new SplitPane()',text)
         self.assertIn('Lecture des réponses en grand',text)
         self.assertIn('Lire cette réponse en grand',text)
-        self.assertIn('sujetRepliable.setExpanded(false)',text)
-        self.assertIn('entete, statut, reponse,',text)
+        self.assertIn('sujetRepliable.setExpanded(true)',text)
+        self.assertIn('entete,sujetRepliable,statut,reponse,',text)
         self.assertIn('finally{dialogue.getDialogPane().setContent(null);espaceCopies.getItems().add',text)
     def test_large_editor_edits_original_response_and_unbinds(self):
         text=(ROOT/'ui/commun/ReponseEtendue.java').read_text()
@@ -26,3 +26,13 @@ class LectureReponsesTest(unittest.TestCase):
         self.assertIn('VBox.setVgrow(suivi,Priority.ALWAYS)',teacher)
         student=(ROOT/'ui/apprenant/ResultatView.java').read_text()
         self.assertIn('setCenter(new fr.ihm2026.ui.commun.SuiviPedagogique(false))',student)
+
+    def test_copies_have_readable_columns_and_one_question_at_a_time(self):
+        text=(ROOT/'ui/commun/SuiviPedagogique.java').read_text()
+        self.assertIn('qui.setMinWidth(130)',text)
+        self.assertIn('TableView.UNCONSTRAINED_RESIZE_POLICY',text)
+        self.assertIn('carte.setManaged(i==questionLue)',text)
+        self.assertIn('questionAvant.setOnAction',text)
+        self.assertIn('questionApres.setOnAction',text)
+        self.assertIn('Réponse soumise — copie corrigée',text)
+        self.assertNotIn('Réponse de l’étudiant (non évaluée)',text)

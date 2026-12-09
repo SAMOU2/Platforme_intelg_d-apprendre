@@ -1755,3 +1755,8 @@
 }
 
 .carte-reponse .reponse-code { -fx-font-family: monospace; }
+
+/* Liste latérale : conserver une vraie largeur plutôt que tronquer huit colonnes. */
+.copies-lisibles .table-cell { -fx-font-size: 14px; -fx-padding: 12 10; }
+.copies-lisibles .column-header .label { -fx-font-size: 13px; -fx-padding: 8 4; }
+.button:question-active { -fx-background-color: -color-accent; -fx-text-fill: white; -fx-font-weight: bold; }

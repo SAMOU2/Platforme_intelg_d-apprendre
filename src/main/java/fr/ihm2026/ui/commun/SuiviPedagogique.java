@@ -27,6 +27,9 @@ public final class SuiviPedagogique extends VBox {
     private final Label detail = new Label();
     private final Label identiteCopie = new Label("Sélectionnez une copie pour lire les réponses.");
     private final FlowPane accesQuestions = new FlowPane(6, 6);
+    private final Button questionAvant=new Button("← Précédente"),questionApres=new Button("Suivante →");
+    private final Label positionQuestion=new Label("Sélectionnez une copie");
+    private int questionLue;
     private final ScrollPane lecture = new ScrollPane();
     private final SplitPane espaceCopies=new SplitPane();
     private final VBox lecteurCopie=new VBox(10);
@@ -81,11 +84,18 @@ public final class SuiviPedagogique extends VBox {
         }
         etat.setWrapText(true);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        for(String cle:new String[]{"apprenant","enseignant","langage","rang","statut","soumise_le","publie_le","note"}) {
-            TableColumn<JsonNode,String> col=new TableColumn<>(cle);
-            col.setCellValueFactory(v -> new ReadOnlyStringWrapper(v.getValue().path(cle).isNull()?"—":v.getValue().path(cle).asText("—")));
-            table.getColumns().add(col);
-        }
+        // Trois colonnes utiles, pas huit colonnes comprimées dans le volet latéral.
+        TableColumn<JsonNode,String> qui=new TableColumn<>(enseignant?"Apprenant / copie":"Formation / copie");
+        qui.setCellValueFactory(v->{var n=v.getValue();return new ReadOnlyStringWrapper((enseignant?n.path("apprenant").asText():n.path("langage").asText()+" · Niveau "+n.path("rang").asText())+"\nCopie #"+n.path("id").asText());});
+        TableColumn<JsonNode,String> contexte=new TableColumn<>(enseignant?"Niveau":"État");
+        contexte.setCellValueFactory(v->{var n=v.getValue();return new ReadOnlyStringWrapper(enseignant?n.path("langage").asText()+"\nNiveau "+n.path("rang").asText():statutLisible(n));});
+        TableColumn<JsonNode,String> decision=new TableColumn<>(enseignant?"État":"Note publiée");
+        decision.setCellValueFactory(v->new ReadOnlyStringWrapper(enseignant?statutLisible(v.getValue()):v.getValue().path("note").isNull()?"En attente":v.getValue().path("note").asText()+" / 20"));
+        qui.setMinWidth(130);contexte.setMinWidth(95);decision.setMinWidth(105);
+        table.getColumns().addAll(qui,contexte,decision);table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
+        qui.setPrefWidth(160);contexte.setPrefWidth(110);decision.setPrefWidth(120);
+        table.setRowFactory(t->{TableRow<JsonNode> ligne=new TableRow<>();ligne.itemProperty().addListener((o,a,n)->ligne.setTooltip(n==null?null:new Tooltip(details(n))));return ligne;});
+        table.getStyleClass().add("copies-lisibles");
         table.setPlaceholder(new Label("Aucune copie. Cliquez sur Actualiser."));
         table.setPrefHeight(220);
         detail.setWrapText(true);
@@ -110,7 +120,7 @@ public final class SuiviPedagogique extends VBox {
             }
             chargementCorrection = true;
             if(copie==null){detail.setText("");cartesReponses.getChildren().clear();accesQuestions.getChildren().clear();
-            identiteCopie.setText("Sélectionnez une copie pour lire les réponses.");correction.setDisable(true);chargementCorrection=false;return;}
+            identiteCopie.setText("Sélectionnez une copie pour lire les réponses.");questionAvant.setDisable(true);questionApres.setDisable(true);positionQuestion.setText("Sélectionnez une copie");correction.setDisable(true);chargementCorrection=false;return;}
             detail.setText(details(copie));
             afficherReponses(copie);
             correction.setDisable(charge || !"SOUMISE".equals(copie.path("statut").asText()));
@@ -150,13 +160,16 @@ public final class SuiviPedagogique extends VBox {
             Dialogue.appliquerTheme(dialogue.getDialogPane(),getScene().getWindow());
             try{dialogue.showAndWait();}finally{dialogue.getDialogPane().setContent(null);espaceCopies.getItems().add(Math.min(1,espaceCopies.getItems().size()),lecteurCopie);}
         });
-        lecteurCopie.getChildren().addAll(identiteCopie,accesQuestions,lecture);VBox.setVgrow(lecture,Priority.ALWAYS);
-        VBox listeCopies=new VBox(8,new Label("Copies — sélectionnez un apprenant"),table);listeCopies.setMinWidth(190);VBox.setVgrow(table,Priority.ALWAYS);
+        questionAvant.getStyleClass().add("btn-secondaire");questionApres.getStyleClass().add("btn-primary");
+        questionAvant.setOnAction(e->afficherQuestionLue(questionLue-1));questionApres.setOnAction(e->afficherQuestionLue(questionLue+1));
+        questionAvant.setDisable(true);questionApres.setDisable(true);positionQuestion.setWrapText(true);
+        lecteurCopie.getChildren().addAll(identiteCopie,new FlowPane(8,8,questionAvant,positionQuestion,questionApres),accesQuestions,lecture);VBox.setVgrow(lecture,Priority.ALWAYS);
+        VBox listeCopies=new VBox(8,new Label("Copies — sélectionnez un apprenant"),table);listeCopies.setMinWidth(300);VBox.setVgrow(table,Priority.ALWAYS);
         espaceCopies.getItems().addAll(listeCopies,lecteurCopie);
         if(enseignant){ScrollPane formulaire=new ScrollPane(correction);formulaire.setFitToWidth(true);formulaire.setMinWidth(230);espaceCopies.getItems().add(formulaire);}
-        espaceCopies.setDividerPositions(.25,.76);espaceCopies.setMinHeight(300);
+        espaceCopies.setDividerPositions(.32,.78);espaceCopies.setMinHeight(300);
         getChildren().addAll(new FlowPane(8,8,actualiser,lectureLarge),filtres,etat,espaceCopies);VBox.setVgrow(espaceCopies,Priority.ALWAYS);
-        widthProperty().addListener((o,a,b)->{boolean compact=b.doubleValue()<1050;espaceCopies.setOrientation(compact?javafx.geometry.Orientation.VERTICAL:javafx.geometry.Orientation.HORIZONTAL);espaceCopies.setDividerPositions(compact?.23:.25,compact?.73:.76);});
+        widthProperty().addListener((o,a,b)->{boolean compact=b.doubleValue()<1050;var orientation=compact?javafx.geometry.Orientation.VERTICAL:javafx.geometry.Orientation.HORIZONTAL;if(espaceCopies.getOrientation()!=orientation){espaceCopies.setOrientation(orientation);espaceCopies.setDividerPositions(compact?.23:.32,compact?.73:.78);}});
         charger(enseignant);
     }
     private void modifierCorrection() {
@@ -261,7 +274,7 @@ public final class SuiviPedagogique extends VBox {
     }
     private void afficherReponses(JsonNode copie) {
         cartesReponses.getChildren().clear();
-        accesQuestions.getChildren().clear();
+        accesQuestions.getChildren().clear();questionLue=0;questionAvant.setDisable(true);questionApres.setDisable(true);positionQuestion.setText("Aucune question");
         identiteCopie.setText("Copie #" + copie.path("id").asText() + " · " + copie.path("apprenant").asText("Étudiant")
                 + " · " + copie.path("langage").asText() + " · Niveau " + copie.path("rang").asText()
                 + " · " + copie.path("statut").asText());
@@ -291,7 +304,7 @@ public final class SuiviPedagogique extends VBox {
                 Label enonce = new Label(q.path("enonce").asText());
                 enonce.setWrapText(true);
                 enonce.getStyleClass().add("enonce-copie");
-                Label statut = new Label(manquante ? "○ Réponse non renseignée" : "✓ Réponse de l’étudiant (non évaluée)");
+                Label statut = new Label(manquante ? "Réponse non renseignée" : "CORRIGEE".equals(copie.path("statut").asText())?"Réponse soumise — copie corrigée":"Réponse soumise — correction en attente");
                 statut.setWrapText(true);
                 statut.getStyleClass().add("statut-reponse-copie");
                 Label reponse = new Label(manquante ? "Aucune réponse soumise pour cette question." : texte);
@@ -315,8 +328,8 @@ public final class SuiviPedagogique extends VBox {
                 Button agrandir=new Button("Lire cette réponse en grand");agrandir.getStyleClass().add("btn-primary");
                 String contexte="Copie #"+copie.path("id").asText()+" · Question "+numero+" — "+q.path("enonce").asText();
                 agrandir.setOnAction(e->ReponseEtendue.lire(getScene().getWindow(),contexte,contenuReponse));
-                TitledPane sujetRepliable=new TitledPane("Énoncé de la question",enonce);sujetRepliable.setExpanded(false);
-                VBox carte = new VBox(12, entete, statut, reponse, new FlowPane(8,8,agrandir,copier),sujetRepliable);
+                TitledPane sujetRepliable=new TitledPane("Énoncé de la question",enonce);sujetRepliable.setExpanded(true);
+                VBox carte = new VBox(12, entete,sujetRepliable,statut,reponse,new FlowPane(8,8,agrandir,copier));
                 carte.setMinHeight(Region.USE_PREF_SIZE);
                 carte.getStyleClass().addAll("card", "carte-reponse");
                 carte.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("manquante"), manquante);
@@ -324,19 +337,26 @@ public final class SuiviPedagogique extends VBox {
                 Button acces = new Button("Q" + numero + (manquante ? " ○" : " ✓"));
                 acces.getStyleClass().add("btn-secondaire");
                 acces.setAccessibleText("Lire la question " + numero + (manquante ? ", sans réponse" : ", réponse saisie"));
-                acces.setOnAction(e -> {
-                    lecture.applyCss();
-                    lecture.layout();
-                    double hauteur = lecture.getContent().getBoundsInLocal().getHeight() - lecture.getViewportBounds().getHeight();
-                    lecture.setVvalue(hauteur <= 0 ? 0 : Math.min(1, Math.max(0, carte.getBoundsInParent().getMinY() / hauteur)));
-                    reponse.requestFocus();
-                });
+                int indexQuestion=numero-1;acces.setOnAction(e->afficherQuestionLue(indexQuestion));
                 accesQuestions.getChildren().add(acces);
             }
+            afficherQuestionLue(0);
         } catch (Exception ex) {
             cartesReponses.getChildren().add(new Label("Impossible de lire les réponses de cette copie."));
         }
     }
+
+    private void afficherQuestionLue(int index){
+        int total=cartesReponses.getChildren().size();if(total==0)return;
+        questionLue=Math.max(0,Math.min(index,total-1));
+        for(int i=0;i<total;i++){var carte=cartesReponses.getChildren().get(i);carte.setVisible(i==questionLue);carte.setManaged(i==questionLue);}
+        positionQuestion.setText("Question "+(questionLue+1)+" / "+total);
+        questionAvant.setDisable(questionLue==0);questionApres.setDisable(questionLue==total-1);
+        for(int i=0;i<accesQuestions.getChildren().size();i++)accesQuestions.getChildren().get(i).pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("question-active"),i==questionLue);
+        lecture.setVvalue(0);
+    }
+    private static String statutLisible(JsonNode copie){return switch(copie.path("statut").asText()){
+        case "CORRIGEE"->"Corrigée";case "SOUMISE"->"À corriger";case "EN_COURS"->"En cours";case "ANNULEE"->"Abandonnée";default->copie.path("statut").asText();};}
 
     private static String details(JsonNode copie) {
         StringBuilder b=new StringBuilder("Copie #"+copie.path("id").asText()+" — "+copie.path("statut").asText()+"\n");
