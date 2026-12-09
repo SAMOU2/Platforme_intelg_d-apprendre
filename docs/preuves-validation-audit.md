@@ -119,3 +119,11 @@ Le binding booléen temporaire précédent pouvait être collecté : les dépend
 Code `d51b691` : [CI Java/PostgreSQL48346097880](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48346097880) **réussie** ;165 tests Python réussis localement. Les réponses HTTP401 lors de connexion/validation de code déclenchent un mouvement horizontal « non ». Les identifiants acceptés (challenge e-mail ou session directe) et le code confirmé déclenchent un mouvement vertical « oui ». Une erreur réseau/TLS/HTTP503 ne déclenche pas le rejet d’identifiants. Le statut HTTP est conservé dans l’exception sans dépendre du libellé serveur.
 
 Réaction280ms, état neutre final, respect du mouvement réduit, fermeture des yeux inchangée si un secret est révélé. La navigation après succès n’attend pas le décor : une session directe peut quitter la scène avant que le hochement soit visible entièrement. La réaction ne remplace jamais les messages ni la validation du code e-mail. Test JavaFX étendu pour vérifier que ces réactions ne rouvrent pas les yeux en mode mouvement réduit ; cette extension n’a pas été exécutée sous Windows dans ce lot. Aucun nouvel installateur généré.
+
+## Copies lisibles après retour sur capture utilisateur
+
+Code `d46e708` : [CI Java/PostgreSQL48383070829](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48383070829) **réussie** ;171 tests Python réussis localement.
+
+La capture montrait huit colonnes comprimées en volet latéral. Elles sont remplacées par trois colonnes adaptées au rôle, libellés lisibles et largeurs minimales ; défilement horizontal possible plutôt que réduction forcée. Détails complets disponibles en infobulle et dans la copie. Une seule carte question est visible/gérée à la fois, navigation précédente/suivante persistante et indicateur de position. L'énoncé est ouvert initialement ; état « copie corrigée » distingué de « correction en attente », sans attribuer une note par question inexistante. Les séparateurs ne se réinitialisent plus à chaque petite variation de largeur.
+
+Ces preuves ne constituent pas une recette graphique Windows : rendu réel et NVDA restent à contrôler. Aucune nouvelle construction MSI dans ce lot.
