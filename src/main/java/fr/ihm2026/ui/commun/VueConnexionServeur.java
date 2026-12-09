@@ -630,9 +630,8 @@ public class VueConnexionServeur extends StackPane {
         MascottesConnexion mascottes=new MascottesConnexion();
         mascottes.visibleProperty().bind(widthProperty().greaterThanOrEqualTo(1000));mascottes.managedProperty().bind(mascottes.visibleProperty());
         // La confidentialité dépend de la révélation, jamais du focus du champ masqué.
-        var secretRevele=ChampSecret.reveleProperty(motDePasse).or(ChampSecret.reveleProperty(confirmationMotDePasse));
-        secretRevele.addListener((o,a,b)->mascottes.protegerSaisie(b));
-        mascottes.protegerSaisie(secretRevele.get());
+        mascottes.secretReveleProperty().bind(ChampSecret.reveleProperty(motDePasse)
+                .or(ChampSecret.reveleProperty(confirmationMotDePasse)));
         HBox accueil=new HBox(30,mascottes,colonne);accueil.setAlignment(Pos.CENTER);accueil.setMaxHeight(Region.USE_PREF_SIZE);
         StackPane zoneCentrale = new StackPane(accueil);
         zoneCentrale.setPadding(new javafx.geometry.Insets(28, 0, 24, 0));

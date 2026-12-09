@@ -22,6 +22,10 @@ final class MascottesConnexion extends VBox {
     private final List<javafx.scene.transform.Rotate> inclinaisons=new ArrayList<>();
     private Timeline danse;
     private boolean secret;
+    // La propriété conserve fortement la liaison, contrairement à un binding local
+    // observé seulement par ses dépendances (listeners faibles JavaFX).
+    private final javafx.beans.property.BooleanProperty secretRevele=new javafx.beans.property.SimpleBooleanProperty(this,"secretRevele",false);
+    javafx.beans.property.BooleanProperty secretReveleProperty(){return secretRevele;}
     private final javafx.event.EventHandler<javafx.scene.input.MouseEvent> regard=e->{
         if(secret||!Animations.actives()||!isVisible())return;
         for(Circle pupille:pupilles){var point=pupille.getParent().sceneToLocal(e.getSceneX(),e.getSceneY());double longueur=Math.max(1,Math.hypot(point.getX(),point.getY()));pupille.setTranslateX(3*point.getX()/longueur);pupille.setTranslateY(2*point.getY()/longueur);}
@@ -29,7 +33,9 @@ final class MascottesConnexion extends VBox {
     private final Timeline rythme=new Timeline(new KeyFrame(Duration.seconds(4),e->cligner()));
     private final List<Animation> gestes=new ArrayList<>();
     MascottesConnexion(){
-        super(12);getStyleClass().add("connexion-mascottes");setPrefWidth(300);setMinWidth(300);setMaxWidth(300);
+        super(12);
+        secretRevele.addListener((o,a,b)->protegerSaisie(b));
+        getStyleClass().add("connexion-mascottes");setPrefWidth(300);setMinWidth(300);setMaxWidth(300);
         Pane dessin=new Pane();dessin.setPrefSize(284,300);dessin.setMinHeight(300);dessin.setMouseTransparent(true);dessin.setFocusTraversable(false);
         // Silhouettes géométriques originales inspirées de la référence : même ligne de sol.
         personnage(dessin,new Polygon(42,260,64,45,144,45,128,260),"mascotte-violette",100,75,9);
@@ -55,7 +61,7 @@ final class MascottesConnexion extends VBox {
         corps.getStyleClass().add(couleur);Group personnage=new Group(corps);
         for(double position:new double[]{x-espacement,x+espacement}){
             Circle blanc=new Circle(5.5);blanc.getStyleClass().add("mascotte-oeil");Circle pupille=new Circle(2.5);pupille.getStyleClass().add("mascotte-pupille");pupilles.add(pupille);
-            Group oeil=new Group(blanc,pupille);oeil.setLayoutX(position);oeil.setLayoutY(y);yeux.add(oeil);personnage.getChildren().add(oeil);
+            Group oeil=new Group(blanc,pupille);oeil.getStyleClass().add("mascotte-yeux");oeil.setLayoutX(position);oeil.setLayoutY(y);yeux.add(oeil);personnage.getChildren().add(oeil);
         }
         // Pivot au sol pour que le personnage se penche sans tourner autour de ses yeux.
         javafx.scene.transform.Rotate inclinaison=new javafx.scene.transform.Rotate(0,x,260);

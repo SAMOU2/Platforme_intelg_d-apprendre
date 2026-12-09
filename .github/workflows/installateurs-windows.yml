@@ -42,7 +42,7 @@ jobs:
         env:
           IHM_TEST_FX: '1'
         run: |
-          mvn -B -ntp -Dtest=NavigationFxTest test 2>&1 | Tee-Object -FilePath navigation-fx.log
+          mvn -B -ntp "-Dtest=NavigationFxTest,MascottesConnexionFxTest" test 2>&1 | Tee-Object -FilePath navigation-fx.log
           if ($LASTEXITCODE -ne 0) { throw 'Test JavaFX Windows échoué' }
       - name: Conserver les diagnostics Windows
         if: always()
