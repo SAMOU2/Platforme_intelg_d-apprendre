@@ -242,7 +242,7 @@ class InscriptionAuxOffresTest(unittest.TestCase):
         self.assertIn('appliquer-migrations-PC1.cmd', api,
                       "le message d'erreur doit nommer la commande a lancer sur PC1")
         client = lire('src/main/java/fr/ihm2026/api/service/ClientAuthentificationHttps.java')
-        self.assertIn('throw new ErreurAuthentification(message)', client)
+        self.assertIn('throw new ErreurAuthentification(message, reponse.statusCode())', client)
 
     def test_atelier_ouvre_letape_demandee_apres_lecture_du_niveau(self):
         atelier = lire('src/main/java/fr/ihm2026/ui/apprenant/AtelierNiveauView.java')

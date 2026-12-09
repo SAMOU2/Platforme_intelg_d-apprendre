@@ -39,6 +39,7 @@ import javafx.scene.layout.VBox;
 public class VueConnexionServeur extends StackPane {
 
     private final Router router;
+    private MascottesConnexion mascottes;
     private final Session.Role role;
     private final TextField adresseServeur = new TextField();
     private final TextField codeInvitation = new TextField();
@@ -627,7 +628,7 @@ public class VueConnexionServeur extends StackPane {
         colonne.setMaxWidth(556);
         colonne.setMaxHeight(Region.USE_PREF_SIZE);
         colonne.setAlignment(Pos.CENTER);
-        MascottesConnexion mascottes=new MascottesConnexion();
+        mascottes=new MascottesConnexion();
         mascottes.visibleProperty().bind(widthProperty().greaterThanOrEqualTo(1000));mascottes.managedProperty().bind(mascottes.visibleProperty());
         // La confidentialité dépend de la révélation, jamais du focus du champ masqué.
         mascottes.secretReveleProperty().bind(ChampSecret.reveleProperty(motDePasse)
@@ -891,6 +892,7 @@ public class VueConnexionServeur extends StackPane {
                 java.util.Arrays.fill(secret, '\0');
             }
         }, demande -> {
+            mascottes.reagirAuthentification(true);
             if (demande.sessionDirecte() != null) {
                 terminerConnexion(demande.sessionDirecte());
                 return;
@@ -928,6 +930,7 @@ public class VueConnexionServeur extends StackPane {
             codeConnexion.requestFocus();
         }, erreur -> {
             definirChampsActifs(true);
+            signalerRefusIdentifiants(erreur);
             etat.setText(erreur instanceof ClientReseau.ErreurReseau
                     || erreur instanceof ClientAuthentificationHttps.ErreurAuthentification
                     ? erreur.getMessage()
@@ -987,8 +990,10 @@ public class VueConnexionServeur extends StackPane {
                     identifiantChallenge, code.strip(), memoriser, IdentitePoste.libelle());
             return preparerSession(session, hoteServeur, true);
         }, session -> {
+            mascottes.reagirAuthentification(true);
             terminerConnexion(session);
         }, erreur -> {
+            signalerRefusIdentifiants(erreur);
             inscription.setDisable(false);
             memoriserAppareil.setDisable(false);
             oublierAppareil.setDisable(false);
@@ -1012,6 +1017,12 @@ public class VueConnexionServeur extends StackPane {
                     : "Connexion impossible : " + erreur.getMessage());
             codeConnexion.requestFocus();
         });
+    }
+
+    private void signalerRefusIdentifiants(Throwable erreur){
+        // Une panne réseau, une erreur TLS ou serveur ne signifie pas « mauvais mot de passe ».
+        if(erreur instanceof ClientAuthentificationHttps.ErreurAuthentification refus && refus.codeHttp()==401)
+            mascottes.reagirAuthentification(false);
     }
 
     /** Le code a été consommé : une nouvelle authentification est nécessaire. */
