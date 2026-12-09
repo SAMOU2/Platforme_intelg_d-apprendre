@@ -26,3 +26,13 @@ class MainsConfidentialiteTest(unittest.TestCase):
         self.assertIn('.mascotte-main .mascotte-paume-contour', css)
         self.assertIn('.mascotte-main .mascotte-noire', css)
         self.assertIn('-fx-stroke: -color-mascotte-oeil;', css)
+
+    def test_doigts_articules_et_poignets_suivent_la_pose(self):
+        source = (ROOT / 'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
+        self.assertIn('doigt<4', source)
+        self.assertIn('"mascotte-pouce"', source)
+        self.assertIn('flexion.angleProperty().bind(main.translateYProperty()', source)
+        self.assertIn('pliPouce.angleProperty().bind(main.translateYProperty()', source)
+        self.assertIn('poignet.angleProperty().bind(main.translateYProperty()', source)
+        css = (ROOT / 'src/main/resources/fr/ihm2026/css/app.css').read_text()
+        self.assertIn('.mascotte-main .mascotte-doigt', css)
