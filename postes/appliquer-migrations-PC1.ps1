@@ -162,6 +162,13 @@ try {
         # Cette sonde interroge offres_enseignants : sans la migration 16 elle echoue sur
         # « relation does not exist ». C'est normal et traite comme « rien a publier encore ».
         '17-offres-demonstration.sql'         = 'SELECT EXISTS(SELECT 1 FROM offres_enseignants);'
+        '18-brouillons-contenus.sql'          = 'SELECT to_regclass(''public.brouillons_contenus'') IS NOT NULL;'
+        '19-version-publication-contenus.sql' = 'SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema=''public'' AND table_name=''niveaux'' AND column_name=''revision_edition'');'
+        '20-archives-comptes.sql' = 'SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name=''utilisateurs'' AND column_name=''archive_le'');'
+        '21-reponses-entrainement.sql' = 'SELECT to_regclass(''public.reponses_entrainement'') IS NOT NULL;'
+        '22-cycle-niveaux.sql' = 'SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name=''niveaux'' AND column_name=''archive_le'');'
+        '23-brouillons-offres.sql' = 'SELECT to_regclass(''public.brouillons_offres'') IS NOT NULL;'
+        '24-lectures-reprise.sql' = 'SELECT to_regclass(''public.lectures_niveaux'') IS NOT NULL;'
     }
 
     $manquantes = @()

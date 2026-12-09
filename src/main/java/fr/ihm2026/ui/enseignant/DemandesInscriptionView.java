@@ -10,6 +10,7 @@ import fr.ihm2026.ui.commun.Notifications;
 import fr.ihm2026.ui.commun.SuiviPedagogique;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
@@ -44,6 +45,10 @@ final class DemandesInscriptionView extends VBox {
     private final Button actualiser = new Button("Actualiser");
     private ActualisationVue<JsonNode> suivi;
     private boolean occupe;
+    private final ComboBox<String> filtre = new ComboBox<>();
+    private final TextArea detail = new TextArea();
+    private JsonNode dernieresDemandes;
+    private final java.util.Map<Long,String> motifs = new java.util.HashMap<>();
 
     DemandesInscriptionView() {
         super(10);
@@ -75,6 +80,7 @@ final class DemandesInscriptionView extends VBox {
             table.getColumns().add(c);
         }
         table.getSelectionModel().selectedItemProperty().addListener((o, avant, demande) -> {
+            afficherDetail(demande);
             boolean enAttente = demande != null && "EN_ATTENTE".equals(demande.path("statut").asText(""));
             accepter.setDisable(!enAttente || occupe);
             refuser.setDisable(!enAttente || occupe);
@@ -95,13 +101,19 @@ final class DemandesInscriptionView extends VBox {
         });
         FlowPane actions = new FlowPane(8, 8, accepter, refuser, actualiser);
 
-        getChildren().addAll(aide, etat, table, actions);
+        filtre.getItems().addAll("En attente", "Toutes les demandes", "Acceptées", "Refusées", "Retirées");
+        filtre.setValue("En attente");filtre.setAccessibleText("Filtrer les demandes par statut");
+        filtre.valueProperty().addListener((o,a,b)->{if(!occupe)afficher(dernieresDemandes);});
+        detail.setEditable(false);detail.setWrapText(true);detail.setPrefRowCount(5);
+        detail.setAccessibleText("Détail de la demande sélectionnée, message et motif de décision");
+        afficherDetail(null);
+        getChildren().addAll(aide, filtre, etat, table, new Label("Détail de la demande"), detail, actions);
 
         suivi = new ActualisationVue<>(this,
                 () -> SuiviPedagogique.appeler(SuiviPedagogique.demande("demandes-recues")),
                 this::afficher,
                 erreur -> {
-                    occupe = false;
+                    if(occupe)return;
                     actualiser.setDisable(false);
                     etat.setText("Demandes indisponibles : " + erreur.getMessage()
                             + " Nouvelle tentative automatique…");
@@ -109,24 +121,25 @@ final class DemandesInscriptionView extends VBox {
     }
 
     private void afficher(JsonNode demandes) {
-        occupe = false;
+        dernieresDemandes=demandes;
+        if(occupe)return;
         actualiser.setDisable(false);
         JsonNode selection = table.getSelectionModel().getSelectedItem();
         long selectionId = selection == null ? 0 : selection.path("id").asLong();
         table.getItems().clear();
         if (demandes != null) {
-            demandes.forEach(table.getItems()::add);
+            demandes.forEach(d->{if(correspond(d))table.getItems().add(d);});
         }
         int attente = 0;
         int inscrits = 0;
-        for (JsonNode demande : table.getItems()) {
+        for (JsonNode demande : demandes == null ? com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.arrayNode() : demandes) {
             if ("EN_ATTENTE".equals(demande.path("statut").asText(""))) {
                 attente++;
             }
             if (demande.path("inscrit").asBoolean()) {
                 inscrits++;
             }
-            if (selectionId != 0 && demande.path("id").asLong() == selectionId) {
+            if (selectionId != 0 && demande.path("id").asLong() == selectionId && correspond(demande)) {
                 table.getSelectionModel().select(demande);
             }
         }
@@ -135,11 +148,10 @@ final class DemandesInscriptionView extends VBox {
                 && "EN_ATTENTE".equals(selectionnee.path("statut").asText(""));
         accepter.setDisable(!decisionPossible || attente == 0 || occupe);
         refuser.setDisable(accepter.isDisable());
-        etat.setText(table.getItems().isEmpty()
-                ? "Aucune demande reçue. Les apprenants s'inscrivent depuis leur interface ; "
-                        + "cette liste se relit toute seule."
-                : attente + " demande(s) en attente de votre décision · " + inscrits
-                        + " apprenant(s) avec accès ouvert · liste relue toutes les 5 secondes.");
+        afficherDetail(selectionnee);
+        etat.setText(attente + " demande(s) en attente · " + table.getItems().size()
+                + " demande(s) affichée(s) · " + inscrits + " demande(s) liées à un accès ouvert. Historique limité aux 200 dernières demandes."
+                + (table.getItems().isEmpty()?" Aucun résultat pour ce filtre.":" Liste relue toutes les 5 secondes."));
     }
 
     private void decider(boolean acceptee) {
@@ -167,21 +179,42 @@ final class DemandesInscriptionView extends VBox {
         motif.setPromptText("Motif du refus, visible par l'apprenant (facultatif, 600 caractères maximum)");
         motif.setWrapText(true);
         motif.setPrefRowCount(3);
+        motif.setText(motifs.getOrDefault(identifiant,""));
+        motif.textProperty().addListener((o,a,b)->motifs.put(identifiant,b));
+        Label erreurDecision=new Label();erreurDecision.setWrapText(true);erreurDecision.setFocusTraversable(true);
         Dialog<ButtonType> dialogue = new Dialog<>();
         dialogue.initOwner(getScene().getWindow());
         dialogue.setTitle("Refuser cette demande");
         dialogue.setHeaderText("Refus de la demande de « " + nom + " »");
-        dialogue.getDialogPane().setContent(new VBox(10, new Label("Motif transmis à l'apprenant"), motif));
+        dialogue.getDialogPane().setContent(new VBox(10, new Label("Motif transmis à l'apprenant"), motif, erreurDecision));
         dialogue.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
         Button confirmer = Dialogue.bouton(dialogue.getDialogPane(), ButtonType.OK);
         confirmer.setText("Refuser la demande");
         Dialogue.appliquerTheme(dialogue.getDialogPane(), getScene().getWindow());
-        dialogue.showAndWait().filter(b -> b == ButtonType.OK)
-                .ifPresent(b -> envoyer(identifiant, false, motif.getText().strip()));
+        boolean[] envoi={false};
+        dialogue.setOnCloseRequest(e->{if(envoi[0])e.consume();});
+        confirmer.addEventFilter(javafx.event.ActionEvent.ACTION,e->{
+            e.consume();if(envoi[0])return;
+            if(motif.getText().strip().length()>600){erreurDecision.setText("Le motif doit contenir au maximum 600 caractères.");motif.requestFocus();return;}
+            envoi[0]=true;occupe=true;table.setDisable(true);filtre.setDisable(true);
+            confirmer.setDisable(true);motif.setDisable(true);Dialogue.bouton(dialogue.getDialogPane(),ButtonType.CANCEL).setDisable(true);
+            erreurDecision.setText("Enregistrement du refus…");
+            ObjectNode requete=SuiviPedagogique.demande("decider-demande").put("demande",identifiant).put("accepter",false).put("motif",motif.getText().strip());
+            TaskRunner.run(()->SuiviPedagogique.appeler(requete),ok->{
+                envoi[0]=false;occupe=false;table.setDisable(false);filtre.setDisable(false);motifs.remove(identifiant);dialogue.close();
+                etat.setText("Refus enregistré pour « "+nom+" ». Actualisation…");if(suivi!=null)suivi.actualiser();
+            },erreur->{
+                envoi[0]=false;occupe=false;table.setDisable(false);filtre.setDisable(false);
+                confirmer.setDisable(false);motif.setDisable(false);Dialogue.bouton(dialogue.getDialogPane(),ButtonType.CANCEL).setDisable(false);
+                erreurDecision.setText("Refus non confirmé. Motif conservé. Si la réponse réseau a été perdue, fermez et actualisez pour vérifier le statut avant de réessayer. "+erreur.getMessage());
+            });
+        });
+        dialogue.showAndWait();
     }
 
     private void envoyer(long demande, boolean acceptee, String motif) {
         occupe = true;
+        table.setDisable(true);filtre.setDisable(true);
         accepter.setDisable(true);
         refuser.setDisable(true);
         actualiser.setDisable(true);
@@ -189,6 +222,7 @@ final class DemandesInscriptionView extends VBox {
         ObjectNode requete = SuiviPedagogique.demande("decider-demande")
                 .put("demande", demande).put("accepter", acceptee).put("motif", motif);
         TaskRunner.run(() -> SuiviPedagogique.appeler(requete), resultat -> {
+            occupe=false;table.setDisable(false);filtre.setDisable(false);actualiser.setDisable(false);
             Notifications.afficher(getScene() == null ? null : getScene().getWindow(),
                     Notifications.Type.SUCCES, acceptee
                             ? "Demande acceptée : l'apprenant accède à vos cours publiés."
@@ -197,10 +231,25 @@ final class DemandesInscriptionView extends VBox {
                 suivi.actualiser();
             }
         }, erreur -> {
-            occupe = false;
+            occupe = false;table.setDisable(false);filtre.setDisable(false);
             actualiser.setDisable(false);
-            etat.setText("Décision impossible : " + erreur.getMessage());
+            etat.setText("Décision non confirmée. Actualisez pour vérifier le statut avant de réessayer : " + erreur.getMessage());
         });
+    }
+
+    private boolean correspond(JsonNode d){
+        String statut=switch(filtre.getValue()){
+            case "En attente"->"EN_ATTENTE";case "Acceptées"->"ACCEPTEE";case "Refusées"->"REFUSEE";case "Retirées"->"ANNULEE";default->"";
+        };
+        return statut.isEmpty()||statut.equals(d.path("statut").asText());
+    }
+    private void afficherDetail(JsonNode d){
+        if(d==null){detail.setText("Sélectionnez une demande pour lire son message et la décision complète.");return;}
+        String texte="Demande n°"+lire(d,"id")+" — "+lire(d,"apprenant")+" — "+lire(d,"langage")
+                +"\nNom saisi : "+lire(d,"nom_demandeur")+"\nReçue le : "+lire(d,"cree_le")
+                +"\nMessage : "+lire(d,"message")+"\nStatut : "+lire(d,"statut")
+                +"\nDécision : "+lire(d,"decide_par")+" — "+lire(d,"decide_le")+"\nMotif : "+lire(d,"motif");
+        if(!texte.equals(detail.getText()))detail.setText(texte);
     }
 
     private static String lire(JsonNode demande, String champ) {

@@ -40,6 +40,13 @@ services:
       - ./15-reinitialisation-mot-de-passe.sql:/docker-entrypoint-initdb.d/15-reinitialisation-mot-de-passe.sql:ro
       - ./16-offres-et-demandes-inscription.sql:/docker-entrypoint-initdb.d/16-offres-et-demandes-inscription.sql:ro
       - ./17-offres-demonstration.sql:/docker-entrypoint-initdb.d/17-offres-demonstration.sql:ro
+      - ./18-brouillons-contenus.sql:/docker-entrypoint-initdb.d/18-brouillons-contenus.sql:ro
+      - ./19-version-publication-contenus.sql:/docker-entrypoint-initdb.d/19-version-publication-contenus.sql:ro
+      - ./20-archives-comptes.sql:/docker-entrypoint-initdb.d/20-archives-comptes.sql:ro
+      - ./21-reponses-entrainement.sql:/docker-entrypoint-initdb.d/21-reponses-entrainement.sql:ro
+      - ./23-brouillons-offres.sql:/docker-entrypoint-initdb.d/23-brouillons-offres.sql:ro
+      - ./24-lectures-reprise.sql:/docker-entrypoint-initdb.d/24-lectures-reprise.sql:ro
+      - ./22-cycle-niveaux.sql:/docker-entrypoint-initdb.d/22-cycle-niveaux.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ihm2026 -d ihm2026"]
       interval: 5s

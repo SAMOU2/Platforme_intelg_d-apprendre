@@ -29,13 +29,12 @@ class InscriptionAuxOffresTest(unittest.TestCase):
         ]:
             with self.subTest(interdit=interdit):
                 self.assertNotIn(interdit, ui)
-        # Le périmètre reste expliqué à l'administrateur, pas seulement supprimé.
-        for attendu in ["Ce que l'administrateur ne fait plus",
-                        "s'inscrit lui-même auprès d'un enseignant"]:
-            self.assertIn(attendu, ui)
+        # Le transfert exceptionnel est distingué de l'inscription ordinaire.
+        self.assertIn('Transfert intégral, sans fusion de parcours', ui)
+        self.assertIn('ne sont pas automatiquement transférés', ui)
         # La gestion des comptes, elle, ne bouge pas.
         for attendu in ['Créer un compte', 'Accepter la sélection', 'Refuser la sélection',
-                        'Renvoyer le PIN d\'activation', 'Journal d\'audit']:
+                        'Renvoyer le PIN d\'activation', 'Diagnostic IA de cette session']:
             self.assertIn(attendu, ui)
 
     def test_serveur_refuse_affectation_pour_tous_les_roles(self):
@@ -180,7 +179,7 @@ class InscriptionAuxOffresTest(unittest.TestCase):
         for attendu in ['"mon-offre"', '"publier-offre"', 'auto_acceptation',
                         'Le bot accepte automatiquement les demandes d\'inscription',
                         'Offre ouverte aux nouvelles demandes',
-                        'Activer l\'acceptation automatique ?']:
+                        'Publier cette offre et ses règles ?']:
             with self.subTest(attendu=attendu):
                 self.assertIn(attendu, offre)
         resultats = lire('src/main/java/fr/ihm2026/ui/enseignant/ResultatsView.java')

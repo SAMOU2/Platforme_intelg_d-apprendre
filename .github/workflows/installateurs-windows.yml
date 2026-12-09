@@ -9,13 +9,18 @@ on:
       - '.github/workflows/installateurs-windows.yml'
   workflow_dispatch:
     inputs:
+      mode_test:
+        description: 'CA éphémère : MSI de test uniquement, non distribuables sur PC1'
+        required: false
+        default: true
+        type: boolean
       certificat_public_base64:
         description: 'Certificat PUBLIC CA de PC1 encodé en Base64 (pas de .p12)'
-        required: true
+        required: false
         type: string
       empreinte_sha256:
         description: 'Empreinte SHA-256 de la CA vérifiée sur PC1'
-        required: true
+        required: false
         type: string
 
 permissions:
@@ -27,19 +32,36 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
+      - name: Tester la navigation dans une scène JavaFX Windows
+        shell: pwsh
+        env:
+          IHM_TEST_FX: '1'
+        run: |
+          mvn -B -ntp -Dtest=NavigationFxTest test 2>&1 | Tee-Object -FilePath navigation-fx.log
+          if ($LASTEXITCODE -ne 0) { throw 'Test JavaFX Windows échoué' }
+      - name: Conserver les diagnostics Windows
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics-windows
+          path: |
+            navigation-fx.log
+            target/surefire-reports/
+          if-no-files-found: warn
       - name: Préparer le certificat public
         shell: pwsh
         env:
           CERTIFICAT_PUBLIC_BASE64: ${{ inputs.certificat_public_base64 }}
           EMPREINTE_PC1: ${{ inputs.empreinte_sha256 }}
+          MODE_TEST: ${{ inputs.mode_test }}
         run: |
           $certificat = Join-Path $env:RUNNER_TEMP 'autorite-publique.cer'
-          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request' -or $env:MODE_TEST -eq 'true') {
             # CA jetable de test uniquement : les MSI obtenus ne seront jamais distribués.
             $magasin = Join-Path $env:RUNNER_TEMP 'ca-ephemere.p12'
             & "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -alias test -keyalg RSA -keysize 2048 -dname 'CN=CA test CI' -validity 2 -ext 'BC=ca:true' -ext 'KU=keyCertSign,cRLSign' -keystore $magasin -storetype PKCS12 -storepass changeit -keypass changeit
@@ -65,10 +87,16 @@ jobs:
           $archive = Join-Path $cache 'wix314-binaries.zip'
           New-Item -ItemType Directory -Force -Path $cache | Out-Null
           [IO.File]::WriteAllText($archive, 'archive volontairement incorrecte')
+          # Échec attendu du processus enfant : ne pas transformer stderr en exception PowerShell.
+          $ErrorActionPreference = 'Continue'
           $resultat = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./outils/installateur/creer-installateurs.ps1 -ForcerWiXIntegre -SansTelechargementWiX -CertificatPublic $env:CERTIFICAT_PC1 -EmpreinteSHA256 $env:EMPREINTE_PC1 2>&1 | Out-String
           $code = $LASTEXITCODE
+          $ErrorActionPreference = 'Stop'
+          Write-Host ("::notice::Résultat du contrôle WiX : " + ($resultat -replace "`r?`n",'%0A'))
           if ($code -eq 0 -or $resultat -notmatch 'Archive WiX incorrecte') { throw "Le cache corrompu n'a pas été refusé : $resultat" }
           Remove-Item -LiteralPath $archive -Force
+          # Le code non nul a été contrôlé ci-dessus : ne pas le propager comme échec du step.
+          $global:LASTEXITCODE = 0
       - name: Construire les trois MSI
         shell: pwsh
         run: |
@@ -78,7 +106,7 @@ jobs:
         shell: pwsh
         run: ./outils/installateur/tester-installateurs.ps1 -EmpreinteSHA256 $env:EMPREINTE_PC1
       - name: Publier les MSI liés à PC1
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && !inputs.mode_test
         uses: actions/upload-artifact@v4
         with:
           name: installateurs-windows-pc1
@@ -87,3 +115,25 @@ jobs:
             target/installateurs/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
+      - name: Conserver les MSI de recette — CA jetable
+        if: github.event_name == 'workflow_dispatch' && inputs.mode_test
+        uses: actions/upload-artifact@v4
+        with:
+          name: installateurs-windows-TEST-NON-DISTRIBUABLES
+          path: |
+            target/installateurs/*.msi
+            target/installateurs/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Résumer les tests JavaFX
+        if: always()
+        shell: python
+        run: |
+          import glob, xml.etree.ElementTree as ET
+          for path in glob.glob('target/surefire-reports/TEST-*.xml'):
+              suite=ET.parse(path).getroot()
+              print('::notice::'+str(suite.attrib))
+              for case in suite.findall('testcase'):
+                  for tag in ('failure','error'):
+                      for failure in case.findall(tag):
+                          print('::error::'+case.get('name','')+': '+failure.get('message','').replace('\n','%0A')[:2000])

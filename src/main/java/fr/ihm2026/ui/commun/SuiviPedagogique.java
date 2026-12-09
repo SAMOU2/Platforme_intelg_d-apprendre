@@ -13,6 +13,17 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 public final class SuiviPedagogique extends VBox {
     private static final ObjectMapper JSON = new ObjectMapper();
     private final TableView<JsonNode> table = new TableView<>();
+    private final javafx.collections.ObservableList<JsonNode> historique=FXCollections.observableArrayList();
+    private final javafx.collections.transformation.FilteredList<JsonNode> copiesFiltrees=new javafx.collections.transformation.FilteredList<>(historique);
+    private final ComboBox<String> filtreStatut=new ComboBox<>(),filtreLangue=new ComboBox<>();
+    private final TextField rechercheCopie=new TextField();
+    private final FlowPane filtres=new FlowPane(8,8);
+    private final Label nombreCopies=new Label();
+    private final TableView<JsonNode> apprenants=new TableView<>();
+    private int pageCopies=1;
+    private long apprenantFiltre;
+    private final Button pageAvant=new Button("Page précédente"),pageApres=new Button("Page suivante");
+
     private final Label detail = new Label();
     private final Label identiteCopie = new Label("Sélectionnez une copie pour lire les réponses.");
     private final FlowPane accesQuestions = new FlowPane(6, 6);
@@ -27,6 +38,11 @@ public final class SuiviPedagogique extends VBox {
     private final Button enregistrer = new Button("Enregistrer le brouillon");
     private final Button publier = new Button("Publier la note et la décision");
     private boolean charge;
+    private boolean correctionModifiee, chargementCorrection, retourSelection;
+    private final Label etatBrouillon = new Label("Sélectionnez une copie à corriger.");
+    private final javafx.animation.PauseTransition delaiCorrection =
+            new javafx.animation.PauseTransition(javafx.util.Duration.seconds(2));
+    private final fr.ihm2026.api.service.ClientAuthentificationHttps client = Reseau.sessionAuthentification();
     public static ObjectNode demande(String action) { return JSON.createObjectNode().put("action",action); }
     public static JsonNode appeler(JsonNode d) { return Reseau.sessionAuthentification().pedagogie(d); }
     public SuiviPedagogique(boolean enseignant) {
@@ -39,9 +55,31 @@ public final class SuiviPedagogique extends VBox {
             getChildren().add(new HBox(8, contenus, sujet));
         }
         getChildren().add(new Label(enseignant ? "Mes apprenants et leurs copies" : "Mes copies et décisions publiées"));
+        filtreStatut.getItems().addAll("Toutes","EN_COURS","SOUMISE","CORRIGEE","ANNULEE");
+        filtreStatut.setValue(enseignant?"SOUMISE":"Toutes");filtreStatut.setAccessibleText("Filtrer les copies par statut");
+        filtreLangue.getItems().addAll("Toutes","java","python","cpp");filtreLangue.setValue("Toutes");filtreLangue.setAccessibleText("Filtrer les copies par langage");
+        rechercheCopie.setPromptText("Nom, niveau ou numéro de copie");rechercheCopie.setAccessibleText("Rechercher dans tout l’historique autorisé des copies");
+        filtres.getChildren().addAll(new Label("Statut"),filtreStatut,new Label("Langage"),filtreLangue,rechercheCopie,nombreCopies);
+        Button appliquer=new Button("Appliquer les filtres");appliquer.setOnAction(e->{apprenantFiltre=0;charger(enseignant,1);});
+        pageAvant.setOnAction(e->charger(enseignant,pageCopies-1));pageApres.setOnAction(e->charger(enseignant,pageCopies+1));
+        pageAvant.setDisable(true);pageApres.setDisable(true);
+        filtres.getChildren().addAll(appliquer,pageAvant,pageApres);
+        table.setItems(copiesFiltrees);
+        if(enseignant){
+            for(String cle:new String[]{"nom","email","derniere_consultation","derniere_lecture","derniere_copie","a_corriger","niveaux_valides","derniere_activite"}) {
+                TableColumn<JsonNode,String> colonne=new TableColumn<>(cle);
+                colonne.setCellValueFactory(v->new ReadOnlyStringWrapper(v.getValue().path(cle).isNull()?"—":v.getValue().path(cle).asText()));apprenants.getColumns().add(colonne);
+            }
+            apprenants.setPrefHeight(180);apprenants.setPlaceholder(new Label("Aucun apprenant inscrit."));
+            Button voirCopies=new Button("Voir les copies de l’apprenant sélectionné");
+            voirCopies.setOnAction(e->{if(charge||correctionModifiee){etatBrouillon.setText("Enregistrez la correction avant de changer d’apprenant.");return;}
+                JsonNode eleve=apprenants.getSelectionModel().getSelectedItem();if(eleve==null)return;
+                apprenantFiltre=eleve.path("id").asLong();rechercheCopie.setText(eleve.path("nom").asText());filtreStatut.setValue("Toutes");filtreLangue.setValue("Toutes");charger(true,1);});
+            getChildren().add(new TitledPane("Suivi des apprenants — consultations et évaluations",new VBox(8,apprenants,voirCopies)));
+        }
         etat.setWrapText(true);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        for(String cle:new String[]{"apprenant","enseignant","langage","rang","statut","note"}) {
+        for(String cle:new String[]{"apprenant","enseignant","langage","rang","statut","soumise_le","publie_le","note"}) {
             TableColumn<JsonNode,String> col=new TableColumn<>(cle);
             col.setCellValueFactory(v -> new ReadOnlyStringWrapper(v.getValue().path(cle).isNull()?"—":v.getValue().path(cle).asText("—")));
             table.getColumns().add(col);
@@ -57,67 +95,152 @@ public final class SuiviPedagogique extends VBox {
         note.setPromptText("Note sur 20 (ex. 14.5)");
         commentaire.setPromptText("Correction et commentaire pour l'apprenant (obligatoire)");
         commentaire.setPrefRowCount(4);commentaire.setWrapText(true);
-        correction.getChildren().addAll(new Label("Correction humaine"),note,commentaire,valide,new HBox(8,enregistrer,publier));
+        correction.getChildren().addAll(new Label("Correction humaine"),etatBrouillon,note,commentaire,valide,new HBox(8,enregistrer,publier));
         correction.setVisible(enseignant);correction.setManaged(enseignant);correction.setDisable(true);
         table.getSelectionModel().selectedItemProperty().addListener((o,a,copie) -> {
+            if (retourSelection) return;
+            if (correctionModifiee) {
+                retourSelection = true;
+                table.getSelectionModel().select(a);
+                retourSelection = false;
+                etatBrouillon.setText("Enregistrez la correction en cours avant de changer de copie. En cas d’échec, réessayez.");
+                return;
+            }
+            chargementCorrection = true;
             if(copie==null){detail.setText("");cartesReponses.getChildren().clear();accesQuestions.getChildren().clear();
-            identiteCopie.setText("Sélectionnez une copie pour lire les réponses.");correction.setDisable(true);return;}
+            identiteCopie.setText("Sélectionnez une copie pour lire les réponses.");correction.setDisable(true);chargementCorrection=false;return;}
             detail.setText(details(copie));
             afficherReponses(copie);
             correction.setDisable(charge || !"SOUMISE".equals(copie.path("statut").asText()));
             note.setText(copie.path("note_brouillon").isNull()?"":copie.path("note_brouillon").asText(""));
             commentaire.setText(copie.path("commentaire_brouillon").asText(""));
             valide.setSelected(copie.path("decision_brouillon").asBoolean());
+            chargementCorrection = false;
+            etatBrouillon.setText("SOUMISE".equals(copie.path("statut").asText())
+                    ? "Brouillon de la copie #" + copie.path("id").asText() + " — invisible pour l’apprenant"
+                    : "Correction publiée — lecture seule");
         });
+        if (enseignant) {
+            note.textProperty().addListener((o,a,b) -> modifierCorrection());
+            commentaire.textProperty().addListener((o,a,b) -> modifierCorrection());
+            valide.selectedProperty().addListener((o,a,b) -> modifierCorrection());
+            delaiCorrection.setOnFinished(e -> corriger(false, true));
+            getProperties().put("autoriser-sortie", (java.util.function.BooleanSupplier) () -> {
+                if (!correctionModifiee && !charge) return true;
+                if (getScene() != null) Dialogue.info(getScene().getWindow(), "Correction à enregistrer",
+                        "Attendez l’enregistrement. En cas d’échec, cliquez sur Enregistrer le brouillon avant de quitter.");
+                return false;
+            });
+        }
         actualiser.setOnAction(e -> charger(enseignant));
         enregistrer.setOnAction(e -> corriger(false,enseignant));
         publier.setOnAction(e -> corriger(true,enseignant));
         lecture.setContent(new VBox(12, cartesReponses, detail));
         lecture.setFitToWidth(true);
         lecture.setPrefViewportHeight(340);
-        getChildren().addAll(actualiser,etat,table,identiteCopie,accesQuestions,lecture,correction);
+        getChildren().addAll(actualiser,filtres,etat,table,identiteCopie,accesQuestions,lecture,correction);
         VBox.setVgrow(lecture,Priority.ALWAYS);
         charger(enseignant);
     }
+    private void modifierCorrection() {
+        if (chargementCorrection || charge) return;
+        JsonNode selection = table.getSelectionModel().getSelectedItem();
+        if (selection == null || !"SOUMISE".equals(selection.path("statut").asText())) return;
+        correctionModifiee = true;
+        filtres.setDisable(true);
+        etatBrouillon.setText("Modifications à enregistrer sur la copie #" + selection.path("id").asText() + "…");
+        delaiCorrection.playFromStart();
+    }
     private void occupe(boolean oui) {
-        charge=oui;actualiser.setDisable(oui);table.setDisable(oui);
+        charge=oui;actualiser.setDisable(oui);table.setDisable(oui);filtres.setDisable(oui || correctionModifiee);
         var copie=table.getSelectionModel().getSelectedItem();
         correction.setDisable(oui || copie==null || !"SOUMISE".equals(copie.path("statut").asText()));
     }
-    private void charger(boolean enseignant) {
-        if(charge)return;occupe(true);etat.setText("Chargement depuis PC1…");
+    private void charger(boolean enseignant) {charger(enseignant,pageCopies);}
+    private void charger(boolean enseignant,int pageDemandee) {
+        if(charge)return;
+        if (correctionModifiee) {
+            etatBrouillon.setText("Enregistrez le brouillon avant d’actualiser la liste.");
+            return;
+        }
+        long copieSelectionnee=table.getSelectionModel().getSelectedItem()==null?0:table.getSelectionModel().getSelectedItem().path("id").asLong();
+        occupe(true);etat.setText("Chargement depuis PC1…");
+        ObjectNode requete=demande("copies-page").put("page",pageDemandee).put("taille",25)
+                .put("statut",filtreStatut.getValue()).put("langage",filtreLangue.getValue()).put("recherche",rechercheCopie.getText()).put("apprenant",apprenantFiltre);
         TaskRunner.run(() -> {
-            JsonNode copies=appeler(demande("copies"));
+            JsonNode copies=appeler(requete);
             JsonNode eleves=enseignant?appeler(demande("mes-apprenants")):JSON.createArrayNode();
             return new JsonNode[]{copies,eleves};
         }, resultat -> {
-            table.getItems().clear();resultat[0].forEach(table.getItems()::add);
+            java.util.List<JsonNode> lignes=new java.util.ArrayList<>();resultat[0].path("copies").forEach(lignes::add);historique.setAll(lignes);
+            pageCopies=resultat[0].path("page").asInt(1);
+            nombreCopies.setText("Page "+pageCopies+" / "+resultat[0].path("pages").asInt(1)+" · "+resultat[0].path("total").asLong()+" copie(s)");
+            pageAvant.setDisable(pageCopies<=1);pageApres.setDisable(pageCopies>=resultat[0].path("pages").asInt(1));
+            table.setPlaceholder(new Label(resultat[0].path("total").asLong()==0?"Aucune copie ne correspond aux filtres.":"Aucune copie sur cette page."));
+            apprenants.getItems().clear();resultat[1].forEach(apprenants.getItems()::add);
             StringBuilder noms=new StringBuilder();resultat[1].forEach(u -> noms.append(u.path("nom").asText()).append(" · "));
             etat.setText(enseignant ? "Apprenants inscrits à vos cours : " + (noms.isEmpty()?"aucun pour l'instant — les apprenants s'inscrivent depuis leur interface, acceptez leurs demandes ci-dessus":noms)
                     : "Les notes ne sont visibles qu'après publication par l'enseignant. Les copies en attente ne sont pas notées automatiquement.");
             detail.setText("");cartesReponses.getChildren().clear();accesQuestions.getChildren().clear();
             identiteCopie.setText("Sélectionnez une copie pour lire les réponses.");occupe(false);
+            copiesFiltrees.stream().filter(c->c.path("id").asLong()==copieSelectionnee).findFirst().ifPresent(c->table.getSelectionModel().select(c));
         }, erreur -> {occupe(false);etat.setText(erreur.getMessage());});
     }
     private void corriger(boolean publication,boolean enseignant) {
         if(charge)return;
         JsonNode copie=table.getSelectionModel().getSelectedItem();if(copie==null)return;
-        java.math.BigDecimal valeur;
-        try {valeur=new java.math.BigDecimal(note.getText().strip().replace(',','.'));}
-        catch(NumberFormatException ex){etat.setText("Saisissez une note numérique de 0 à 20.");return;}
-        if(valeur.signum()<0 || valeur.compareTo(java.math.BigDecimal.valueOf(20))>0 || valeur.scale()>2
-                || commentaire.getText().isBlank() || (valide.isSelected() && valeur.doubleValue()<copie.path("seuil").asDouble())) {
-            etat.setText("Vérifiez la note (0–20), le commentaire et le seuil pour valider.");return;
+        delaiCorrection.stop();
+        java.math.BigDecimal valeur = null;
+        if (!note.getText().isBlank()) {
+            try {valeur=new java.math.BigDecimal(note.getText().strip().replace(',','.'));}
+            catch(NumberFormatException ex){etatBrouillon.setText("Note invalide : saisissez un nombre de 0 à 20 ou laissez le champ vide pour le brouillon.");note.requestFocus();return;}
+        }
+        if (valeur != null && (valeur.signum()<0 || valeur.compareTo(java.math.BigDecimal.valueOf(20))>0 || valeur.scale()>2)) {
+            etatBrouillon.setText("Note attendue : de 0 à 20, deux décimales au maximum.");note.requestFocus();return;
+        }
+        if (commentaire.getText().length()>4000) { etatBrouillon.setText("Commentaire trop long : 4000 caractères maximum.");return; }
+        if (publication && (valeur == null || commentaire.getText().isBlank()
+                || (valide.isSelected() && valeur.compareTo(copie.path("seuil").decimalValue())<0))) {
+            etatBrouillon.setText("Pour publier : renseignez une note, un commentaire et une décision compatible avec le seuil.");return;
         }
         if(publication && !Dialogue.confirmer(getScene().getWindow(),"Publier la correction ?",
-                "La note, le commentaire et la décision seront visibles par l'apprenant. Cette publication est définitive.","Publier"))return;
+                "Apprenant : " + copie.path("apprenant").asText() + "\nCopie #" + copie.path("id").asText()
+                        + " · " + copie.path("langage").asText() + " · Niveau " + copie.path("rang").asText()
+                        + "\nNote : " + valeur.toPlainString() + "/20 · Seuil : " + copie.path("seuil").asText()
+                        + "\nDécision : " + (valide.isSelected() ? "Niveau validé" : "Niveau non validé")
+                        + "\nCommentaire publié :\n" + commentaire.getText()
+                        + "\n\nCette publication sera visible par cet apprenant et est définitive.","Publier"))return;
         ObjectNode d=demande(publication?"publier":"corriger").put("id",copie.path("id").asLong()).put("note",valeur)
                 .put("commentaire",commentaire.getText()).put("valide",valide.isSelected());
         occupe(true);
-        TaskRunner.run(() -> appeler(d), ok -> {
-            occupe(false);Notifications.afficher(getScene().getWindow(),Notifications.Type.SUCCES,
-                    publication?"Correction publiée.":"Brouillon enregistré (invisible pour l'apprenant).");charger(enseignant);
-        },erreur -> {occupe(false);etat.setText(erreur.getMessage());});
+        etatBrouillon.setText("Enregistrement de la copie #" + copie.path("id").asText() + "…");
+        TaskRunner.run(() -> client.pedagogie(d), ok -> {
+            correctionModifiee = false;
+            filtres.setDisable(false);
+            if (copie instanceof ObjectNode ligne) {
+                ligne.set("note_brouillon", d.path("note"));
+                ligne.put("commentaire_brouillon", d.path("commentaire").asText());
+                ligne.put("decision_brouillon", d.path("valide").asBoolean());
+                if (publication) {
+                    ligne.put("statut", "CORRIGEE");
+                    ligne.set("note", d.path("note"));
+                    ligne.put("commentaire", d.path("commentaire").asText());
+                    ligne.put("valide", d.path("valide").asBoolean());
+                    ligne.put("publie_le", java.time.Instant.now().toString());
+                }
+            }
+            occupe(false);
+            table.refresh();
+            detail.setText(details(copie));
+            identiteCopie.setText("Copie #" + copie.path("id").asText() + " · " + copie.path("apprenant").asText()
+                    + " · " + copie.path("langage").asText() + " · Niveau " + copie.path("rang").asText()
+                    + " · " + copie.path("statut").asText());
+            etatBrouillon.setText((publication ? "Correction publiée" : "Brouillon enregistré — invisible pour l’apprenant")
+                    + " · Copie #" + copie.path("id").asText() + " · " + java.time.LocalTime.now().withNano(0));
+        },erreur -> {
+            occupe(false);
+            etatBrouillon.setText("Échec : correction non enregistrée. Vos champs sont conservés sur cette copie. Réessayez. " + erreur.getMessage());
+        });
     }
     private void afficherReponses(JsonNode copie) {
         cartesReponses.getChildren().clear();
@@ -209,65 +332,37 @@ public final class SuiviPedagogique extends VBox {
     }
 
     public static void publierContenus(javafx.stage.Window owner) {
-        TaskRunner.run(() -> appeler(demande("catalogue-tests")), niveaux -> {
-            if (catalogueVide(owner, niveaux)) return;
-            ComboBox<JsonNode> choix=new ComboBox<>();niveaux.forEach(choix.getItems()::add);
-            choix.setConverter(new javafx.util.StringConverter<>() {
-                public String toString(JsonNode n){return n==null?"":n.path("langage").asText()+" · Niveau "+n.path("rang").asText()+" · "+n.path("titre").asText()+" · "+n.path("statut").asText();}
-                public JsonNode fromString(String s){return null;}
-            });
-            choix.setPromptText("Sélectionnez le niveau à préparer");
-            choix.setMaxWidth(Double.MAX_VALUE);
-            choix.setPrefWidth(620);
-            if (choix.getItems().size() == 1) choix.getSelectionModel().selectFirst();
-            TextArea cours=new TextArea(),exercice=new TextArea(),code=new TextArea();
-            cours.setPrefRowCount(6);exercice.setPrefRowCount(4);code.setPrefRowCount(4);
-            cours.setWrapText(true);exercice.setWrapText(true);
-            Label avertissement=new Label("Publication pour tous les apprenants de ce niveau. Remplace les contenus actifs, sans supprimer leurs anciennes versions. Les copies et tests sont conservés.");avertissement.setWrapText(true);
-            VBox form=new VBox(8,avertissement,new Label("Niveau à préparer"),choix,new Label("Cours et explications"),cours,new Label("Énoncé d'entraînement"),exercice,new Label("Code de départ (facultatif)"),code);
-            ScrollPane scroll=new ScrollPane(form);scroll.setFitToWidth(true);scroll.setPrefViewportHeight(500);scroll.setPrefViewportWidth(620);
-            Dialog<ButtonType> dialogue=new Dialog<>();dialogue.initOwner(owner);dialogue.setTitle("Publier le cours et l'entraînement");
-            dialogue.getDialogPane().setContent(scroll);dialogue.getDialogPane().getButtonTypes().addAll(ButtonType.OK,ButtonType.CANCEL);
-            Dialogue.appliquerTheme(dialogue.getDialogPane(),owner);
-            dialogue.getDialogPane().lookupButton(ButtonType.OK).disableProperty().bind(choix.valueProperty().isNull().or(cours.textProperty().isEmpty()).or(exercice.textProperty().isEmpty()));
-            dialogue.showAndWait().filter(b -> b==ButtonType.OK).ifPresent(b -> {
-                ObjectNode d=demande("publier-contenus").put("niveau",choix.getValue().path("id").asLong())
-                        .put("cours",cours.getText()).put("exercice",exercice.getText()).put("code",code.getText());
-                TaskRunner.run(() -> appeler(d),ok -> Notifications.afficher(owner,Notifications.Type.SUCCES,"Cours et entraînement publiés. Actualisez le parcours apprenant."),
-                        erreur -> Dialogue.erreur(owner,"Publication impossible",erreur.getMessage()));
-            });
-        },erreur -> Dialogue.erreur(owner,"Catalogue inaccessible",erreur.getMessage()));
+        choisirEditeur(owner, false);
     }
-
     public static void preparerTest(javafx.stage.Window owner) {
+        choisirEditeur(owner, true);
+    }
+    public static void publierContenus(javafx.stage.Window owner, JsonNode niveau) {
+        if (niveau != null) EditeurStructure.ouvrir(owner, niveau, false);
+    }
+    public static void preparerTest(javafx.stage.Window owner, JsonNode niveau) {
+        if (niveau != null) EditeurStructure.ouvrir(owner, niveau, true);
+    }
+    private static void choisirEditeur(javafx.stage.Window owner, boolean test) {
         TaskRunner.run(() -> appeler(demande("catalogue-tests")), niveaux -> {
             if (catalogueVide(owner, niveaux)) return;
-            ComboBox<JsonNode> choix=new ComboBox<>();niveaux.forEach(choix.getItems()::add);
-            choix.setConverter(new javafx.util.StringConverter<>() {
-                public String toString(JsonNode n){return n==null?"":n.path("langage").asText()+" · Niveau "+n.path("rang").asText()+" · "+n.path("titre").asText()+" · "+n.path("statut").asText();}
-                public JsonNode fromString(String s){return null;}
-            });
-            choix.setPromptText("Sélectionnez le niveau à préparer");
-            choix.setMaxWidth(Double.MAX_VALUE);
-            choix.setPrefWidth(620);
+            ComboBox<JsonNode> choix = new ComboBox<>();
+            niveaux.forEach(choix.getItems()::add);
             if (choix.getItems().size() == 1) choix.getSelectionModel().selectFirst();
-            Spinner<Integer> duree = new Spinner<>(1, 480, 45);
-            duree.setAccessibleText("Durée indicative du test en minutes, de 1 à 480");
-            Label regleTemps = new Label("À la fin du temps : avertissement uniquement. L’étudiant peut compléter toutes les réponses avant de soumettre.");
-            regleTemps.setWrapText(true);
-            TextArea questions=new TextArea();questions.setPromptText("Une question à réponse libre par ligne (1 à 20). Pas de corrigé ici.");questions.setPrefRowCount(8);questions.setWrapText(true);
-            Label aide=new Label("Ce sujet remplacera les questions actives du niveau pour les futures tentatives. Les anciennes copies restent conservées. Correction manuelle par l'enseignant affecté.");aide.setWrapText(true);
-            Dialog<ButtonType> dialog=new Dialog<>();dialog.initOwner(owner);dialog.setTitle("Configurer un sujet de test");
-            dialog.getDialogPane().setContent(new VBox(10,aide,new Label("Niveau à préparer"),choix,new Label("Durée indicative (minutes)"),duree,regleTemps,questions));dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK,ButtonType.CANCEL);
-            Dialogue.appliquerTheme(dialog.getDialogPane(),owner);
-            dialog.getDialogPane().lookupButton(ButtonType.OK).disableProperty().bind(choix.valueProperty().isNull().or(questions.textProperty().isEmpty()));
-            dialog.showAndWait().filter(b -> b==ButtonType.OK).ifPresent(b -> {
-                ObjectNode d=demande("preparer-test").put("niveau",choix.getValue().path("id").asLong())
-                        .put("dureeMinutes", duree.getValue());
-                ArrayNode liste=d.putArray("questions");questions.getText().lines().filter(l -> !l.isBlank()).forEach(liste::add);
-                TaskRunner.run(() -> appeler(d),ok -> Notifications.afficher(owner,Notifications.Type.SUCCES,"Sujet enregistré pour les prochaines tentatives."),
-                        erreur -> Dialogue.erreur(owner,"Sujet non enregistré",erreur.getMessage()));
+            choix.setConverter(new javafx.util.StringConverter<>() {
+                public String toString(JsonNode n) { return n == null ? "" : n.path("langage").asText()
+                        + " · Niveau " + n.path("rang").asText() + " — " + n.path("titre").asText(); }
+                public JsonNode fromString(String texte) { return null; }
             });
-        },erreur -> Dialogue.erreur(owner,"Catalogue inaccessible",erreur.getMessage()));
+            choix.setMaxWidth(Double.MAX_VALUE);
+            Dialog<ButtonType> selection = new Dialog<>();
+            selection.initOwner(owner);
+            selection.setTitle("Choisir le niveau à modifier");
+            selection.getDialogPane().setContent(choix);
+            selection.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            selection.getDialogPane().lookupButton(ButtonType.OK).disableProperty().bind(choix.valueProperty().isNull());
+            Dialogue.appliquerTheme(selection.getDialogPane(), owner);
+            selection.showAndWait().filter(b -> b == ButtonType.OK).ifPresent(b -> EditeurStructure.ouvrir(owner, choix.getValue(), test));
+        }, erreur -> Dialogue.erreur(owner, "Catalogue inaccessible", erreur.getMessage()));
     }
 }

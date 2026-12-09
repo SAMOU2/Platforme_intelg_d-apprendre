@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.sql.*;
 import java.util.UUID;
 
-/** Nécessite migrations 01,07,08,09,10,11,12,16. Fixtures isolées et supprimées, pas de données utilisateur modifiées. */
+/** Nécessite migrations 01,07,08,09,10,11,12,16,18,19. Fixtures isolées et supprimées, pas de données utilisateur modifiées. */
 @EnabledIfEnvironmentVariable(named="IHM_DB_URL",matches="jdbc:postgresql://.+")
 class PostgresPedagogieRepositoryIntegrationTest {
     private static final ObjectMapper JSON=new ObjectMapper();
@@ -22,6 +22,106 @@ class PostgresPedagogieRepositoryIntegrationTest {
     private static long inserer(Connection c,String sql,Object... valeurs)throws SQLException {
         try(var p=c.prepareStatement(sql)){for(int i=0;i<valeurs.length;i++)p.setObject(i+1,valeurs[i]);try(var r=p.executeQuery()){r.next();return r.getLong(1);}}
     }
+    @Test void qcmStructureBrouillonReprisePublicationEtCopieApprenant() throws Exception {
+        var cfg=PostgresConfiguration.depuisEnvironnement();var repo=new PostgresPedagogieRepository(cfg);
+        long prof=0,eleve=0,parcours=0;String suffixe=UUID.randomUUID().toString();
+        try(var c=DriverManager.getConnection(cfg.url(),cfg.utilisateur(),cfg.motDePasse())) {
+            try {
+                String sql="INSERT INTO utilisateurs(nom,email,mot_de_passe,role,actif,statut_inscription) VALUES(?,?,'fixture',?::role_utilisateur,true,'ACCEPTE') RETURNING id";
+                prof=inserer(c,sql,"Prof QCM","prof-qcm-"+suffixe+"@example.org","ENSEIGNANT");
+                eleve=inserer(c,sql,"Élève QCM","eleve-qcm-"+suffixe+"@example.org","APPRENANT");
+                parcours=inserer(c,"INSERT INTO parcours(langage_id,libelle) SELECT id,? FROM langages WHERE code='python' RETURNING id","QCM "+suffixe);
+                long niveau=inserer(c,"INSERT INTO niveaux(parcours_id,rang,titre,seuil,statut,cree_par) VALUES(?,1,'QCM',12,'PUBLIE',?) RETURNING id",parcours,prof);
+                try(var q=c.prepareStatement("INSERT INTO parcours_enseignants(enseignant_id,langage_id,parcours_id) SELECT ?,langage_id,id FROM parcours WHERE id=?")){q.setLong(1,prof);q.setLong(2,parcours);q.executeUpdate();}
+
+                try(var q=c.prepareStatement("INSERT INTO affectations_pedagogiques(apprenant_id,enseignant_id,affecte_par) VALUES(?,?,?)")){q.setLong(1,eleve);q.setLong(2,prof);q.setLong(3,prof);q.executeUpdate();}
+                var publication=d("preparer-test").put("niveau",niveau).put("revisionEdition",0).put("dureeMinutes",30);
+                var questions=publication.putArray("questions");
+                var qcm=questions.addObject().put("type","QCM").put("enonce","Quelle valeur ?\nDeuxième ligne.").put("bareme",2);
+                qcm.putArray("propositions").addObject().put("texte","Une valeur").put("correcte",true);
+                qcm.withArray("propositions").addObject().put("texte","Une autre").put("correcte",false);
+                questions.addObject().put("type","REPONSE_COURTE").put("enonce","Expliquez.").put("bareme",1);
+                var brouillon=d("enregistrer-brouillon-contenu").put("niveau",niveau).put("typeEditeur","test").put("version",0);
+                var contenu=brouillon.putObject("contenu").put("cours","").put("exercice","").put("code","").put("questions","").put("dureeMinutes",30);
+                var structure=contenu.putObject("structure");structure.putArray("blocs");structure.putArray("exercices");structure.set("questions",questions.deepCopy());
+                assertEquals(1,repo.traiter(prof,Session.Role.ENSEIGNANT,brouillon).path("version").asInt());
+                var edition=repo.traiter(prof,Session.Role.ENSEIGNANT,d("edition-niveau").put("niveau",niveau));
+                var restaure=JSON.readTree(edition.path("brouillons").path(0).path("contenu").asText());
+                assertEquals(questions,restaure.path("structure").path("questions"));
+                assertTrue(edition.path("questions").isEmpty(),"Le brouillon n'est pas publié");
+                var invalide=publication.deepCopy();((ObjectNode)invalide.path("questions").path(0).path("propositions").path(1)).put("correcte",true);
+                final long p=prof;
+                assertThrows(IllegalArgumentException.class,()->repo.traiter(p,Session.Role.ENSEIGNANT,invalide));
+                assertEquals(1,repo.traiter(prof,Session.Role.ENSEIGNANT,publication).path("revisionEdition").asInt());
+                var publie=repo.traiter(prof,Session.Role.ENSEIGNANT,d("edition-niveau").put("niveau",niveau));
+                assertEquals(2,publie.path("questions").size());
+                assertTrue(publie.path("questions").path(0).path("propositions").path(0).path("correcte").asBoolean());
+                repo.traiter(prof,Session.Role.ENSEIGNANT,d("publier-contenus").put("niveau",niveau).put("revisionEdition",1)
+                        .put("cours","Cours QCM").put("exercice","Exercice QCM").put("code","x=1"));
+                var regles=d("modifier-niveau").put("niveau",niveau).put("revisionEdition",2).put("titre","QCM planifié").put("seuil",12).put("tentatives",3).put("debut","").put("fin","");
+                assertThrows(IllegalArgumentException.class,()->repo.traiter(p,Session.Role.ENSEIGNANT,regles.deepCopy().put("debut","2027-02-02").put("fin","2027-01-01")));
+                assertEquals(3,repo.traiter(prof,Session.Role.ENSEIGNANT,regles).path("revisionEdition").asInt());
+                assertThrows(IllegalStateException.class,()->repo.traiter(p,Session.Role.ENSEIGNANT,regles));
+                assertEquals(4,repo.traiter(prof,Session.Role.ENSEIGNANT,d("archiver-niveau").put("niveau",niveau).put("revisionEdition",3).put("motif","Archivage de test")).path("revisionEdition").asInt());
+                final long eArchive=eleve;
+                assertThrows(IllegalArgumentException.class,()->repo.traiter(eArchive,Session.Role.APPRENANT,d("contenus").put("niveau",niveau).put("langage","python")));
+                assertEquals(5,repo.traiter(prof,Session.Role.ENSEIGNANT,d("restaurer-niveau").put("niveau",niveau).put("revisionEdition",4).put("motif","Restauration de test")).path("revisionEdition").asInt());
+                var commencer=d("commencer").put("niveau",niveau).put("langage","python").put("rang",1);
+                var lecture=d("marquer-lecture").put("niveau",niveau).put("langage","python").put("etape","EXERCICES").put("positionCours",0.6).put("positionExercices",0.3);
+                repo.traiter(eleve,Session.Role.APPRENANT,lecture);
+                var bilan=repo.traiter(eleve,Session.Role.APPRENANT,d("bilan-parcours").put("langage","python"));
+                assertFalse(bilan.path("termine").asBoolean());assertEquals(niveau,bilan.path("reprise").path("niveau_id").asLong());
+                assertEquals("EXERCICES",bilan.path("reprise").path("etape").asText());
+                var contenuLecture=repo.traiter(eleve,Session.Role.APPRENANT,d("contenus").put("niveau",niveau).put("langage","python"));
+                assertEquals(0.6,contenuLecture.path("lecture").path("position_cours").asDouble(),0.001);
+                var preparation=repo.traiter(eleve,Session.Role.APPRENANT,d("preparation-test").put("niveau",niveau).put("langage","python"));
+                assertTrue(preparation.path("historique").isEmpty());assertFalse(repo.evaluationEnCours(eleve));
+                long exercice=preparation.path("exercices").path(0).path("id").asLong();
+                var exerciceSauve=d("sauver-exercice").put("niveau",niveau).put("langage","python").put("exercice",exercice).put("version",0).put("reponse","ma réponse privée");
+                assertEquals(1,repo.traiter(eleve,Session.Role.APPRENANT,exerciceSauve).path("version").asInt());
+                final long elevePrive=eleve;
+                assertThrows(IllegalStateException.class,()->repo.traiter(elevePrive,Session.Role.APPRENANT,exerciceSauve));
+                var relu=repo.traiter(eleve,Session.Role.APPRENANT,d("contenus").put("niveau",niveau).put("langage","python"));
+                assertEquals("ma réponse privée",relu.path("exercices").path(0).path("reponse").asText());
+                var copie=repo.traiter(eleve,Session.Role.APPRENANT,commencer);
+                assertEquals(2,copie.path("questions").size());
+                assertEquals("QCM",copie.path("questions").path(0).path("type").asText());
+                assertFalse(copie.toString().contains("correcte"),"Pas de corrigé transmis à l'apprenant");
+                String idQcm=copie.path("questions").path(0).path("id").asText();
+                long choix=copie.path("questions").path(0).path("propositions").path(1).path("id").asLong();
+                var sauvegarde=d("sauvegarder-tentative").put("id",copie.path("id").asLong());sauvegarde.putObject("reponses").put(idQcm,choix);
+                repo.traiter(eleve,Session.Role.APPRENANT,sauvegarde);
+                var reprise=repo.traiter(eleve,Session.Role.APPRENANT,commencer);
+                assertEquals(copie.path("id"),reprise.path("id"));assertEquals(choix,reprise.path("reponses").path(idQcm).asLong());
+                final long e=eleve;
+                assertThrows(IllegalArgumentException.class,()->repo.traiter(e,Session.Role.APPRENANT,sauvegarde.deepCopy().put("action","soumettre")));
+                sauvegarde.withObject("reponses").put(copie.path("questions").path(1).path("id").asText(),"Mon explication.");
+                repo.traiter(eleve,Session.Role.APPRENANT,sauvegarde.put("action","soumettre"));
+                assertFalse(repo.evaluationEnCours(eleve));
+                try(var q=c.prepareStatement("INSERT INTO tentatives(apprenant_id,test_id,numero,enseignant_id,statut,sujet_snapshot) SELECT ?,x.id,g,?,'ANNULEE','[]'::jsonb FROM tests x CROSS JOIN generate_series(2,251) g WHERE x.niveau_id=?")) {
+                    q.setLong(1,eleve);q.setLong(2,prof);q.setLong(3,niveau);q.executeUpdate();
+                }
+                var page=d("copies-page").put("page",1).put("taille",25);
+                var premiere=repo.traiter(eleve,Session.Role.APPRENANT,page);
+                assertEquals(251,premiere.path("total").asInt());assertEquals(25,premiere.path("copies").size());assertEquals(11,premiere.path("pages").asInt());
+                var derniere=repo.traiter(eleve,Session.Role.APPRENANT,page.deepCopy().put("page",999));
+                assertEquals(11,derniere.path("page").asInt());assertEquals(1,derniere.path("copies").size());
+                var soumises=repo.traiter(prof,Session.Role.ENSEIGNANT,page.deepCopy().put("statut","SOUMISE").put("langage","python"));
+                assertEquals(1,soumises.path("total").asInt());assertFalse(soumises.path("copies").path(0).path("note").isNumber());
+                assertEquals(0,repo.traiter(eleve,Session.Role.APPRENANT,page.deepCopy().put("recherche","introuvable-"+suffixe)).path("total").asInt());
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,()->repo.traiter(e,Session.Role.APPRENANT,d("journal-comptes")));
+                assertThrows(IllegalArgumentException.class,()->repo.traiter(e,Session.Role.APPRENANT,page.deepCopy().put("taille",201)));
+                repo.traiter(prof,Session.Role.ENSEIGNANT,d("publier").put("id",copie.path("id").asLong()).put("note",20).put("commentaire","Validation du parcours de test").put("valide",true));
+                assertTrue(repo.traiter(eleve,Session.Role.APPRENANT,d("bilan-parcours").put("langage","python")).path("termine").asBoolean());
+            } finally {
+                for(String table:new String[]{"tentatives","affectations_pedagogiques"})try(var q=c.prepareStatement("DELETE FROM "+table+" WHERE apprenant_id=?")){q.setLong(1,eleve);q.executeUpdate();}
+                try(var q=c.prepareStatement("DELETE FROM parcours WHERE id=?")){q.setLong(1,parcours);q.executeUpdate();}
+                try(var q=c.prepareStatement("DELETE FROM journal_audit WHERE acteur_id IN (?,?)")){q.setLong(1,prof);q.setLong(2,eleve);q.executeUpdate();}
+                try(var q=c.prepareStatement("DELETE FROM utilisateurs WHERE id IN (?,?)")){q.setLong(1,prof);q.setLong(2,eleve);q.executeUpdate();}
+            }
+        }
+    }
+
     @Test void inscriptionOffreSoumissionCorrectionPublicationEtIsolation()throws Exception {
         var config=PostgresConfiguration.depuisEnvironnement();
         var repo=new PostgresPedagogieRepository(config);
@@ -50,13 +150,21 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 final long apprenantTest=eleve;
                 assertThrows(IllegalStateException.class,() -> repo.traiter(apprenantTest,Session.Role.APPRENANT,
                         d("contenus").put("niveau",niveauSuivant).put("langage","python")));
-                var sujet=d("preparer-test").put("niveau",niveau);sujet.putArray("questions").add("Explique une variable.");
+                var sujet=d("preparer-test").put("niveau",niveau).put("revisionEdition", 1);sujet.putArray("questions").add("Explique une variable.");
                 // Préparer un sujet de test est un acte d'enseignant : l'administrateur est refusé
                 // sur le niveau d'un enseignant (il ne garde la main que sur un niveau sans auteur).
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,sujet));
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,contenu));
                 repo.traiter(responsable,Session.Role.ENSEIGNANT,sujet);
+                assertThrows(IllegalStateException.class, () -> repo.traiter(responsable, Session.Role.ENSEIGNANT, sujet));
+
                 final long e=eleve,p=prof,a=autre;
+                var journal=repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,d("journal-comptes").put("page",1));
+                assertTrue(journal.path("total").asLong()>0);assertTrue(journal.path("evenements").isArray());
+                var journalVide=repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,d("journal-comptes").put("recherche","inexistant-"+suffixe));
+                assertEquals(0,journalVide.path("total").asLong());
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,()->repo.traiter(p,Session.Role.ENSEIGNANT,d("journal-comptes")));
+
                 assertThrows(IllegalStateException.class,() -> repo.traiter(e,Session.Role.APPRENANT,d("commencer").put("niveau",niveau).put("langage","python").put("rang",1)));
                 // L'affectation n'est plus un acte d'administration : l'apprenant s'inscrit à
                 // l'offre de l'enseignant, qui accepte (ou dont le bot accepte la demande).
@@ -65,6 +173,14 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,affectation));
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,d("affectations")));
                 assertEquals(0,repo.traiter(prof,Session.Role.ENSEIGNANT,d("mes-apprenants")).size());
+                var brouillonOffre=d("brouillon-offre").put("langage","python").put("titre","Titre privé unique "+suffixe).put("presentation","Texte privé à ne pas publier")
+                        .put("auto_acceptation",false).put("ouverte",true).put("version",0);
+                assertEquals(1,repo.traiter(prof,Session.Role.ENSEIGNANT,brouillonOffre).path("version").asInt());
+                assertThrows(IllegalStateException.class,()->repo.traiter(p,Session.Role.ENSEIGNANT,brouillonOffre));
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,()->repo.traiter(e,Session.Role.APPRENANT,brouillonOffre));
+                assertTrue(repo.traiter(prof,Session.Role.ENSEIGNANT,d("mon-offre")).toString().contains("Titre privé unique"));
+                assertFalse(repo.traiter(autre,Session.Role.ENSEIGNANT,d("mon-offre")).toString().contains("Titre privé unique"));
+                assertFalse(repo.traiter(eleve,Session.Role.APPRENANT,d("offres").put("langage","python")).toString().contains("Titre privé unique"));
                 repo.traiter(prof,Session.Role.ENSEIGNANT,d("publier-offre").put("langage","python")
                         .put("titre","Python pas à pas").put("presentation","Niveaux publiés, correction personnelle de chaque copie.")
                         .put("auto_acceptation",false).put("ouverte",true));
@@ -119,6 +235,30 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 }
                 assertThrows(IllegalStateException.class,() -> repo.traiter(p,Session.Role.ENSEIGNANT,d("publier-niveau").put("niveau",deuxieme)));
                 repo.traiter(autre,Session.Role.ENSEIGNANT,d("publier-niveau").put("niveau",etranger));
+                JsonNode edition = repo.traiter(p, Session.Role.ENSEIGNANT, d("edition-niveau").put("niveau", premier));
+                assertTrue(edition.path("blocs").isArray());
+                assertTrue(edition.path("questions").size() > 0);
+                var brouillonContenu = d("enregistrer-brouillon-contenu").put("niveau", premier)
+                        .put("typeEditeur", "contenus").put("version", 0);
+                brouillonContenu.putObject("contenu").put("cours", "Cours privé non publié")
+                        .put("exercice", "").put("code", "").put("questions", "").put("dureeMinutes", 45);
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,
+                        () -> repo.traiter(a, Session.Role.ENSEIGNANT, brouillonContenu));
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,
+                        () -> repo.traiter(e, Session.Role.APPRENANT, brouillonContenu));
+                assertEquals(1, repo.traiter(p, Session.Role.ENSEIGNANT, brouillonContenu).path("version").asInt());
+                assertThrows(IllegalStateException.class,
+                        () -> repo.traiter(p, Session.Role.ENSEIGNANT, brouillonContenu));
+                JsonNode editionReprise = repo.traiter(p, Session.Role.ENSEIGNANT, d("edition-niveau").put("niveau", premier));
+                assertEquals(edition.path("blocs"), editionReprise.path("blocs"));
+                assertTrue(editionReprise.path("brouillons").path(0).path("contenu").asText().contains("Cours privé non publié"));
+                brouillonContenu.put("version", 1);
+                assertEquals(2, repo.traiter(p, Session.Role.ENSEIGNANT, brouillonContenu).path("version").asInt());
+
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,
+                        () -> repo.traiter(a, Session.Role.ENSEIGNANT, d("edition-niveau").put("niveau", premier)));
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,
+                        () -> repo.traiter(e, Session.Role.APPRENANT, d("edition-niveau").put("niveau", premier)));
                 var avant=repo.traiter(eleve,Session.Role.APPRENANT,d("niveaux").put("langage","python"));
                 assertTrue(avant.findValues("id").stream().anyMatch(n -> n.asLong()==niveau));
                 assertFalse(avant.findValues("id").stream().anyMatch(n -> n.asLong()==premier || n.asLong()==etranger));
@@ -135,6 +275,19 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,d("affecter").put("apprenant",e).put("enseignant",a)));
                 var soumission=d("soumettre").put("id",id).put("code","x = 1");
                 soumission.putObject("reponses");
+                var sauvegarde = soumission.deepCopy().put("action", "sauvegarder-tentative");
+                sauvegarde.withObject("reponses").put(copie.path("questions").path(0).path("id").asText(), "Brouillon à reprendre");
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,
+                        () -> repo.traiter(a, Session.Role.APPRENANT, sauvegarde));
+                repo.traiter(e, Session.Role.APPRENANT, sauvegarde);
+                assertTrue(repo.evaluationEnCours(e));
+                JsonNode reprise = repo.traiter(e, Session.Role.APPRENANT, d("commencer")
+                        .put("niveau", niveau).put("langage", "python").put("rang", 1));
+                assertEquals("Brouillon à reprendre", reprise.path("reponses").path(copie.path("questions").path(0).path("id").asText()).asText());
+                assertEquals("x = 1", reprise.path("code").asText());
+                var invalide = sauvegarde.deepCopy();
+                invalide.withObject("reponses").put("question-inconnue", "Réponse");
+                assertThrows(IllegalArgumentException.class, () -> repo.traiter(e, Session.Role.APPRENANT, invalide));
                 assertThrows(IllegalArgumentException.class, () -> repo.traiter(e,Session.Role.APPRENANT,soumission));
                 assertTrue(repo.evaluationEnCours(eleve));
                 soumission.withObject("reponses").put(copie.path("questions").path(0).path("id").asText(), "   ");
@@ -147,7 +300,18 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 var brouillon=d("corriger").put("id",id).put("note",15).put("commentaire","Bonne explication.").put("valide",true);
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(a,Session.Role.ENSEIGNANT,brouillon));
                 assertThrows(IllegalArgumentException.class,() -> repo.traiter(p,Session.Role.ENSEIGNANT,
-                        brouillon.deepCopy().put("note",11)));
+                        brouillon.deepCopy().put("action", "publier").put("note",11)));
+                var partiel = d("corriger").put("id", id).putNull("note")
+                        .put("commentaire", "Commentaire en cours").put("valide", false);
+                repo.traiter(p, Session.Role.ENSEIGNANT, partiel);
+                JsonNode sauvegardeProf = repo.traiter(p, Session.Role.ENSEIGNANT, d("copies")).path(0);
+                assertTrue(sauvegardeProf.path("note_brouillon").isNull());
+                assertEquals("Commentaire en cours", sauvegardeProf.path("commentaire_brouillon").asText());
+                JsonNode avantPublication = repo.traiter(e, Session.Role.APPRENANT, d("copies")).path(0);
+                assertTrue(avantPublication.path("commentaire").isNull());
+                assertFalse(avantPublication.has("commentaire_brouillon"));
+                assertThrows(IllegalArgumentException.class, () -> repo.traiter(p, Session.Role.ENSEIGNANT,
+                        partiel.deepCopy().put("action", "publier")));
                 repo.traiter(prof,Session.Role.ENSEIGNANT,brouillon);
                 JsonNode attente=repo.traiter(eleve,Session.Role.APPRENANT,d("copies")).path(0);
                 assertTrue(attente.path("note").isNull());assertFalse(attente.has("note_brouillon"));assertTrue(attente.path("commentaire").isNull());

@@ -87,6 +87,11 @@ public class BarreTitre extends HBox {
         actualiserInfoTheme();
         theme.setOnAction(e -> animerTheme());
 
+        javafx.scene.control.CheckBox mouvementReduit = new javafx.scene.control.CheckBox("Réduire les animations");
+        mouvementReduit.setSelected(!fr.ihm2026.core.Animations.actives());
+        mouvementReduit.setAccessibleText("Réduire les animations, préférence conservée sur ce poste");
+        mouvementReduit.setOnAction(e -> fr.ihm2026.core.Animations.mouvementReduit(mouvementReduit.isSelected()));
+
         Region espace = new Region();
         HBox.setHgrow(espace, Priority.ALWAYS);
 
@@ -96,7 +101,7 @@ public class BarreTitre extends HBox {
         aide.setOnAction(e -> Accessibilite.aide(stage));
         // Le bouton suit le côté de la navigation ; sa flèche indique le prochain déplacement.
         getChildren().addAll(feux, retourButton(), avanceButton(), titre,
-                espace, style, theme, aide, boutonLaterale());
+                espace, mouvementReduit, style, theme, aide, boutonLaterale());
     }
 
     private Button boutonLaterale() {
@@ -230,7 +235,9 @@ public class BarreTitre extends HBox {
 
     /** Les pastilles macOS : elles ferment, réduisent et agrandissent la vraie fenêtre. */
     private HBox pastilles() {
-        Button fermer = pastille("feu-rouge", "Fermer", stage::close);
+        Button fermer = pastille("feu-rouge", "Fermer", () -> {
+            if (router.peutQuitterVue()) stage.close();
+        });
         Button reduire = pastille("feu-jaune", "Réduire", () -> stage.setIconified(true));
         Button agrandir = pastille("feu-vert", "Agrandir",
                 () -> FenetreOutils.basculerAgrandissement(stage));

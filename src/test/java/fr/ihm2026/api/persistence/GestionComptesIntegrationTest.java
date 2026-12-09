@@ -8,9 +8,56 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
-/** Nécessite une base de test PostgreSQL migrée jusqu'à 15 ; ne jamais utiliser en production. */
+/** Nécessite une base de test PostgreSQL migrée jusqu'à 20 ; ne jamais utiliser en production. */
 @EnabledIfEnvironmentVariable(named = "IHM_DB_URL", matches = "jdbc:postgresql://.+")
 class GestionComptesIntegrationTest {
+    @Test
+    void transfertAffectationApercuSansMutationPuisExecution() throws Exception {
+        var cfg=PostgresConfiguration.depuisEnvironnement();var depot=new PostgresCompteRepository(cfg);
+        String suffixe=UUID.randomUUID()+"@example.org",source="source-"+suffixe,destination="destination-"+suffixe;
+        long de=depot.creer("Source",source,"password-test-2026".toCharArray(),Session.Role.ENSEIGNANT,true).id();
+        long vers=depot.creer("Destination",destination,"password-test-2026".toCharArray(),Session.Role.ENSEIGNANT,true).id();
+        long eleve=depot.creer("Apprenant","eleve-"+suffixe,"password-test-2026".toCharArray(),Session.Role.APPRENANT,true).id();
+        try(var c=DriverManager.getConnection(cfg.url(),cfg.utilisateur(),cfg.motDePasse())) {
+            try {
+                try(var q=c.prepareStatement("INSERT INTO affectations_pedagogiques(apprenant_id,enseignant_id,affecte_par) VALUES (?,?,?)")){q.setLong(1,eleve);q.setLong(2,de);q.setLong(3,de);q.executeUpdate();}
+                assertEquals(1,depot.transfererEnseignant(source,destination,de,true).get("affectations_pedagogiques").intValue());
+                try(var q=c.prepareStatement("SELECT enseignant_id FROM affectations_pedagogiques WHERE apprenant_id=?")){q.setLong(1,eleve);try(var r=q.executeQuery()){r.next();assertEquals(de,r.getLong(1));}}
+                depot.transfererEnseignant(source,destination,de,false);
+                try(var q=c.prepareStatement("SELECT enseignant_id FROM affectations_pedagogiques WHERE apprenant_id=?")){q.setLong(1,eleve);try(var r=q.executeQuery()){r.next();assertEquals(vers,r.getLong(1));}}
+                assertThrows(IllegalArgumentException.class,()->depot.transfererEnseignant(source,source,de,false));
+            } finally {
+                try(var q=c.prepareStatement("DELETE FROM affectations_pedagogiques WHERE apprenant_id=?")){q.setLong(1,eleve);q.executeUpdate();}
+                try(var q=c.prepareStatement("DELETE FROM journal_audit WHERE acteur_id IN (?,?,?)")){q.setLong(1,de);q.setLong(2,vers);q.setLong(3,eleve);q.executeUpdate();}
+                try(var q=c.prepareStatement("DELETE FROM utilisateurs WHERE id IN (?,?,?)")){q.setLong(1,de);q.setLong(2,vers);q.setLong(3,eleve);q.executeUpdate();}
+            }
+        }
+    }
+
+    @Test
+    void archiveReversibleSansReactivationNiAncienneSession() throws Exception {
+        var cfg=PostgresConfiguration.depuisEnvironnement();var depot=new PostgresCompteRepository(cfg);
+        var auth=new PostgresAuthentificationService(cfg);
+        String email="archive-"+UUID.randomUUID()+"@example.org";
+        long id=depot.creer("Archive test",email,"password-test-2026".toCharArray(),Session.Role.APPRENANT,true).id();
+        try {
+            var code=auth.demanderCodeConnexion(email,"password-test-2026".toCharArray(),UUID.randomUUID().toString());
+            var session=auth.confirmerCodeConnexion(code.identifiant(),code.code());
+            depot.archiverCompte(email,"Archivage de test",false,id);
+            assertTrue(auth.valider(session.jeton()).isEmpty());
+            assertThrows(IllegalStateException.class,()->depot.definirActif(email,true,id));
+            assertThrows(IllegalStateException.class,()->depot.supprimerComptes(List.of(email),id));
+            depot.archiverCompte(email,"Restauration de test",true,id);
+            depot.definirActif(email,true,id);
+            assertTrue(auth.valider(session.jeton()).isEmpty());
+        } finally {
+            try(var c=DriverManager.getConnection(cfg.url(),cfg.utilisateur(),cfg.motDePasse())) {
+                try(var q=c.prepareStatement("DELETE FROM journal_audit WHERE acteur_id=?")){q.setLong(1,id);q.executeUpdate();}
+                try(var q=c.prepareStatement("DELETE FROM utilisateurs WHERE id=?")){q.setLong(1,id);q.executeUpdate();}
+            }
+        }
+    }
+
     @Test
     void reinitialisationUniqueLimiteeEtRevocation() throws Exception {
         var cfg = PostgresConfiguration.depuisEnvironnement();
@@ -86,7 +133,7 @@ class GestionComptesIntegrationTest {
     }
 
     @Test
-    void suppressionEnseignantSupprimeParcoursEtCopiesAssociees() throws Exception {
+    void suppressionEnseignantAvecHistoriqueRefuseeSansPerte() throws Exception {
         var cfg = PostgresConfiguration.depuisEnvironnement();
         var depot = new PostgresCompteRepository(cfg);
         String suffixe = UUID.randomUUID().toString();
@@ -126,11 +173,12 @@ class GestionComptesIntegrationTest {
                     p.setLong(1, eleve); p.setLong(2, prof); p.setLong(3, admin); p.executeUpdate();
                 }
             }
-            assertEquals(1, depot.supprimerComptes(List.of(profEmail), admin));
+            final long administrateur = admin;
+            assertThrows(IllegalStateException.class, () -> depot.supprimerComptes(List.of(profEmail), administrateur));
             try (var c = DriverManager.getConnection(cfg.url(), cfg.utilisateur(), cfg.motDePasse());
                  var q = c.prepareStatement("SELECT (SELECT count(*) FROM parcours WHERE langage_id = ?), (SELECT count(*) FROM tentatives WHERE apprenant_id = ?), (SELECT count(*) FROM affectations_pedagogiques WHERE apprenant_id = ?), (SELECT count(*) FROM utilisateurs WHERE id = ?)")) {
                 q.setLong(1, langage); q.setLong(2, eleve); q.setLong(3, eleve); q.setLong(4, eleve);
-                try (var r = q.executeQuery()) { assertTrue(r.next()); assertEquals(0, r.getInt(1)); assertEquals(0, r.getInt(2)); assertEquals(0, r.getInt(3)); assertEquals(1, r.getInt(4)); }
+                try (var r = q.executeQuery()) { assertTrue(r.next()); assertEquals(1, r.getInt(1)); assertEquals(1, r.getInt(2)); assertEquals(1, r.getInt(3)); assertEquals(1, r.getInt(4)); }
             }
         } finally {
             try (var c = DriverManager.getConnection(cfg.url(), cfg.utilisateur(), cfg.motDePasse())) {

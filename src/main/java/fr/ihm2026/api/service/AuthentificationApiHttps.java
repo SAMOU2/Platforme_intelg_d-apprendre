@@ -100,6 +100,7 @@ public final class AuthentificationApiHttps implements HttpHandler {
                 case "/api/auth/ping" -> ping(exchange);
                 case "/api/auth/deconnexion" -> deconnexion(exchange);
                 case "/api/admin/comptes" -> administrerComptes(exchange);
+                case "/api/admin/comptes/conservation" -> conserverComptes(exchange);
                 case "/api/admin/comptes/suppression" -> supprimerComptes(exchange);
                 case "/api/admin/comptes/etat" -> definirCompteActif(exchange);
                 case "/api/admin/comptes/decision" -> deciderInscription(exchange);
@@ -641,6 +642,22 @@ public final class AuthentificationApiHttps implements HttpHandler {
         envoyerJson(exchange, 201, versReponseCompte(compte));
     }
 
+    private void conserverComptes(HttpExchange exchange) throws IOException, SQLException {
+        var acteur=sessionAdministrateur(exchange);if(acteur==null)return;
+        if(!"POST".equals(exchange.getRequestMethod())){envoyerJson(exchange,405,erreur("Méthode non autorisée."));return;}
+        if(!typeJson(exchange.getRequestHeaders())){envoyerJson(exchange,415,erreur("JSON requis."));return;}
+        JsonNode corps=lireCorps(exchange);
+        if(corps==null || !texte(corps,"action") || !texte(corps,"email") || corps.path("email").asText().length()>254){envoyerJson(exchange,400,erreur("Requête invalide."));return;}
+        String action=corps.path("action").asText();
+        if("transfert".equals(action)) {
+            if(!texte(corps,"destination") || corps.path("destination").asText().length()>254){envoyerJson(exchange,400,erreur("Destinataire requis."));return;}
+            envoyerJson(exchange,200,comptes.transfererEnseignant(corps.path("email").asText(),corps.path("destination").asText(),acteur.utilisateurId(),corps.path("apercu").asBoolean(true)));
+        }else if("archiver".equals(action) || "restaurer".equals(action)) {
+            comptes.archiverCompte(corps.path("email").asText(),corps.path("motif").asText(),"restaurer".equals(action),acteur.utilisateurId());
+            envoyerJson(exchange,200,Map.of("message","restaurer".equals(action)?"Archive restaurée. Le compte reste inactif ; réactivation séparée requise.":"Compte archivé. Données conservées."));
+        }else{envoyerJson(exchange,400,erreur("Action inconnue."));}
+    }
+
     private void supprimerComptes(HttpExchange exchange) throws IOException, SQLException {
         SessionAuthentifiee acteur = sessionAdministrateur(exchange);
         if (acteur == null) return;
@@ -657,6 +674,10 @@ public final class AuthentificationApiHttps implements HttpHandler {
                 envoyerJson(exchange, 400, erreur("Sélection invalide.")); return;
             }
             emails.add(element.asText());
+        }
+        if (corps.path("apercu").asBoolean(false)) {
+            envoyerJson(exchange, 200, comptes.apercuSuppression(emails));
+            return;
         }
         int nombre = comptes.supprimerComptes(emails, acteur.utilisateurId());
         envoyerJson(exchange, 200, Map.of("supprimes", nombre));

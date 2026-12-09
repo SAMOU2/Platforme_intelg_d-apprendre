@@ -2,6 +2,7 @@ package fr.ihm2026.ui.apprenant;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import fr.ihm2026.core.Router;
+import fr.ihm2026.core.TaskRunner;
 import fr.ihm2026.core.Session;
 import fr.ihm2026.reseau.Reseau;
 import fr.ihm2026.ui.commun.ActualisationVue;
@@ -54,13 +55,27 @@ public class AtelierNiveauView extends BorderPane {
     private Session.EtapeAtelier etape = Session.EtapeAtelier.COURS;
     /** Étape demandée à l'ouverture : appliquée dès que le niveau est lu sur PC1. */
     private Session.EtapeAtelier etapeDemandee = Session.EtapeAtelier.COURS;
+    private boolean repriseLectureAppliquee;
+    private long niveauLecture;
+    private String langageLecture;
+    private final javafx.animation.PauseTransition delaiLecture=new javafx.animation.PauseTransition(javafx.util.Duration.seconds(2));
+    private final fr.ihm2026.api.service.ClientAuthentificationHttps clientLecture=Reseau.sessionCompteInstallee()?Reseau.sessionAuthentification():null;
+    private final java.util.Map<Long,ExerciceSauvegarde> exercicesPrives=new java.util.LinkedHashMap<>();
+    private java.util.function.Supplier<String> codeActif=()->"";
     private boolean brouillonModifie;
     private boolean remplissage;
 
     public AtelierNiveauView(Router router) {
+        getProperties().put("chargement-en-cours", true);
         this.router = router;
         getStyleClass().add("vue");
         long niveauDemande = Session.niveauServeurId();
+        niveauLecture=niveauDemande;langageLecture=Session.langage().code();
+        delaiLecture.setOnFinished(e->enregistrerLecture());
+        defilementCours.vvalueProperty().addListener((o,a,b)->{if(repriseLectureAppliquee)delaiLecture.playFromStart();});
+        defilementExercices.vvalueProperty().addListener((o,a,b)->{if(repriseLectureAppliquee)delaiLecture.playFromStart();});
+        sceneProperty().addListener((o,a,b)->{if(b==null){delaiLecture.stop();if(repriseLectureAppliquee)enregistrerLecture();}});
+
 
         if (!Reseau.sessionCompteInstallee()) {
             setTop(new EnteteVue("Atelier d'un niveau",
@@ -152,7 +167,7 @@ public class AtelierNiveauView extends BorderPane {
     // ------------------------------------------------------------------ contenu
     private void afficherContenu(JsonNode contenu) {
         if ("niveau-obsolete".equals(contenu.path("action").asText(""))) {
-            if (brouillonModifie) {
+            if (brouillonModifie || exercicesPrives.values().stream().anyMatch(ExerciceSauvegarde::nonEnregistre)) {
                 etat.setText("Votre parcours a changé : ce niveau n'est plus accessible. Votre "
                         + "brouillon reste affiché, copiez-le avant de revenir au parcours à jour.");
             } else {
@@ -186,26 +201,26 @@ public class AtelierNiveauView extends BorderPane {
             }
         }
 
-        panneauExercices.getChildren().clear();
-        if (contenu.path("exercices").isEmpty()) {
-            panneauExercices.getChildren().add(new EtatVide("Entraînement en préparation."));
-        }
-        for (JsonNode exercice : contenu.path("exercices")) {
-            Label enonce = new Label(exercice.path("enonce").asText(""));
-            enonce.setWrapText(true);
-            enonce.getStyleClass().add("enonce");
-            panneauExercices.getChildren().add(enonce);
-        }
-        if (!contenu.path("exercices").isEmpty() || brouillonModifie) {
-            if (!brouillonModifie) {
-                remplissage = true;
-                brouillon.setText(contenu.path("exercices").path(0).path("code_depart").asText(""));
-                remplissage = false;
+        // Une actualisation ne doit pas détacher un éditeur contenant une réponse non enregistrée.
+        if (exercicesPrives.values().stream().noneMatch(ExerciceSauvegarde::nonEnregistre)) {
+            panneauExercices.getChildren().clear();
+            if (contenu.path("exercices").isEmpty()) panneauExercices.getChildren().add(new EtatVide("Entraînement en préparation."));
+            for (JsonNode exercice : contenu.path("exercices")) {
+                long idExercice=exercice.path("id").asLong();
+                ExerciceSauvegarde editeur=exercicesPrives.computeIfAbsent(idExercice,id -> new ExerciceSauvegarde(
+                        Session.niveauServeurId(),Session.langage().code(),exercice,selection -> codeActif=selection));
+                panneauExercices.getChildren().add(editeur);
             }
-            panneauExercices.getChildren().addAll(brouillon, new Label("Brouillon local : non exécuté, "
-                    + "non noté."));
         }
 
+        if(!repriseLectureAppliquee){
+            JsonNode lecture=contenu.path("lecture");
+            javafx.application.Platform.runLater(()->{
+                defilementCours.setVvalue(lecture.path("position_cours").asDouble(0));
+                defilementExercices.setVvalue(lecture.path("position_exercices").asDouble(0));
+                repriseLectureAppliquee=true;delaiLecture.playFromStart();
+            });
+        }
         rafraichirEtapes();
         // L'étape demandée (par exemple « 3 · Test final » depuis le parcours) ne peut être
         // ouverte qu'après la lecture du niveau : c'est elle qui dit si l'étape est prête.
@@ -270,6 +285,13 @@ public class AtelierNiveauView extends BorderPane {
     }
 
     /** Change d'étape sans changer de fenêtre ; le test n'est créé qu'au moment de l'ouvrir. */
+    private void enregistrerLecture(){
+        if(clientLecture==null || niveau==null || etape==Session.EtapeAtelier.TEST)return;
+        var demande=SuiviPedagogique.demande("marquer-lecture").put("niveau",niveauLecture).put("langage",langageLecture).put("etape",etape.name())
+                .put("positionCours",defilementCours.getVvalue()).put("positionExercices",defilementExercices.getVvalue());
+        TaskRunner.run(()->clientLecture.pedagogie(demande),ok->{},erreur->{etat.setText("Point de reprise non confirmé ; le cours reste utilisable. "+erreur.getMessage());});
+    }
+
     private void afficherEtape(Session.EtapeAtelier nouvelle) {
         if (nouvelle == null) {
             return;
@@ -279,9 +301,13 @@ public class AtelierNiveauView extends BorderPane {
             rafraichirEtapes();
             return;
         }
+        if (nouvelle != etape && exercicesPrives.values().stream().anyMatch(ExerciceSauvegarde::nonEnregistre)) {
+            etat.setText("Enregistrez les réponses d’entraînement avant de changer d’étape.");return;
+        }
         etape = nouvelle;
         etapeDemandee = nouvelle;
         Session.setEtapeAtelier(nouvelle);
+        if(repriseLectureAppliquee && nouvelle!=Session.EtapeAtelier.TEST)delaiLecture.playFromStart();
         for (Button bouton : new Button[] {etapeCours, etapeExercices, etapeTest}) {
             bouton.getStyleClass().remove("btn-primary");
         }
@@ -331,7 +357,7 @@ public class AtelierNiveauView extends BorderPane {
 
     private void ouvrirAssistant() {
         if (assistant == null) {
-            assistant = new PanneauAssistant(brouillon::getText);
+            assistant = new PanneauAssistant(()->codeActif.get());
             // Sortie explicite du blocage : la copie ouverte est dans cet atelier, on y retourne.
             assistant.surReprise(this::reprendreEvaluation);
         }

@@ -71,8 +71,10 @@ public final class Animations {
     /** Largeur réduite : assez pour des cibles d'icônes lisibles, sans faire disparaître la navigation. */
     public static final double LATERALE_LARGEUR_REDUITE = 76;
 
+    private static final java.util.prefs.Preferences PREFERENCES = java.util.prefs.Preferences.userNodeForPackage(Animations.class);
     private static boolean actives =
-            !"off".equalsIgnoreCase(System.getProperty("ihm.animations", "on"));
+            !"off".equalsIgnoreCase(System.getProperty("ihm.animations", "on"))
+                    && !PREFERENCES.getBoolean("mouvement-reduit", false);
 
     private static final List<Animation> EN_COURS = new ArrayList<>();
     /** Actions à exécuter pour amener un état animé à son état final (texte à moitié écrit…). */
@@ -92,6 +94,12 @@ public final class Animations {
 
     public static void activer() {
         actives = true;
+    }
+
+    /** Préférence utilisateur modifiable sans relancer ni changer les scripts du poste. */
+    public static void mouvementReduit(boolean reduit) {
+        PREFERENCES.putBoolean("mouvement-reduit", reduit);
+        if (reduit) desactiver(); else activer();
     }
 
     // ------------------------------------------------------------------ primitives

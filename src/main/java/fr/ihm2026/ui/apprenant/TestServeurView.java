@@ -34,15 +34,29 @@ final class TestServeurView extends BorderPane {
     private int indexQuestion;
     private long copie;
     private boolean occupe;
+    private boolean restauration = true, sauvegardeEnCours, modifie;
+    private final Label etatSauvegarde = new Label("Chargement des réponses enregistrées…");
+    private final Button sauvegarder = new Button("Enregistrer / Réessayer");
+    private final javafx.animation.PauseTransition delaiSauvegarde =
+            new javafx.animation.PauseTransition(javafx.util.Duration.seconds(1));
+    private final fr.ihm2026.api.service.ClientAuthentificationHttps client = fr.ihm2026.reseau.Reseau.sessionAuthentification();
+    private long revision;
+
     TestServeurView(Router router) {
+        getProperties().put("autoriser-sortie", (java.util.function.BooleanSupplier) () -> {
+            if (!modifie && !sauvegardeEnCours && !occupe) return true;
+            if (getScene() != null) Dialogue.info(getScene().getWindow(), "Enregistrement nécessaire",
+                    "Attendez la fin du chargement ou de l’enregistrement. En cas d’échec, cliquez sur Enregistrer / Réessayer avant de quitter.");
+            return false;
+        });
         tempsRestant.getStyleClass().add("temps-test");
         tempsRestant.setWrapText(true);
         tempsRestant.setAccessibleText("Temps restant indicatif du test");
         setTop(new VBox(8, new EnteteVue("Test — niveau "+Session.rangNiveauCourant(),
-                "Votre travail sera corrigé par votre enseignant. L'IA est bloquée pendant cette tentative."), tempsRestant));
+                "Votre travail sera corrigé par votre enseignant. L'IA est bloquée pendant cette tentative."), tempsRestant, etatSauvegarde));
         sceneProperty().addListener((o, avant, apres) -> {
             if (horloge != null) {
-                if (apres == null) horloge.stop();
+                if (apres == null) { horloge.stop(); delaiSauvegarde.stop(); enregistrer(null); }
                 else { actualiserTemps(); horloge.play(); }
             }
         });
@@ -67,12 +81,49 @@ final class TestServeurView extends BorderPane {
                 i++;
             }
         });
-        Button retour=new Button("Mes copies");retour.setOnAction(e -> router.go(Router.RESULTAT));
-        FlowPane commandes = new FlowPane(10, 8, retour, abandonner, soumettre);
+        etatSauvegarde.setWrapText(true);
+        sauvegarder.setOnAction(e -> enregistrer(null));
+        delaiSauvegarde.setOnFinished(e -> enregistrer(null));
+        code.textProperty().addListener((o, a, b) -> modifierReponse());
+        Button retour=new Button("Enregistrer et reprendre plus tard");
+        retour.setOnAction(e -> {if(copie==0)router.go(Router.PARCOURS);else enregistrer(() -> router.go(Router.RESULTAT));});
+        FlowPane commandes = new FlowPane(10, 8, sauvegarder, retour, abandonner, soumettre);
         setBottom(commandes);soumettre.setDisable(true);abandonner.setDisable(true);
+        long niveauSelectionne=Session.niveauServeurId();String langueSelectionnee=Session.langage().code();int rangSelectionne=Session.rangNiveauCourant();
+        var preparation=SuiviPedagogique.demande("preparation-test").put("niveau",niveauSelectionne).put("langage",langueSelectionnee);
+        sauvegarder.setDisable(true);
+        Button commencer=new Button("Commencer ma tentative");commencer.setDisable(true);
+        liste.getChildren().add(commencer);
+        TaskRunner.run(()->client.pedagogie(preparation),infos->{
+            var regles=infos.path("regles").path(0);int utilisees=0;boolean ouverte=false,pending=false;
+            for(var tentative:infos.path("historique")) {
+                String statut=tentative.path("statut").asText();
+                if(!"ANNULEE".equals(statut))utilisees++;
+                ouverte |= "EN_COURS".equals(statut);pending |= "SOUMISE".equals(statut);
+            }
+            Label consignes=new Label("Niveau "+rangSelectionne+" · "+infos.path("niveau").path("titre").asText()
+                    +"\nDurée conseillée : "+regles.path("duree_minutes").asInt()+" minutes. Dépassement autorisé : avertissement uniquement."
+                    +"\nTentatives utilisées : "+utilisees+" / "+regles.path("tentatives_max").asInt()
+                    +"\nCorrection par votre enseignant ; toutes les réponses sont obligatoires. Le code complémentaire est facultatif. L’IA est suspendue pendant la tentative."
+                    +"\nLire cet écran ne démarre aucune tentative.");consignes.setWrapText(true);
+            liste.getChildren().add(0,consignes);
+            commencer.setText(ouverte?"Reprendre ma tentative":"Commencer ma tentative");
+            boolean pret=infos.path("niveau").path("cours_pret").asBoolean() && infos.path("niveau").path("exercice_pret").asBoolean()
+                    && infos.path("niveau").path("test_pret").asBoolean() && infos.path("niveau").path("periode_ouverte").asBoolean();
+            commencer.setDisable(pending || !pret || (!ouverte && utilisees>=regles.path("tentatives_max").asInt()));
+            etat.setText(pending?"Votre copie est en correction. Consultez Mes copies.":"Vérifiez les consignes puis démarrez explicitement.");
+            tempsRestant.setText("Préparation — aucune nouvelle tentative commencée.");
+            etatSauvegarde.setText("Aucune réponse à enregistrer avant le démarrage explicite.");
+            commencer.setOnAction(e->{commencer.setDisable(true);sauvegarder.setDisable(false);liste.getChildren().clear();liste.getChildren().add(etat);demarrer(router,niveauSelectionne,langueSelectionnee,rangSelectionne);});
+            Router.contenuCharge(this);
+        },erreur->{etat.setText("Préparation indisponible : "+erreur.getMessage());});
+        soumettre.setOnAction(e -> envoyer(router,false));
+        abandonner.setOnAction(e -> envoyer(router,true));
+    }
+    private void demarrer(Router router,long niveauSelectionne,String langueSelectionnee,int rangSelectionne) {
         occupe=true;
-        TaskRunner.run(() -> SuiviPedagogique.appeler(SuiviPedagogique.demande("commencer")
-                .put("niveau",Session.niveauServeurId()).put("langage",Session.langage().code()).put("rang",Session.rangNiveauCourant())),sujet -> {
+        TaskRunner.run(() -> client.pedagogie(SuiviPedagogique.demande("commencer")
+                .put("niveau",niveauSelectionne).put("langage",langueSelectionnee).put("rang",rangSelectionne)),sujet -> {
             copie=sujet.path("id").asLong();Session.demarrerEvaluation();
             demarrerHorloge(sujet);
             sujet.path("questions").forEach(q -> {
@@ -88,14 +139,19 @@ final class TestServeurView extends BorderPane {
                         choix.setToggleGroup(groupe);choix.setUserData(p.path("id").asLong());carte.getChildren().add(choix);
                     });
                     reponses.put(q.path("id").asText(),() -> groupe.getSelectedToggle()==null?JSON.nullNode():JSON.getNodeFactory().numberNode((Long)groupe.getSelectedToggle().getUserData()));
-                    groupe.selectedToggleProperty().addListener((o, avant, apres) -> rafraichirProgression());
+                    JsonNode valeur = sujet.path("reponses").path(q.path("id").asText());
+                    if (valeur.isIntegralNumber()) for (var choix : groupe.getToggles()) {
+                        if (((Long) choix.getUserData()).longValue() == valeur.asLong()) groupe.selectToggle(choix);
+                    }
+                    groupe.selectedToggleProperty().addListener((o, avant, apres) -> { rafraichirProgression(); modifierReponse(); });
                 } else {
                     TextArea texte=new TextArea();
                     texte.setAccessibleText("Votre réponse : " + enonce.getText());
                     enonce.setLabelFor(texte);
                     texte.setPrefRowCount(4);carte.getChildren().add(texte);
                     reponses.put(q.path("id").asText(),() -> JSON.getNodeFactory().textNode(texte.getText()));
-                    texte.textProperty().addListener((o, avant, apres) -> rafraichirProgression());
+                    texte.setText(sujet.path("reponses").path(q.path("id").asText()).asText(""));
+                    texte.textProperty().addListener((o, avant, apres) -> { rafraichirProgression(); modifierReponse(); });
                 }
                 cartes.add(carte);
                 Button acces = new Button(String.valueOf(numero));
@@ -113,12 +169,62 @@ final class TestServeurView extends BorderPane {
             } else afficherQuestion(0);
             code.setPromptText("Code complémentaire à corriger (facultatif, non exécuté)");code.setPrefRowCount(6);
             liste.getChildren().addAll(new Label("Code complémentaire"),code);
-            etat.setText("Copie #"+copie+" · Les réponses ne seront enregistrées qu'à la soumission. Quitter cet écran ne termine pas la tentative : reprenez-la ou abandonnez-la explicitement.");
+            code.setText(sujet.path("code").asText(""));
+            restauration = false;
+            Router.contenuCharge(this);
+            etatSauvegarde.setText("Réponses restaurées depuis le serveur. Les modifications seront enregistrées automatiquement.");
+            etat.setText("Copie #"+copie+" · Vérifiez l’état de sauvegarde avant de quitter. Enregistrer ne soumet pas la copie à l’enseignant.");
             occupe=false;soumettre.setDisable(cartes.isEmpty());abandonner.setDisable(false);
-        },erreur -> {occupe=false;etat.setText(erreur.getMessage());});
-        soumettre.setOnAction(e -> envoyer(router,false));
-        abandonner.setOnAction(e -> envoyer(router,true));
+        },erreur -> {occupe=false;etat.setText(erreur.getMessage());
+            Button reessayer=new Button("Réessayer le démarrage / la reprise");
+            reessayer.setOnAction(e->{reessayer.setDisable(true);demarrer(router,niveauSelectionne,langueSelectionnee,rangSelectionne);});liste.getChildren().add(reessayer);
+        });
     }
+    private void modifierReponse() {
+        if (restauration || occupe) return;
+        revision++;
+        modifie = true;
+        etatSauvegarde.setText("Modifications à enregistrer… Ne fermez pas l’application.");
+        delaiSauvegarde.playFromStart();
+    }
+    private ObjectNode instantane() {
+        ObjectNode demande = SuiviPedagogique.demande("sauvegarder-tentative").put("id", copie).put("code", code.getText());
+        ObjectNode valeurs = demande.putObject("reponses");
+        reponses.forEach((id, lire) -> valeurs.set(id, lire.get()));
+        return demande;
+    }
+    private void enregistrer(Runnable apres) {
+        if (restauration || occupe || copie == 0) return;
+        if (sauvegardeEnCours) {
+            if (apres != null) etatSauvegarde.setText("Enregistrement en cours. Attendez sa fin puis cliquez pour quitter.");
+            return;
+        }
+        if (!modifie) { if (apres != null) apres.run(); return; }
+        long version = revision;
+        ObjectNode demande = instantane();
+        sauvegardeEnCours = true;
+        sauvegarder.setDisable(true);
+        soumettre.setDisable(true);
+        abandonner.setDisable(true);
+        etatSauvegarde.setText("Enregistrement sur le serveur…");
+        TaskRunner.run(() -> client.pedagogie(demande), ok -> {
+            sauvegardeEnCours = false;
+            sauvegarder.setDisable(false);
+            abandonner.setDisable(false);
+            modifie = revision != version;
+            rafraichirProgression();
+            if (modifie) { enregistrer(apres); return; }
+            etatSauvegarde.setText("Enregistré sur le serveur à " + java.time.LocalTime.now().withNano(0));
+            if (apres != null) apres.run();
+        }, erreur -> {
+            sauvegardeEnCours = false;
+            sauvegarder.setDisable(false);
+            abandonner.setDisable(false);
+            rafraichirProgression();
+            etatSauvegarde.setText("Échec de sauvegarde : vos dernières saisies restent ici uniquement. Ne quittez pas ; cliquez sur Enregistrer / Réessayer. " + erreur.getMessage());
+        });
+    }
+
     private void demarrerHorloge(JsonNode sujet) {
         if (horloge != null) horloge.stop();
         if (!sujet.has("secondesRestantes")) {
@@ -173,7 +279,7 @@ final class TestServeurView extends BorderPane {
         precedente.setDisable(indexQuestion == 0 || total == 0);
         suivante.setDisable(indexQuestion >= total - 1);
         manquante.setDisable(remplies == total);
-        soumettre.setDisable(occupe || total == 0);
+        soumettre.setDisable(occupe || sauvegardeEnCours || total == 0);
         soumettre.setText(remplies < total ? "Vérifier les réponses manquantes" : "Soumettre à mon enseignant");
         progression.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("complete"), total > 0 && remplies == total);
         int i = 0;
@@ -190,7 +296,8 @@ final class TestServeurView extends BorderPane {
         }
     }
     private void envoyer(Router router,boolean abandon) {
-        if(occupe || copie==0)return;
+        if(occupe || sauvegardeEnCours || copie==0)return;
+        delaiSauvegarde.stop();
         int manquantes = reponses.size() - nombreRenseignees();
         if (!abandon && (reponses.isEmpty() || manquantes > 0)) {
             Dialogue.info(getScene().getWindow(), "Copie incomplète", "Complétez les questions : " + numerosManquants()
@@ -208,7 +315,9 @@ final class TestServeurView extends BorderPane {
         ObjectNode d=SuiviPedagogique.demande(abandon?"abandonner":"soumettre").put("id",copie).put("code",code.getText());
         ObjectNode choix=d.putObject("reponses");reponses.forEach((id,lire) -> choix.set(id,lire.get()));
         occupe=true;soumettre.setDisable(true);abandonner.setDisable(true);liste.setDisable(true);
-        TaskRunner.run(() -> SuiviPedagogique.appeler(d),ok -> {
+        TaskRunner.run(() -> client.pedagogie(d),ok -> {
+            modifie = false;
+            occupe = false;
             if (horloge != null) horloge.stop();
             Session.terminerEvaluation();router.go(Router.RESULTAT);
         },erreur -> {occupe=false;abandonner.setDisable(false);liste.setDisable(false);rafraichirProgression();etat.setText(erreur.getMessage());});

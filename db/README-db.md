@@ -332,3 +332,58 @@ Vérifications Windows à faire : Docker ouvert/fermé, second lancement avec Po
 prêt, Docker absent ou WSL indisponible, échec Compose, URL externe, désactivation automatique.
 Les contrôles Python du dépôt sont structurels ; Windows/Docker Desktop non exécutés dans
 le sandbox. Ne jamais supprimer les volumes pour corriger une erreur de démarrage.
+
+## Migration 18 — brouillons de contenus enseignants
+
+`18-brouillons-contenus.sql` crée une table privée de brouillons par auteur, niveau et type
+(cours/entraînement ou sujet de test). Elle ne modifie pas les contenus publiés ni les notes.
+Les versions empêchent l'écrasement silencieux d'un brouillon enregistré par un autre éditeur.
+
+Sur une base PC1 existante, sauvegarder la base puis lancer `postes\appliquer-migrations-PC1.cmd`
+avant de déployer les éditeurs mis à jour. Ne pas supprimer le volume Docker. Le montage Compose
+ne lance cette migration automatiquement que pour une nouvelle base vide. Les tests d'intégration
+pédagogiques nécessitent désormais la migration 18.
+
+## Migration 19 — contrôle des publications concurrentes
+
+`19-version-publication-contenus.sql` ajoute la révision d'édition aux niveaux. Appliquer via
+`postes\appliquer-migrations-PC1.cmd` après la migration 18, avant de lancer le nouveau serveur.
+Un éditeur périmé ne peut plus remplacer une publication plus récente : il doit préserver son
+brouillon et recharger. Les anciens clients sans révision ne sont acceptés qu'à la révision zéro ;
+après une première publication ils doivent être mis à jour. Tester cette transition en recette.
+
+### Migration 20 — archives de comptes
+
+Appliquer `20-archives-comptes.sql` après 18 et 19 avant de déployer cette version.
+L'archivage ajoute date, auteur et motif au compte, sans effacer son historique.
+Une contrainte interdit d'activer un compte encore archivé. Restaurer l'archive
+ne réactive pas le compte. Le transfert pédagogique intégral est une opération
+administrateur séparée, atomique, sans fusion de parcours : un destinataire
+ayant déjà un parcours/offre du même langage est refusé. Les copies non publiées
+sont reprises ; les copies publiées conservent le correcteur initial. Les
+brouillons privés ne sont pas transférés. La reprise de propriété des niveaux
+incrémente leur révision pour empêcher une ancienne fenêtre de publier.
+
+### Migration21 — réponses d'entraînement
+
+Appliquer `21-reponses-entrainement.sql` avant le déploiement. Réponses privées
+par apprenant et identifiant d'exercice, version optimiste pour éviter les
+écrasements entre fenêtres. La publication remplace les exercices en les
+retirant de la publication sans effacer les anciennes réponses. Pas de note
+ni d'exécution automatique. L'accès au niveau et l'exercice publié sont
+revérifiés à chaque écriture.
+
+### Migrations22–24 — cycle, offres privées et reprise
+
+Appliquer22-cycle-niveaux.sql,23-brouillons-offres.sql et24-lectures-reprise.sql
+avant de démarrer cette version. Sauvegarder la base au préalable.
+
+- Les archives de niveaux ne suppriment ni contenu, ni copies, ni progressions.
+  Le retrait d'un prérequis publié est refusé tant que ses suivants restent publiés.
+- Les dates du niveau bornent l'accès aux tests : elles ne déclenchent pas une
+  publication automatique et ne masquent pas le cours hors période.
+- Les brouillons d'offres sont privés par auteur/langage et versionnés. Leur
+  sauvegarde ne publie rien ; la reprise est explicite.
+- Les consultations conservent étape et positions de lecture par compte/niveau.
+  Elles indiquent une consultation, pas la preuve d'un apprentissage achevé.
+  Le bilan est calculé sur les validations publiées du parcours actuellement accessible.

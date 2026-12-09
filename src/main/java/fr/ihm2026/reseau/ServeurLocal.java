@@ -68,9 +68,24 @@ public final class ServeurLocal implements AutoCloseable {
 
     public ServeurLocal(int port, String version) throws IOException {
         this.version = version;
-        this.http = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
-        this.socketDecouverte = new java.net.DatagramSocket(
-                new InetSocketAddress("0.0.0.0", http.getAddress().getPort()));
+        // TCP et UDP ont des espaces de ports distincts : un port TCP éphémère
+        // peut déjà être occupé en UDP (notamment sur Windows).
+        HttpServer candidatHttp = null;
+        java.net.DatagramSocket candidatUdp = null;
+        int essais = port == 0 ? 20 : 1;
+        for (int essai = 0; essai < essais; essai++) {
+            candidatHttp = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
+            try {
+                candidatUdp = new java.net.DatagramSocket(
+                        new InetSocketAddress("0.0.0.0", candidatHttp.getAddress().getPort()));
+                break;
+            } catch (IOException e) {
+                candidatHttp.stop(0);
+                if (!(e instanceof java.net.BindException) || essai == essais - 1) throw e;
+            }
+        }
+        this.http = candidatHttp;
+        this.socketDecouverte = java.util.Objects.requireNonNull(candidatUdp);
         this.socketDecouverte.setSoTimeout(1000);
         this.serviceDecouverte = new Thread(this::servirDecouverte, "ihm-decouverte-salle");
         this.serviceDecouverte.setDaemon(true);
