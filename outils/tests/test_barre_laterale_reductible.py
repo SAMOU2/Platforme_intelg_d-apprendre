@@ -16,7 +16,7 @@ CSS = ROOT / 'src/main/resources/fr/ihm2026/css'
 class BarreLateraleReductibleTest(unittest.TestCase):
     def test_bouton_suit_le_cote_de_navigation(self):
         titre = (JAVA / 'ui/commun/BarreTitre.java').read_text()
-        self.assertIn('espace, mouvementReduit, style, theme, aide, boutonLaterale()', titre)
+        self.assertIn('espace, style, theme, aide, boutonLaterale()', titre)
         for attendu in ['router.lateraleADroite()', 'Déplacer la navigation à gauche',
                         'Déplacer la navigation à droite', 'getChildren().add(cible, laterale)',
                         'laterale.setAccessibleText(action)', 'icone-bouton-laterale']:

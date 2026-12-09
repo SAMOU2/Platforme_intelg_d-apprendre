@@ -87,7 +87,7 @@ int main() {
         source=(ROOT/'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
         self.assertIn('Animations.actives()',source)
         self.assertIn('Animations.arreter(rythme)',source)
-        self.assertIn('Mettre l’animation en pause',source)
+        self.assertNotIn('Mettre l’animation en pause',source)
         self.assertIn('fenetre.isShowing()',source)
         self.assertIn('setMouseTransparent(true)',source)
         self.assertNotIn('getText()',source)
@@ -103,10 +103,10 @@ int main() {
         for silhouette in ('mascotte-violette','mascotte-noire','mascotte-orange','mascotte-jaune'):
             self.assertIn(silhouette,decor)
         self.assertIn('removeEventHandler',decor)
-        self.assertIn('pause||secret||!Animations.actives()',decor)
+        self.assertIn('secret||!Animations.actives()',decor)
         self.assertNotIn('consume()',decor)
 
-    def test_mascot_bodies_move_and_reset_on_pause_or_detach(self):
+    def test_mascot_bodies_move_and_reset_on_detach(self):
         source=(ROOT/'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
         self.assertIn('private void danser()',source)
         self.assertIn('Animations.arreter(danse);reinitialiserCorps();',source)

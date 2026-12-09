@@ -116,7 +116,7 @@ class ProtectionsAuditStructure(unittest.TestCase):
         self.assertIn('19-version-publication-contenus.sql', (ROOT / 'db/docker-compose.yml').read_text())
 
     def test_accessibility_preferences(self):
-        self.assertIn('mouvementReduit(mouvementReduit.isSelected())', source('ui/commun/BarreTitre.java'))
+        self.assertNotIn('Réduire les animations', source('ui/commun/BarreTitre.java'))
         self.assertIn('PREFERENCES.putBoolean("mouvement-reduit", reduit)', source('core/Animations.java'))
         self.assertNotIn('new ConseilsFlottantsConnexion()', source('ui/commun/VueConnexionServeur.java'))
 
