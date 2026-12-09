@@ -69,6 +69,16 @@ jobs:
         shell: python
         run: |
           import glob, os, xml.etree.ElementTree as ET
+          suites=[ET.parse(path).getroot() for path in glob.glob('target/surefire-reports/TEST-*.xml')]
+          totaux={cle:sum(int(suite.get(cle,0)) for suite in suites) for cle in ('tests','failures','errors','skipped')}
+          print('::notice::TOTAL SUREFIRE '+str(totaux))
+          for suite in suites:
+              if suite.get('name','').endswith(('PostgresPedagogieRepositoryIntegrationTest','GestionComptesIntegrationTest','PostgresCompteRepositoryIntegrationTest')):
+                  print('::notice::SUITE CIBLE '+str(suite.attrib))
+                  for case in suite.findall('testcase'):
+                      if 'qcmStructure' in case.get('name',''):
+                          resultat='ECHEC' if any(case.find(t) is not None for t in ('failure','error','skipped')) else 'REUSSI'
+                          print('::notice::QCM structure sauvegarde/reprise/publication/apprenant : '+resultat)
           for path in glob.glob('target/surefire-reports/TEST-*.xml'):
               suite = ET.parse(path).getroot()
               attrs = suite.attrib
