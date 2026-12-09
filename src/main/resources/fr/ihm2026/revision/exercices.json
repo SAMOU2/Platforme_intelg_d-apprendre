@@ -5,16 +5,19 @@
     "type": "QCM",
     "theme": "Types",
     "titre": "Division entière",
-    "enonce": "Quelle est la valeur de 7 // 2 en Python 3 ?",
-    "corrige": "// effectue une division entière : 7 // 2 vaut 3.",
+    "enonce": "Quelles expressions valent 3 en Python 3 ?",
+    "corrige": "7 // 2 vaut 3 et len(\"abc\") vaut 3. 7 / 2 vaut 3.5 ; 2 ** 3 vaut 8.",
     "dureeMinutes": 3,
     "propositions": [
-      "3.5",
-      "3",
-      "4",
-      "2"
+      "7 // 2",
+      "len(\"abc\")",
+      "7 / 2",
+      "2 ** 3"
     ],
-    "correcte": 1
+    "correctes": [
+      0,
+      1
+    ]
   },
   {
     "id": "python-qcm-2",
@@ -22,16 +25,19 @@
     "type": "QCM",
     "theme": "Listes",
     "titre": "Indice de liste",
-    "enonce": "Que vaut [10, 20, 30][1] ?",
-    "corrige": "Les indices commencent à 0 : l’indice 1 désigne 20.",
+    "enonce": "Quelles expressions valent 20 ?",
+    "corrige": "Les indices 1 et -2 désignent le deuxième élément : 20. L’indice 0 donne 10 ; len donne 3.",
     "dureeMinutes": 3,
     "propositions": [
-      "10",
-      "30",
-      "20",
-      "Erreur"
+      "[10, 20, 30][0]",
+      "[10, 20, 30][1]",
+      "[10, 20, 30][-2]",
+      "len([10, 20, 30])"
     ],
-    "correcte": 2
+    "correctes": [
+      1,
+      2
+    ]
   },
   {
     "id": "python-qcm-3",
@@ -39,16 +45,19 @@
     "type": "QCM",
     "theme": "Boucles",
     "titre": "Bornes de range",
-    "enonce": "Combien d’itérations effectue for i in range(2, 5) ?",
-    "corrige": "range(2, 5) produit 2, 3 et 4 ; la borne finale est exclue.",
+    "enonce": "Quelles affirmations sur range(2, 5) sont vraies ?",
+    "corrige": "Les valeurs sont 2, 3 et 4 : début inclus, fin exclue.",
     "dureeMinutes": 3,
     "propositions": [
-      "2",
-      "4",
-      "5",
-      "3"
+      "Il inclut 5.",
+      "Il produit quatre valeurs.",
+      "Il commence par 2.",
+      "Il produit trois valeurs."
     ],
-    "correcte": 3
+    "correctes": [
+      2,
+      3
+    ]
   },
   {
     "id": "python-qcm-4",
@@ -56,16 +65,19 @@
     "type": "QCM",
     "theme": "Fonctions",
     "titre": "Valeur de retour",
-    "enonce": "Que renvoie une fonction Python qui se termine sans instruction return ?",
-    "corrige": "Sans return explicite, une fonction renvoie None.",
+    "enonce": "Quelles affirmations sur les fonctions sont vraies ?",
+    "corrige": "Une fonction sans return renvoie None. return rend la main à l’appelant. print renvoie None ; une fonction peut ne prendre aucun paramètre.",
     "dureeMinutes": 3,
     "propositions": [
-      "None",
-      "0",
-      "False",
-      "Une chaîne vide"
+      "Sans return explicite, une fonction renvoie None.",
+      "print(x) retourne toujours x.",
+      "return termine l’exécution courante de la fonction.",
+      "Une fonction doit toujours avoir un paramètre."
     ],
-    "correcte": 0
+    "correctes": [
+      0,
+      2
+    ]
   },
   {
     "id": "python-qcm-5",
@@ -73,16 +85,19 @@
     "type": "QCM",
     "theme": "Dictionnaires",
     "titre": "Clé absente",
-    "enonce": "Que renvoie {\"a\": 1}.get(\"b\", 0) ?",
-    "corrige": "get renvoie la valeur par défaut 0 car la clé b est absente.",
+    "enonce": "Pour d = {\"a\": 1}, quelles expressions valent 0 ?",
+    "corrige": "Les clés b et c sont absentes : get renvoie le défaut 0. La valeur associée à a et la longueur valent 1.",
     "dureeMinutes": 3,
     "propositions": [
-      "1",
-      "None",
-      "0",
-      "Une KeyError"
+      "d.get(\"a\", 0)",
+      "d.get(\"b\", 0)",
+      "len(d)",
+      "d.get(\"c\", 0)"
     ],
-    "correcte": 2
+    "correctes": [
+      1,
+      3
+    ]
   },
   {
     "id": "python-qcm-6",
@@ -90,16 +105,19 @@
     "type": "QCM",
     "theme": "Conditions",
     "titre": "Comparaison et logique",
-    "enonce": "Que vaut 3 < 5 and 5 < 8 ?",
-    "corrige": "Les deux comparaisons sont vraies ; and renvoie ici True.",
+    "enonce": "Quelles expressions valent True ?",
+    "corrige": "Les deux comparaisons de and sont vraies. Le or est vrai car 3 == 3. Les deux autres expressions valent False.",
     "dureeMinutes": 3,
     "propositions": [
-      "False",
-      "True",
-      "3",
-      "8"
+      "3 > 5",
+      "3 < 5 and 5 < 8",
+      "not (3 < 5)",
+      "3 == 3 or 5 < 2"
     ],
-    "correcte": 1
+    "correctes": [
+      1,
+      3
+    ]
   },
   {
     "id": "java-qcm-1",
@@ -107,16 +125,19 @@
     "type": "QCM",
     "theme": "Types",
     "titre": "Division entière",
-    "enonce": "Que vaut l’expression Java 7 / 2 lorsque les deux opérandes sont des int ?",
-    "corrige": "La division de deux int donne un int : 3.",
+    "enonce": "Quelles expressions Java ont la valeur entière 3 ?",
+    "corrige": "7 / 2 est une division entière, et la conversion (int) 3.9 tronque vers 3. Les autres résultats sont 3.5 et 1.",
     "dureeMinutes": 3,
     "propositions": [
-      "3.5",
-      "4",
-      "2",
-      "3"
+      "7 / 2",
+      "7.0 / 2",
+      "(int) 3.9",
+      "7 % 2"
     ],
-    "correcte": 3
+    "correctes": [
+      0,
+      2
+    ]
   },
   {
     "id": "java-qcm-2",
@@ -124,16 +145,19 @@
     "type": "QCM",
     "theme": "Chaînes",
     "titre": "Comparer le contenu",
-    "enonce": "Quelle expression compare le contenu de deux String non nulles a et b ?",
-    "corrige": "equals compare leur contenu ; == compare les références.",
+    "enonce": "Pour deux String non nulles a et b, quelles affirmations sont vraies ?",
+    "corrige": "equals compare les contenus et String est immuable. == compare les références ; charAt lit un caractère.",
     "dureeMinutes": 3,
     "propositions": [
-      "a == b",
-      "a.equals(b)",
-      "a = b",
-      "a.compare(b)"
+      "a == b compare toujours les contenus.",
+      "a.equals(b) compare les contenus.",
+      "String est immuable.",
+      "Une String se modifie caractère par caractère avec charAt."
     ],
-    "correcte": 1
+    "correctes": [
+      1,
+      2
+    ]
   },
   {
     "id": "java-qcm-3",
@@ -141,16 +165,19 @@
     "type": "QCM",
     "theme": "Tableaux",
     "titre": "Taille d’un tableau",
-    "enonce": "Pour int[] t = {2, 4, 6}, quelle expression donne sa longueur ?",
-    "corrige": "Un tableau expose le champ length, sans parenthèses.",
+    "enonce": "Pour int[] t = {2, 4, 6}, quelles affirmations sont vraies ?",
+    "corrige": "Le champ length vaut 3 et les indices valides vont de 0 à 2. Les tableaux n’ont pas de méthode size().",
     "dureeMinutes": 3,
     "propositions": [
-      "t.size()",
-      "t.length()",
-      "t.length",
-      "length(t)"
+      "t.length vaut 3.",
+      "t.size() vaut 3.",
+      "t[3] vaut 6.",
+      "t[0] vaut 2."
     ],
-    "correcte": 2
+    "correctes": [
+      0,
+      3
+    ]
   },
   {
     "id": "java-qcm-4",
@@ -158,16 +185,19 @@
     "type": "QCM",
     "theme": "Boucles",
     "titre": "Boucle for",
-    "enonce": "Combien d’itérations exécute for (int i = 0; i < 3; i++) ?",
-    "corrige": "i prend successivement les valeurs 0, 1 et 2.",
+    "enonce": "Quelles affirmations sur for (int i = 0; i < 3; i++) sont vraies ?",
+    "corrige": "Le corps reçoit i = 0, 1 puis 2, soit trois itérations.",
     "dureeMinutes": 3,
     "propositions": [
-      "3",
-      "2",
-      "4",
-      "0"
+      "Le corps est exécuté quatre fois.",
+      "Le corps est exécuté trois fois.",
+      "i vaut 3 au début de la dernière itération.",
+      "i vaut 2 au début de la dernière itération."
     ],
-    "correcte": 0
+    "correctes": [
+      1,
+      3
+    ]
   },
   {
     "id": "java-qcm-5",
@@ -175,16 +205,19 @@
     "type": "QCM",
     "theme": "Collections",
     "titre": "Taille d’une liste",
-    "enonce": "Pour une ArrayList<Integer> liste, quelle méthode donne le nombre d’éléments ?",
-    "corrige": "Les collections Java proposent size().",
+    "enonce": "Pour une ArrayList<Integer> liste, quelles affirmations sont vraies ?",
+    "corrige": "size() lit la taille et add ajoute un élément. ArrayList est redimensionnable et n’expose pas le champ length des tableaux.",
     "dureeMinutes": 3,
     "propositions": [
-      "length()",
-      "count()",
-      "length",
-      "size()"
+      "size() renvoie le nombre d’éléments.",
+      "length est le nombre d’éléments.",
+      "add(4) peut ajouter un élément.",
+      "Sa taille est fixe dès la création."
     ],
-    "correcte": 3
+    "correctes": [
+      0,
+      2
+    ]
   },
   {
     "id": "java-qcm-6",
@@ -192,16 +225,19 @@
     "type": "QCM",
     "theme": "Exceptions",
     "titre": "Bloc finally",
-    "enonce": "Dans un try/catch/finally qui s’exécute normalement, quel bloc sert au nettoyage, que l’exception soit interceptée ou non ?",
-    "corrige": "finally est prévu pour le nettoyage. Attention : un arrêt brutal de la JVM peut empêcher son exécution.",
+    "enonce": "Quelles affirmations sur les exceptions Java sont vraies ?",
+    "corrige": "catch intercepte les exceptions compatibles ; finally sert au nettoyage, sauf interruption brutale comme l’arrêt de la JVM. throw lève une exception.",
     "dureeMinutes": 3,
     "propositions": [
-      "try",
-      "finally",
-      "throw",
-      "import"
+      "finally ne s’exécute que si une exception survient.",
+      "catch peut intercepter une exception compatible.",
+      "finally sert notamment au nettoyage.",
+      "throw importe une classe."
     ],
-    "correcte": 1
+    "correctes": [
+      1,
+      2
+    ]
   },
   {
     "id": "cpp-qcm-1",
@@ -209,16 +245,19 @@
     "type": "QCM",
     "theme": "Types",
     "titre": "Division entière",
-    "enonce": "En C++20, que vaut 7 / 2 avec deux opérandes int ?",
-    "corrige": "La division entière tronque vers zéro ; le résultat est 3.",
+    "enonce": "En C++20, quelles expressions ont la valeur entière 3 ?",
+    "corrige": "La division entière et la conversion explicite donnent 3. Les autres résultats sont 3.5 et 1.",
     "dureeMinutes": 3,
     "propositions": [
-      "3.5",
-      "2",
-      "3",
-      "4"
+      "7 / 2",
+      "7.0 / 2",
+      "static_cast<int>(3.9)",
+      "7 % 2"
     ],
-    "correcte": 2
+    "correctes": [
+      0,
+      2
+    ]
   },
   {
     "id": "cpp-qcm-2",
@@ -226,16 +265,19 @@
     "type": "QCM",
     "theme": "Références",
     "titre": "Modifier la variable appelante",
-    "enonce": "Quelle déclaration de paramètre permet de modifier directement un int de l’appelant sans pointeur ?",
-    "corrige": "int& est une référence modifiable sur la variable de l’appelant.",
+    "enonce": "Quelles affirmations sur les références sont vraies ?",
+    "corrige": "Une référence int& permet d’agir sur la variable liée. const int& interdit sa modification via cette référence ; un int passé par valeur est une copie.",
     "dureeMinutes": 3,
     "propositions": [
-      "int& x",
-      "const int& x",
-      "int x",
-      "const int x"
+      "int& x est une référence modifiable.",
+      "const int& x autorise x = 4.",
+      "int x est toujours une référence.",
+      "Un paramètre int& peut modifier la variable appelante."
     ],
-    "correcte": 0
+    "correctes": [
+      0,
+      3
+    ]
   },
   {
     "id": "cpp-qcm-3",
@@ -243,16 +285,19 @@
     "type": "QCM",
     "theme": "Conteneurs",
     "titre": "Taille d’un vector",
-    "enonce": "Pour std::vector<int> v, quelle expression donne sa taille ?",
-    "corrige": "size() donne le nombre d’éléments ; sizeof(v) mesure l’objet vector lui-même.",
+    "enonce": "Pour std::vector<int> v = {1, 2}, quelles affirmations sont vraies ?",
+    "corrige": "size() donne le nombre d’éléments et push_back ajoute en fin. sizeof mesure l’objet vector, pas le nombre d’éléments ; length n’est pas un membre de vector.",
     "dureeMinutes": 3,
     "propositions": [
-      "v.length",
-      "v.count()",
-      "sizeof(v)",
-      "v.size()"
+      "sizeof(v) vaut forcément 2.",
+      "v.size() vaut 2.",
+      "v.push_back(3) ajoute un élément.",
+      "v.length vaut 2."
     ],
-    "correcte": 3
+    "correctes": [
+      1,
+      2
+    ]
   },
   {
     "id": "cpp-qcm-4",
@@ -260,16 +305,19 @@
     "type": "QCM",
     "theme": "Conditions",
     "titre": "Égalité",
-    "enonce": "Quel opérateur teste l’égalité de deux int ?",
-    "corrige": "== compare ; = affecte et != teste la différence.",
+    "enonce": "Quelles affirmations sont vraies pour des int ?",
+    "corrige": "== et != comparent. = affecte ; supérieur ou égal s’écrit >=.",
     "dureeMinutes": 3,
     "propositions": [
-      "=",
-      "==",
-      "!=",
-      "=>"
+      "= teste l’égalité.",
+      "== teste l’égalité.",
+      "!= teste la différence.",
+      "=> teste « supérieur ou égal »."
     ],
-    "correcte": 1
+    "correctes": [
+      1,
+      2
+    ]
   },
   {
     "id": "cpp-qcm-5",
@@ -277,16 +325,19 @@
     "type": "QCM",
     "theme": "Mémoire",
     "titre": "Gestion automatique",
-    "enonce": "Quel objet libère automatiquement l’objet qu’il possède à sa destruction, sans propriétaire partagé ?",
-    "corrige": "unique_ptr applique la propriété exclusive et libère sa ressource à la destruction.",
+    "enonce": "Quelles affirmations sur std::unique_ptr sont vraies ?",
+    "corrige": "unique_ptr possède exclusivement sa ressource et la libère automatiquement. Il peut être déplacé, mais pas copié ; shared_ptr propose une propriété partagée.",
     "dureeMinutes": 3,
     "propositions": [
-      "Un pointeur brut",
-      "std::string_view",
-      "std::unique_ptr",
-      "std::nullptr_t"
+      "Il représente une propriété exclusive.",
+      "Il se copie librement comme un int.",
+      "Il libère automatiquement l’objet possédé à sa destruction.",
+      "Il impose une propriété partagée."
     ],
-    "correcte": 2
+    "correctes": [
+      0,
+      2
+    ]
   },
   {
     "id": "cpp-qcm-6",
@@ -294,16 +345,19 @@
     "type": "QCM",
     "theme": "Boucles",
     "titre": "Boucle sur une plage",
-    "enonce": "Dans for (int x : std::vector<int>{1, 2, 3}), quelles valeurs prend x ?",
-    "corrige": "La boucle parcourt les éléments du vector : 1, 2 puis 3.",
+    "enonce": "Dans for (int x : std::vector<int>{1, 2, 3}), quelles affirmations sont vraies ?",
+    "corrige": "La boucle parcourt les trois éléments par valeur. int x est une copie ; int& serait une référence modifiable.",
     "dureeMinutes": 3,
     "propositions": [
-      "0, 1, 2",
-      "1, 2, 3",
-      "Seulement 3",
-      "Aucune : syntaxe invalide"
+      "x commence à 0.",
+      "La boucle exécute trois itérations.",
+      "x est une référence vers chaque élément.",
+      "x prend successivement 1, 2 et 3."
     ],
-    "correcte": 1
+    "correctes": [
+      1,
+      3
+    ]
   },
   {
     "id": "python-pratique-1",

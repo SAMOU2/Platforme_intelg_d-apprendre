@@ -627,7 +627,12 @@ public class VueConnexionServeur extends StackPane {
         colonne.setMaxWidth(556);
         colonne.setMaxHeight(Region.USE_PREF_SIZE);
         colonne.setAlignment(Pos.CENTER);
-        StackPane zoneCentrale = new StackPane(colonne);
+        MascottesConnexion mascottes=new MascottesConnexion();
+        mascottes.visibleProperty().bind(widthProperty().greaterThanOrEqualTo(1000));mascottes.managedProperty().bind(mascottes.visibleProperty());
+        Runnable proteger=()->mascottes.protegerSaisie(motDePasse.isFocused()||confirmationMotDePasse.isFocused());
+        motDePasse.focusedProperty().addListener((o,a,b)->proteger.run());confirmationMotDePasse.focusedProperty().addListener((o,a,b)->proteger.run());
+        HBox accueil=new HBox(30,mascottes,colonne);accueil.setAlignment(Pos.CENTER);accueil.setMaxHeight(Region.USE_PREF_SIZE);
+        StackPane zoneCentrale = new StackPane(accueil);
         zoneCentrale.setPadding(new javafx.geometry.Insets(28, 0, 24, 0));
         VBox.setVgrow(zoneCentrale, Priority.ALWAYS);
         VBox contenu = new VBox(entetePage, zoneCentrale);

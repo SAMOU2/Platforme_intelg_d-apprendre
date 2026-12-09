@@ -1722,3 +1722,19 @@
     -fx-padding: 14;
     -fx-font-family: monospace;
 }
+
+/* Révision : retours textuels en plus de la couleur, sans clignotement. */
+.revision-correcte { -fx-border-color: -color-accent; -fx-border-width: 2; -fx-border-radius: 6; -fx-padding: 6; }
+.revision-incorrecte { -fx-border-color: -color-texte-2; -fx-border-width: 1; -fx-border-style: segments(4, 3); -fx-padding: 6; }
+.connexion-mascottes { -fx-alignment: center; -fx-padding: 8; }
+.mascotte-rose { -fx-fill: -color-mascotte-rose; }
+.mascotte-turquoise { -fx-fill: -color-mascotte-turquoise; }
+.mascotte-bleue { -fx-fill: -color-mascotte-bleue; }
+.mascotte-jaune { -fx-fill: -color-mascotte-jaune; }
+.mascotte-oeil { -fx-fill: -color-mascotte-oeil; }
+.mascotte-pupille { -fx-fill: -color-mascotte-pupille; }
+
+/* Composition géométrique de l’accueil ; les formulaires métier restent inchangés. */
+.mascotte-violette { -fx-fill: -color-mascotte-violette; }
+.mascotte-noire { -fx-fill: -color-mascotte-noire; }
+.mascotte-orange { -fx-fill: -color-mascotte-orange; }

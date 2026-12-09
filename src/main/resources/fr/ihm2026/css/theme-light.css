@@ -124,3 +124,18 @@
 .login-card {
     -fx-background-color: rgba(13, 27, 43, 0.48);
 }
+
+.root {
+    -color-mascotte-rose: #ffb6d1;
+    -color-mascotte-turquoise: #77d5d0;
+    -color-mascotte-bleue: #539df5;
+    -color-mascotte-jaune: #f1dc59;
+    -color-mascotte-oeil: #ffffff;
+    -color-mascotte-pupille: #26313c;
+}
+
+.root {
+    -color-mascotte-violette: #6c20ff;
+    -color-mascotte-noire: #17191f;
+    -color-mascotte-orange: #ff8b23;
+}

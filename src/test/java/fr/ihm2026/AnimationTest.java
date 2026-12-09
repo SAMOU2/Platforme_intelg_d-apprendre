@@ -60,6 +60,7 @@ class AnimationTest {
         Animations.apparaitrePanneau(null);
         Animations.apparaitreEnCascade(null);
         Animations.ouvrirFenetre(null);
+        Animations.confirmerReponse(null);
         Animations.basculerApparence(null, () -> { });
         assertEquals(0, Animations.animationsEnCours());
     }

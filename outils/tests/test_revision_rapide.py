@@ -20,7 +20,7 @@ class RevisionRapideTest(unittest.TestCase):
         counts = collections.Counter((x['langage'], x['type']) for x in self.items)
         self.assertEqual({(l,t):6 for l in ('python','java','cpp') for t in ('QCM','PRATIQUE','THEORIQUE')}, dict(counts))
 
-    def test_qcm_one_question_four_unique_options_and_one_correct_index(self):
+    def test_qcm_one_question_four_unique_options_and_multiple_correct_indices(self):
         for item in self.items:
             with self.subTest(id=item['id']):
                 for key in ('theme','titre','enonce','corrige'):
@@ -30,14 +30,21 @@ class RevisionRapideTest(unittest.TestCase):
                     self.assertEqual(4,len(item['propositions']))
                     self.assertEqual(4,len(set(item['propositions'])))
                     self.assertTrue(all(p.strip() for p in item['propositions']))
-                    self.assertIs(type(item['correcte']), int)
-                    self.assertIn(item['correcte'],range(4))
+                    self.assertGreaterEqual(len(item['correctes']),2)
+                    self.assertEqual(len(item['correctes']),len(set(item['correctes'])))
+                    for correct in item['correctes']:
+                        self.assertIs(type(correct),int)
+                        self.assertIn(correct,range(4))
 
     def test_revision_is_separate_from_marked_assessments(self):
         ui=(ROOT/'src/main/java/fr/ihm2026/ui/apprenant/RevisionRapideView.java').read_text()
         self.assertNotIn('pedagogie(',ui)
         self.assertNotIn('terminerEvaluation',ui)
-        self.assertIn('groupe.getSelectedToggle()==null',ui)
+        self.assertIn('choix.isEmpty()',ui)
+        self.assertIn('choix.equals(attendues)',ui)
+        self.assertIn('Animations.confirmerReponse(option)',ui)
+        self.assertIn('new CheckBox',ui)
+        self.assertNotIn('RadioButton',ui)
         self.assertIn('Aucune exécution ni notation automatique',ui)
         self.assertIn('Révision rapide — 54 exercices',(ROOT/'src/main/java/fr/ihm2026/ui/apprenant/BanqueExercicesView.java').read_text())
 
@@ -75,3 +82,26 @@ int main() {
             result = subprocess.run(['g++','-std=c++20','-Wall','-Wextra','-pedantic',str(source),'-o',str(binary)],capture_output=True,text=True,timeout=30)
             self.assertEqual(0,result.returncode,result.stderr)
             subprocess.run([str(binary)],check=True,timeout=5)
+
+    def test_login_mascots_are_optional_and_do_not_read_credentials(self):
+        source=(ROOT/'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
+        self.assertIn('Animations.actives()',source)
+        self.assertIn('Animations.arreter(rythme)',source)
+        self.assertIn('Mettre l’animation en pause',source)
+        self.assertIn('fenetre.isShowing()',source)
+        self.assertIn('setMouseTransparent(true)',source)
+        self.assertNotIn('getText()',source)
+        login=(ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
+        self.assertIn('widthProperty().greaterThanOrEqualTo(1000)',login)
+        self.assertIn('protegerSaisie',login)
+
+    def test_geometric_login_keeps_account_and_recovery_controls(self):
+        login=(ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
+        for control in ('Créer un compte','Activer mon compte avec le PIN reçu','motDePasseOublie.setOnAction','renvoyerConnexion.setOnAction','connexion-parametres-reseau','codeInvitation','confirmationMotDePasse'):
+            self.assertIn(control,login)
+        decor=(ROOT/'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
+        for silhouette in ('mascotte-violette','mascotte-noire','mascotte-orange','mascotte-jaune'):
+            self.assertIn(silhouette,decor)
+        self.assertIn('removeEventHandler',decor)
+        self.assertIn('pause||secret||!Animations.actives()',decor)
+        self.assertNotIn('consume()',decor)

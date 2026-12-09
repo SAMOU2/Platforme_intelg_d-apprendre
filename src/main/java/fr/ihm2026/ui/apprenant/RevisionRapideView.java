@@ -11,7 +11,7 @@ import java.util.*;
 final class RevisionRapideView extends VBox {
     private final List<JsonNode> exercices=new ArrayList<>();
     private final Map<String,String> brouillons=new HashMap<>();
-    private final Map<String,Integer> choixPrives=new HashMap<>();
+    private final Map<String,Set<Integer>> choixPrives=new HashMap<>();
     private final ComboBox<String> langue=new ComboBox<>(),type=new ComboBox<>();
     private final TextField recherche=new TextField();
     private final TableView<JsonNode> table=new TableView<>();
@@ -19,7 +19,7 @@ final class RevisionRapideView extends VBox {
     private final Label total=new Label();
     RevisionRapideView(){
         super(10);
-        Label aide=new Label("54 révisions rapides : par langue, 6 QCM, 6 pratiques et 6 théoriques. QCM : une question, 4 propositions, une seule bonne réponse. Sans note ni effet sur votre progression. Les saisies restent uniquement dans cette vue ; elles ne sont pas sauvegardées après sa fermeture. Le code n’est pas exécuté.");aide.setWrapText(true);
+        Label aide=new Label("54 révisions rapides : par langue, 6 QCM, 6 pratiques et 6 théoriques. QCM : une question, 4 propositions, une ou plusieurs bonnes réponses à cocher. Sans note ni effet sur votre progression. Les saisies restent uniquement dans cette vue ; elles ne sont pas sauvegardées après sa fermeture. Le code n’est pas exécuté.");aide.setWrapText(true);
         langue.getItems().addAll("Toutes les langues","C++","Java","Python");langue.setValue("Toutes les langues");langue.setAccessibleText("Langue des révisions");
         type.getItems().addAll("Tous les types","QCM","Pratique","Théorique");type.setValue("Tous les types");type.setAccessibleText("Type de révision");
         recherche.setPromptText("Thème ou mot-clé…");recherche.setAccessibleText("Rechercher une révision par thème, titre ou énoncé");
@@ -60,16 +60,32 @@ final class RevisionRapideView extends VBox {
         TextArea corrige=new TextArea();corrige.setEditable(false);corrige.setWrapText(true);corrige.setPrefRowCount(7);corrige.setAccessibleText("Corrigé expliqué de la révision");corrige.setVisible(false);corrige.setManaged(false);
         question.getChildren().addAll(titre,enonce);
         if("QCM".equals(n.path("type").asText())){
-            ToggleGroup groupe=new ToggleGroup();int index=0;
+            List<CheckBox> options=new ArrayList<>();int index=0;
             for(var proposition:n.path("propositions")){
-                int numero=index++;RadioButton option=new RadioButton((numero+1)+". "+proposition.asText());option.setWrapText(true);option.setToggleGroup(groupe);option.setUserData(numero);
-                option.setSelected(choixPrives.getOrDefault(id,-1)==numero);option.setAccessibleText("Proposition "+(numero+1)+" sur 4 : "+proposition.asText());question.getChildren().add(option);
+                int numero=index++;CheckBox option=new CheckBox((numero+1)+". "+proposition.asText());option.setWrapText(true);
+                option.setSelected(choixPrives.getOrDefault(id,Set.of()).contains(numero));option.setAccessibleText("Proposition "+(numero+1)+" sur 4 : "+proposition.asText());options.add(option);question.getChildren().add(option);
+                option.selectedProperty().addListener((o,a,b)->{
+                    Set<Integer> choix=choixPrives.computeIfAbsent(id,k->new HashSet<>());if(b)choix.add(numero);else choix.remove(numero);
+                    resultat.setText("");corrige.setVisible(false);corrige.setManaged(false);
+                    options.forEach(c->{c.getStyleClass().removeAll("revision-correcte","revision-incorrecte");c.setAccessibleHelp("Une ou plusieurs réponses peuvent être correctes.");});
+                });
             }
-            groupe.selectedToggleProperty().addListener((o,a,b)->{if(b!=null)choixPrives.put(id,(Integer)b.getUserData());resultat.setText("");corrige.setVisible(false);corrige.setManaged(false);});
-            verifier.setOnAction(e->{if(groupe.getSelectedToggle()==null){resultat.setText("Choisissez une des quatre propositions avant de vérifier.");resultat.requestFocus();return;}
-                int correcte=n.path("correcte").asInt();boolean juste=(Integer)groupe.getSelectedToggle().getUserData()==correcte;
-                resultat.setText((juste?"Bonne réponse.":"À revoir. La bonne réponse est la proposition "+(correcte+1)+" : "+n.path("propositions").path(correcte).asText())+" Révision libre, aucune note enregistrée.");
-                corrige.setText(n.path("corrige").asText());corrige.setVisible(true);corrige.setManaged(true);resultat.requestFocus();});
+            verifier.setOnAction(e->{
+                Set<Integer> choix=new HashSet<>();for(int i=0;i<options.size();i++)if(options.get(i).isSelected())choix.add(i);
+                if(choix.isEmpty()){resultat.setText("Cochez au moins une proposition avant de vérifier. Plusieurs réponses peuvent être justes.");resultat.requestFocus();return;}
+                Set<Integer> attendues=new TreeSet<>();n.path("correctes").forEach(v->attendues.add(v.asInt()));
+                List<String> retour=new ArrayList<>();
+                for(int i=0;i<options.size();i++){
+                    CheckBox option=options.get(i);option.getStyleClass().removeAll("revision-correcte","revision-incorrecte");
+                    if(attendues.contains(i)){
+                        option.getStyleClass().add("revision-correcte");option.setAccessibleHelp("Réponse correcte"+(choix.contains(i)?", cochée.":", non cochée."));
+                        retour.add("Proposition "+(i+1)+" correcte"+(choix.contains(i)?" ✓":" — à cocher"));
+                        if(choix.contains(i))fr.ihm2026.core.Animations.confirmerReponse(option);
+                    }else if(choix.contains(i)){option.getStyleClass().add("revision-incorrecte");option.setAccessibleHelp("Réponse incorrecte, à décocher.");retour.add("Proposition "+(i+1)+" incorrecte — à décocher");}
+                }
+                resultat.setText((choix.equals(attendues)?"Toutes les réponses sont justes ! ":"À revoir : cochez toutes les bonnes réponses et aucune autre. ")+String.join(" ; ",retour)+". Aucune note enregistrée.");
+                corrige.setText(n.path("corrige").asText());corrige.setVisible(true);corrige.setManaged(true);resultat.requestFocus();
+            });
         }else{
             TextArea reponse=new TextArea(brouillons.getOrDefault(id,""));reponse.setWrapText(true);reponse.setPrefRowCount(6);reponse.setAccessibleText("Votre essai pour "+n.path("titre").asText());reponse.setPromptText("Écrivez votre essai avant de consulter le corrigé…");
             if("PRATIQUE".equals(n.path("type").asText()))reponse.setStyle("-fx-font-family: monospace;");

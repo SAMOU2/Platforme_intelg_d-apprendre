@@ -222,6 +222,15 @@ public final class Animations {
      * Ouverture de fenêtre : fondu de 0,98 à 1 en 220 ms. Assez court pour ne pas retarder le
      * travail, assez pour que l'œil comprenne que la fenêtre vient d'apparaître.
      */
+    /** Retour bref par bonne réponse, sans clignotement ; immobile en mouvement réduit. */
+    public static void confirmerReponse(Node option) {
+        if (!actives()) return;
+        ScaleTransition animation=new ScaleTransition(RAPIDE,option);
+        animation.setFromX(1);animation.setFromY(1);animation.setToX(1.025);animation.setToY(1.025);
+        animation.setAutoReverse(true);animation.setCycleCount(2);
+        lancer(animation,()->{option.setScaleX(1);option.setScaleY(1);});
+    }
+
     public static void ouvrirFenetre(Node fenetre) {
         if (!actives) {
             return;
