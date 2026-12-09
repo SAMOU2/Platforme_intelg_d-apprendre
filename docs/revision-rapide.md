@@ -11,8 +11,8 @@ La révision rapide est une bibliothèque commune, libre et distincte des évalu
 | Python |6|6|6|18|
 | Total |18|18|18|54|
 
-Chaque QCM propose une question, exactement quatre propositions distinctes et une
-seule bonne réponse. La vérification nécessite un choix et affiche une explication.
+Chaque QCM propose une question, exactement quatre propositions distinctes et une ou
+plusieurs bonnes réponses. La vérification nécessite un choix et affiche une explication.
 Pour les réponses pratiques/théoriques, un essai non vide permet de consulter une
 proposition de corrigé ; plusieurs solutions peuvent être valides.
 
@@ -36,3 +36,21 @@ et format ; compilation des six corrigés Java et vérification de leurs résult
 
 Aucune nouvelle migration requise pour cette bibliothèque embarquée. Le catalogue
 **Mes formations** conserve ses prérequis serveur, notamment la migration25.
+
+## Correction QCM à réponses multiples
+
+Les18 QCM de révision sont désormais à cases à cocher et comportent chacun deux
+bonnes réponses parmi quatre propositions. La vérification compare l’ensemble
+sélectionné à l’ensemble attendu : un sous-ensemble, une réponse supplémentaire
+ou l’absence de choix ne sont pas déclarés justes. Le retour indique explicitement
+les choix justes, omis ou faux. Chaque bonne réponse cochée reçoit une impulsion
+visuelle brève ; mouvement réduit = retour textuel/statique uniquement.
+
+Cette modification concerne la bibliothèque de révision libre. Le moteur des tests
+notés professeur reste à choix unique dans cette livraison : pas de modification
+silencieuse du format des copies existantes.
+
+La connexion reçoit des personnages vectoriels colorés inspirés de la référence
+utilisateur, avec clignements doux, yeux fermés au focus des champs secrets,
+pause explicite et retrait du décor sur fenêtre étroite. Aucun caractère saisi
+n’est lu par le décor ; arrêt à la sortie et respect du mouvement réduit.

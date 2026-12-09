@@ -17,8 +17,12 @@ class RevisionRapideTest {
                 for(String champ:List.of("theme","titre","enonce","corrige"))assertFalse(item.path(champ).asText().isBlank());
                 if("QCM".equals(item.path("type").asText())){
                     assertEquals(4,item.path("propositions").size());
-                    assertTrue(item.path("correcte").isIntegralNumber());
-                    assertTrue(item.path("correcte").asInt()>=0 && item.path("correcte").asInt()<4);
+                    assertTrue(item.path("correctes").isArray());
+                    assertTrue(item.path("correctes").size()>=2);
+                    Set<Integer> correctes=new HashSet<>();
+                    for(var correcte:item.path("correctes")){
+                        assertTrue(correcte.isIntegralNumber());assertTrue(correcte.asInt()>=0&&correcte.asInt()<4);assertTrue(correctes.add(correcte.asInt()));
+                    }
                     Set<String> options=new HashSet<>();for(var option:item.path("propositions"))assertTrue(options.add(option.asText()));
                 }
             }
