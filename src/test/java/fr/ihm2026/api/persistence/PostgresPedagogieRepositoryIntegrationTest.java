@@ -96,6 +96,19 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 try(var q=c.prepareStatement("UPDATE entrainements_niveaux SET categorie='PRATIQUE',theme='Boucles' WHERE id=?")){q.setLong(1,exercice);q.executeUpdate();}
                 assertEquals(1,repo.traiter(eleve,Session.Role.APPRENANT,filtreExercices.deepCopy().put("type","PRATIQUE").put("theme","boucl")).path("total").asInt());
                 assertEquals(0,repo.traiter(eleve,Session.Role.APPRENANT,filtreExercices.deepCopy().put("type","THEORIQUE")).path("total").asInt());
+                try(var q=c.prepareStatement("DELETE FROM affectations_pedagogiques WHERE apprenant_id=?")){q.setLong(1,eleve);q.executeUpdate();}
+                assertEquals(0,repo.traiter(eleve,Session.Role.APPRENANT,filtreExercices).path("total").asInt(),"Aucun exercice d’une formation non inscrite");
+                try(var q=c.prepareStatement("INSERT INTO affectations_pedagogiques(apprenant_id,enseignant_id,affecte_par) VALUES(?,?,?)")){q.setLong(1,eleve);q.setLong(2,prof);q.setLong(3,prof);q.executeUpdate();}
+                long verrouille=inserer(c,"INSERT INTO niveaux(parcours_id,rang,titre,seuil,statut,cree_par) VALUES(?,2,'Cours verrouillé',12,'PUBLIE',?) RETURNING id",parcours,prof);
+                try {
+                    try(var q=c.prepareStatement("INSERT INTO entrainements_niveaux(niveau_id,enonce,publie,cree_par) SELECT ?,'secret-verrouille-unique',TRUE,? FROM generate_series(1,26)")){q.setLong(1,verrouille);q.setLong(2,prof);q.executeUpdate();}
+                    var pageBanque=repo.traiter(eleve,Session.Role.APPRENANT,filtreExercices);
+                    assertEquals(28,pageBanque.path("total").asInt());assertEquals(25,pageBanque.path("exercices").size());
+                    assertFalse(pageBanque.toString().contains("secret-verrouille-unique"),"Le catalogue ne révèle pas un énoncé verrouillé");
+                    assertEquals(0,repo.traiter(eleve,Session.Role.APPRENANT,filtreExercices.deepCopy().put("recherche","secret-verrouille-unique")).path("total").asInt(),"La recherche ne révèle pas l’énoncé verrouillé");
+                    assertEquals(3,repo.traiter(eleve,Session.Role.APPRENANT,filtreExercices.deepCopy().put("page",2)).path("exercices").size());
+                } finally {try(var q=c.prepareStatement("DELETE FROM niveaux WHERE id=?")){q.setLong(1,verrouille);q.executeUpdate();}}
+
                 var copie=repo.traiter(eleve,Session.Role.APPRENANT,commencer);
                 assertEquals(2,copie.path("questions").size());
                 assertEquals("QCM",copie.path("questions").path(0).path("type").asText());

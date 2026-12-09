@@ -387,3 +387,19 @@ avant de démarrer cette version. Sauvegarder la base au préalable.
 - Les consultations conservent étape et positions de lecture par compte/niveau.
   Elles indiquent une consultation, pas la preuve d'un apprentissage achevé.
   Le bilan est calculé sur les validations publiées du parcours actuellement accessible.
+
+### Migration25 — onglet Exercices
+
+Appliquer `25-catalogue-exercices.sql` avant de démarrer cette version (après sauvegarde).
+Ajoute les métadonnées catégorie/thème aux entraînements. Les anciens exercices
+restent `NON_CLASSE` : aucun classement pratique/théorique n'est inventé.
+Le professeur peut renseigner la catégorie et le thème dans l'éditeur d'exercices,
+puis publier. Sans thème, le titre du niveau sert au filtrage.
+
+Le nouvel onglet apprenant agrège seulement les parcours des enseignants auxquels
+le compte est effectivement affecté. La liste est paginée côté serveur (25 éléments).
+Les niveaux verrouillés restent identifiables, sans exposer leur énoncé, y compris
+par la recherche. Les évaluations contenant des QCM apparaissent comme un accès
+à leur préparation, sans révéler leurs questions ni corrigés, sans démarrer de copie.
+Les QCM ne sont pas convertis en entraînements libres. Le bouton d'un entraînement
+ouvre les exercices de son niveau, avec leurs réponses privées existantes.

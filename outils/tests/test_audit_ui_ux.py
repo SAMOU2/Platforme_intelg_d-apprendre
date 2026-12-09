@@ -240,5 +240,22 @@ class CreationComptePersistanteStructure(unittest.TestCase):
         self.assertNotIn('setResultConverter',creation)
         self.assertIn('Aucun e-mail envoyé',creation)
 
+class BanqueExercicesStructure(unittest.TestCase):
+    def test_catalogue_filters_and_route_are_wired(self):
+        text=source('ui/apprenant/BanqueExercicesView.java')
+        for value in ('C++','Java','Python','Théorique','Exercice pratique','QCM (évaluation)','theme','recherche','Page suivante','catalogue-exercices'):
+            self.assertIn(value,text)
+        self.assertIn('Router.BANQUE_EXERCICES',source('App.java'))
+        self.assertIn('entree("Exercices", Router.BANQUE_EXERCICES',source('ui/commun/BarreLaterale.java'))
+
+    def test_categories_are_explicit_and_locked_text_is_not_searchable(self):
+        text=source('api/persistence/PostgresPedagogieRepository.java')
+        bank=text.split('private static JsonNode catalogueExercices',1)[1].split('private static JsonNode contenus',1)[0]
+        self.assertIn('a.apprenant_id=?',bank)
+        self.assertIn("CASE WHEN accessible THEN apercu ELSE '' END",bank)
+        self.assertNotIn('propositions',bank)
+        self.assertIn('categorie',source('ui/commun/EditeurStructure.java'))
+        self.assertIn('theme',source('ui/commun/EditeurStructure.java'))
+
 if __name__ == '__main__':
     unittest.main()
