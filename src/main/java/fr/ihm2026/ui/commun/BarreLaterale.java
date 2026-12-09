@@ -87,6 +87,7 @@ public class BarreLaterale extends VBox {
             case APPRENANT -> {
                 getChildren().add(entete("Apprendre"));
                 getChildren().add(entree("Parcours", Router.PARCOURS, ICONE_PARCOURS, "nav-parcours"));
+                getChildren().add(entree("Exercices", Router.BANQUE_EXERCICES, ICONE_RESULTATS, "nav-exercices"));
                 getChildren().add(entree("Enseignants et inscription", Router.OFFRES, ICONE_OFFRES,
                         "nav-offres"));
                 getChildren().add(entree("Mes copies et décisions", Router.RESULTAT, ICONE_RESULTATS,

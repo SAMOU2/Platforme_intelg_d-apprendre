@@ -83,6 +83,19 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 assertThrows(IllegalStateException.class,()->repo.traiter(elevePrive,Session.Role.APPRENANT,exerciceSauve));
                 var relu=repo.traiter(eleve,Session.Role.APPRENANT,d("contenus").put("niveau",niveau).put("langage","python"));
                 assertEquals("ma réponse privée",relu.path("exercices").path(0).path("reponse").asText());
+                var filtreExercices=d("catalogue-exercices").put("langage","python");
+                var banque=repo.traiter(eleve,Session.Role.APPRENANT,filtreExercices);
+                assertEquals(2,banque.path("total").asInt());
+                assertEquals(1,repo.traiter(eleve,Session.Role.APPRENANT,filtreExercices.deepCopy().put("type","QCM")).path("total").asInt());
+                assertFalse(banque.toString().contains("correcte"));assertFalse(banque.toString().contains("propositions"));
+                assertEquals(0,repo.traiter(eleve,Session.Role.APPRENANT,filtreExercices.deepCopy().put("langage","java")).path("total").asInt());
+                assertEquals(0,repo.traiter(eleve,Session.Role.APPRENANT,filtreExercices.deepCopy().put("theme","theme-inexistant-"+suffixe)).path("total").asInt());
+                final long professeurBanque=prof;
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,()->repo.traiter(professeurBanque,Session.Role.ENSEIGNANT,filtreExercices));
+                assertThrows(IllegalArgumentException.class,()->repo.traiter(elevePrive,Session.Role.APPRENANT,filtreExercices.deepCopy().put("type","INTERDIT")));
+                try(var q=c.prepareStatement("UPDATE entrainements_niveaux SET categorie='PRATIQUE',theme='Boucles' WHERE id=?")){q.setLong(1,exercice);q.executeUpdate();}
+                assertEquals(1,repo.traiter(eleve,Session.Role.APPRENANT,filtreExercices.deepCopy().put("type","PRATIQUE").put("theme","boucl")).path("total").asInt());
+                assertEquals(0,repo.traiter(eleve,Session.Role.APPRENANT,filtreExercices.deepCopy().put("type","THEORIQUE")).path("total").asInt());
                 var copie=repo.traiter(eleve,Session.Role.APPRENANT,commencer);
                 assertEquals(2,copie.path("questions").size());
                 assertEquals("QCM",copie.path("questions").path(0).path("type").asText());

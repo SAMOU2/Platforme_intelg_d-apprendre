@@ -137,7 +137,13 @@ final class EditeurStructure {
                     carte.getChildren().addAll(type,new Label("Barème positif (deux décimales maximum)"),bareme);
                 }
                 carte.getChildren().addAll(new Label("Énoncé"),texte(element,"enonce","Énoncé "+(i+1),4));
-                if(section.equals("exercices"))carte.getChildren().addAll(new Label("Code de départ"),texte(element,"code_depart","Code de départ "+(i+1),5));
+                if(section.equals("exercices")){
+                    ComboBox<String> categorie=new ComboBox<>();categorie.getItems().addAll("NON_CLASSE","PRATIQUE","THEORIQUE");categorie.setValue(element.path("categorie").asText("NON_CLASSE"));categorie.setAccessibleText("Catégorie de l’exercice "+(i+1));
+                    categorie.setOnAction(e->{element.put("categorie",categorie.getValue());modifier();});
+                    TextField theme=new TextField(element.path("theme").asText(""));theme.setPromptText("Ex. boucles, tableaux, programmation objet (120 caractères maximum)");theme.setAccessibleText("Thème de l’exercice "+(i+1));
+                    theme.textProperty().addListener((o,a,b)->{element.put("theme",b);modifier();});
+                    carte.getChildren().addAll(new Label("Catégorie (les QCM sont définis dans le test)"),categorie,new Label("Thème — vide : titre du niveau"),theme,new Label("Code de départ"),texte(element,"code_depart","Code de départ "+(i+1),5));
+                }
                 else if("QCM".equals(element.path("type").asText())) propositions(carte,element);
             }
             cartes.getChildren().add(carte);

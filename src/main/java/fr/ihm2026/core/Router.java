@@ -31,6 +31,7 @@ public final class Router {
     public static final String LOGIN = "login";
     public static final String RESEAU = "reseau";
     public static final String PARCOURS = "parcours";
+    public static final String BANQUE_EXERCICES = "banque-exercices";
     public static final String OFFRES = "offres";
     public static final String ATELIER = "atelier";
     public static final String COURS = "cours";
@@ -47,6 +48,7 @@ public final class Router {
             Map.entry(LOGIN, "Connexion"),
             Map.entry(RESEAU, "Connexion au serveur"),
             Map.entry(PARCOURS, "Parcours"),
+            Map.entry(BANQUE_EXERCICES, "Exercices de mes formations"),
             Map.entry(OFFRES, "Enseignants et inscriptions"),
             Map.entry(ATELIER, "Cours, exercices et test"),
             Map.entry(COURS, "Cours"),
@@ -395,7 +397,7 @@ public final class Router {
         }
         return switch (role) {
             case APPRENANT -> switch (route) {
-                case PARCOURS, OFFRES, ATELIER, COURS, EXERCICE, TEST, RESULTAT, TABLEAU_BORD -> true;
+                case PARCOURS, BANQUE_EXERCICES, OFFRES, ATELIER, COURS, EXERCICE, TEST, RESULTAT, TABLEAU_BORD -> true;
                 default -> false;
             };
             case ENSEIGNANT -> CONDITIONS.equals(route) || RESULTATS.equals(route);

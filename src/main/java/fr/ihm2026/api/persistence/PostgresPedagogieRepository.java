@@ -35,6 +35,7 @@ public final class PostgresPedagogieRepository {
                     case "preparation-test" -> { exiger(role==Session.Role.APPRENANT); yield preparationTest(c,acteur,demande); }
                     case "marquer-lecture" -> {exiger(role==Session.Role.APPRENANT);yield marquerLecture(c,acteur,demande);}
                     case "bilan-parcours" -> {exiger(role==Session.Role.APPRENANT);yield bilanParcours(c,acteur,demande);}
+                    case "catalogue-exercices" -> {exiger(role==Session.Role.APPRENANT);yield catalogueExercices(c,acteur,demande);}
                     case "contenus" -> { exiger(role==Session.Role.APPRENANT); yield contenus(c,acteur,demande); }
                     // L'affectation d'un apprenant n'est plus un acte d'administration : elle
                     // résulte de sa demande d'inscription acceptée par l'enseignant (ou par le
@@ -241,7 +242,7 @@ public final class PostgresPedagogieRepository {
         resultat.set("revision", liste(c, "SELECT revision_edition FROM niveaux WHERE id=?", niveau));
         resultat.set("brouillons", liste(c, "SELECT type_editeur,contenu::text,version,modifie_le FROM brouillons_contenus WHERE auteur_id=? AND niveau_id=?", acteur, niveau));
         resultat.set("blocs", liste(c, "SELECT b.type::text,b.langage,b.contenu FROM blocs b JOIN cours x ON x.id=b.cours_id WHERE x.niveau_id=? AND x.statut='PUBLIE' ORDER BY x.id,b.position", niveau));
-        resultat.set("exercices", liste(c, "SELECT enonce,code_depart FROM entrainements_niveaux WHERE niveau_id=? AND publie ORDER BY id", niveau));
+        resultat.set("exercices", liste(c, "SELECT enonce,code_depart,categorie,theme FROM entrainements_niveaux WHERE niveau_id=? AND publie ORDER BY id", niveau));
         JsonNode questions = liste(c, "SELECT q.id,q.type::text,q.enonce,q.bareme FROM questions q JOIN tests t ON t.id=q.test_id WHERE t.niveau_id=? AND q.active_pedagogique ORDER BY q.position", niveau);
         for (var question : questions) ((ObjectNode) question).set("propositions", liste(c,
                 "SELECT texte,correcte FROM propositions WHERE question_id=? ORDER BY position", question.path("id").asLong()));
@@ -351,6 +352,8 @@ public final class PostgresPedagogieRepository {
         for(var exercice:exercices) if(!exercice.path("enonce").isTextual() || exercice.path("enonce").asText().isBlank()
                 || exercice.path("enonce").asText().length()>12000 || !exercice.path("code_depart").isTextual()
                 || exercice.path("code_depart").asText().length()>12000) throw new IllegalArgumentException("Exercice invalide.");
+        for(var exercice:exercices)if(!List.of("NON_CLASSE","PRATIQUE","THEORIQUE").contains(exercice.path("categorie").asText("NON_CLASSE"))
+                ||!exercice.path("theme").isMissingNode()&&(!exercice.path("theme").isTextual()||exercice.path("theme").asText().length()>120))throw new IllegalArgumentException("Catégorie ou thème d’exercice invalide.");
         try(var p=c.prepareStatement("SELECT id FROM niveaux WHERE id=? FOR UPDATE")){p.setLong(1,niveau);p.executeQuery().close();}
         try(var p=c.prepareStatement("UPDATE cours SET statut='BROUILLON' WHERE niveau_id=? AND statut='PUBLIE'")){p.setLong(1,niveau);p.executeUpdate();}
         long cours;
@@ -364,8 +367,8 @@ public final class PostgresPedagogieRepository {
             p.setString(5,bloc.path("contenu").asText()); p.executeUpdate();
         }
         try(var p=c.prepareStatement("UPDATE entrainements_niveaux SET publie=FALSE WHERE niveau_id=?")){p.setLong(1,niveau);p.executeUpdate();}
-        for(var exercice:exercices) try(var p=c.prepareStatement("INSERT INTO entrainements_niveaux(niveau_id,enonce,code_depart,publie,cree_par) VALUES(?,?,?,TRUE,?)")) {
-            p.setLong(1,niveau);p.setString(2,exercice.path("enonce").asText());p.setString(3,exercice.path("code_depart").asText());p.setLong(4,acteur);p.executeUpdate();
+        for(var exercice:exercices) try(var p=c.prepareStatement("INSERT INTO entrainements_niveaux(niveau_id,enonce,code_depart,publie,cree_par,categorie,theme) VALUES(?,?,?,TRUE,?,?,?)")) {
+            p.setLong(1,niveau);p.setString(2,exercice.path("enonce").asText());p.setString(3,exercice.path("code_depart").asText());p.setLong(4,acteur);p.setString(5,exercice.path("categorie").asText("NON_CLASSE"));p.setString(6,exercice.path("theme").asText(""));p.executeUpdate();
         }
         audit(c,acteur,"PUBLICATION_COURS_ENTRAINEMENT",niveau);return JSON.createObjectNode().put("ok",true);
     }
@@ -410,6 +413,43 @@ public final class PostgresPedagogieRepository {
         JsonNode lectures=liste(c,"SELECT r.niveau_id,r.etape,r.vu_le FROM lectures_niveaux r JOIN niveaux n ON n.id=r.niveau_id JOIN parcours p ON p.id=n.parcours_id JOIN langages l ON l.id=p.langage_id WHERE r.apprenant_id=? AND l.code=? ORDER BY r.vu_le DESC,r.niveau_id DESC",acteur,d.path("langage").asText());
         for(var lecture:lectures){boolean disponible=false;for(var n:niveaux)if(n.path("id").asLong()==lecture.path("niveau_id").asLong()&&!"VERROUILLE".equals(n.path("etat").asText()))disponible=true;
             if(disponible){resultat.set("reprise",lecture);break;}}
+        return resultat;
+    }
+
+    private static JsonNode catalogueExercices(Connection c,long acteur,JsonNode d) throws SQLException {
+        String langue=d.path("langage").asText("TOUS"),type=d.path("type").asText("TOUS"),theme=d.path("theme").asText("").strip(),recherche=d.path("recherche").asText("").strip();
+        int page=d.path("page").asInt(1);
+        if(!List.of("TOUS","java","python","cpp").contains(langue)||!List.of("TOUS","PRATIQUE","THEORIQUE","NON_CLASSE","QCM").contains(type)
+                ||theme.length()>120||recherche.length()>120||page<1||page>1000000)throw new IllegalArgumentException("Filtres invalides.");
+        String base="""
+            WITH catalogue AS (
+              SELECT e.id,n.id AS niveau_id,n.rang,n.titre AS cours,l.code AS langage,u.nom AS enseignant,e.categorie AS type,
+                coalesce(nullif(e.theme,''),n.titre) AS theme,e.enonce AS apercu,
+                (n.rang=1 OR EXISTS(SELECT 1 FROM progressions g JOIN niveaux avant ON avant.id=g.niveau_id
+                  WHERE g.apprenant_id=? AND g.etat='VALIDE' AND avant.parcours_id=n.parcours_id AND avant.rang=n.rang-1)) AS accessible
+              FROM entrainements_niveaux e JOIN niveaux n ON n.id=e.niveau_id JOIN parcours p ON p.id=n.parcours_id
+              JOIN langages l ON l.id=p.langage_id JOIN parcours_enseignants pe ON pe.parcours_id=p.id
+              JOIN affectations_pedagogiques a ON a.enseignant_id=pe.enseignant_id JOIN utilisateurs u ON u.id=a.enseignant_id
+              WHERE a.apprenant_id=? AND u.actif AND u.statut_inscription='ACCEPTE' AND e.publie AND p.actif AND n.statut='PUBLIE' AND n.archive_le IS NULL
+              UNION ALL
+              SELECT x.id,n.id,n.rang,n.titre,l.code,u.nom,'QCM',n.titre,'Évaluation contenant des QCM — préparation avant démarrage, sujet non affiché ici.',
+                (n.rang=1 OR EXISTS(SELECT 1 FROM progressions g JOIN niveaux avant ON avant.id=g.niveau_id
+                  WHERE g.apprenant_id=? AND g.etat='VALIDE' AND avant.parcours_id=n.parcours_id AND avant.rang=n.rang-1))
+              FROM tests x JOIN niveaux n ON n.id=x.niveau_id JOIN parcours p ON p.id=n.parcours_id JOIN langages l ON l.id=p.langage_id
+              JOIN parcours_enseignants pe ON pe.parcours_id=p.id JOIN affectations_pedagogiques a ON a.enseignant_id=pe.enseignant_id
+              JOIN utilisateurs u ON u.id=a.enseignant_id
+              WHERE a.apprenant_id=? AND u.actif AND u.statut_inscription='ACCEPTE' AND p.actif AND n.statut='PUBLIE' AND n.archive_le IS NULL
+                AND EXISTS(SELECT 1 FROM questions q WHERE q.test_id=x.id AND q.type='QCM' AND q.active_pedagogique)
+            )
+            """;
+        String filtre=" FROM catalogue WHERE (?='TOUS' OR langage=?) AND (?='TOUS' OR type=?) AND position(lower(?) in lower(theme))>0 AND position(lower(?) in lower(concat_ws(' ',cours,enseignant,theme,CASE WHEN accessible THEN apercu ELSE '' END)))>0";
+        Object[] params={acteur,acteur,acteur,acteur,langue,langue,type,type,theme,recherche};
+        long total=liste(c,base+" SELECT count(*) AS total"+filtre,params).path(0).path("total").asLong();
+        long pages=Math.max(1,(total+24)/25);page=(int)Math.min(page,pages);
+        var valeurs=new ArrayList<Object>(Arrays.asList(params));valeurs.add((page-1)*25);
+        ObjectNode resultat=JSON.createObjectNode().put("total",total).put("page",page).put("pages",pages);
+        // Un niveau verrouillé reste visible, mais son énoncé n'est jamais communiqué.
+        resultat.set("exercices",liste(c,base+" SELECT id,niveau_id,rang,cours,langage,enseignant,type,theme,accessible,CASE WHEN accessible THEN left(apercu,600) ELSE 'Validez le niveau précédent pour ouvrir cet exercice.' END AS apercu"+filtre+" ORDER BY langage,rang,niveau_id,type,id LIMIT 25 OFFSET ?",valeurs.toArray()));
         return resultat;
     }
 
