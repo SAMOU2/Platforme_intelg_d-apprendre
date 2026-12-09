@@ -77,3 +77,11 @@ Code `e28483b` : [CI Java/PostgreSQL48317237048](https://github.com/SAMOU2/Platf
 ## Lot15 — création de compte administrateur
 
 Code `5cb1809` : [CI Java/PostgreSQL48317976964](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48317976964) **réussie** ;152 tests structurels Python réussis localement. Le formulaire de création est maintenu jusqu’à confirmation serveur, validation effectuée avant envoi, envoi hors du thread graphique ; erreurs conservant les champs, secret nettoyé à la fermeture. La réception d'un courriel n'est pas une conséquence de cette création directe et n'a pas été testée. Aucune recette physique Windows/NVDA attestée et aucun MSI reconstruit pour ce lot.
+
+## Onglet Exercices — catalogue des formations inscrites
+
+Code `42493a6` : [CI Java/PostgreSQL48326795296](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48326795296) **réussie** ;154 tests Python réussis localement. Tests JDBC : filtrage langue/type/thème, refus rôle enseignant, exclusion après retrait d'affectation, confidentialité des énoncés verrouillés y compris par la recherche et pagination au-delà de25 éléments. Migration25 requise.
+
+L'onglet regroupe les entraînements publiés des formations affectées au compte apprenant et les accès aux évaluations contenant un QCM. Les sujets/corrigés de test ne figurent pas dans le catalogue ; ouvrir un QCM mène à l'étape de préparation. Les exercices pratiques/théoriques sont classés explicitement par l'enseignant dans l'éditeur ; anciens exercices non classés conservés sans supposition. Le thème vide utilise le titre de niveau. Un entraînement ouvre les exercices de son niveau, pas un nouvel essai noté.
+
+Pas de recette graphique humaine attestée, pas de nouvel MSI construit et pas de déploiement sur PC1. Ne pas confondre les QCM d'évaluation avec un nouveau moteur de QCM d'entraînement libre.

@@ -197,7 +197,7 @@ class InscriptionAuxOffresTest(unittest.TestCase):
         for attendu in ['String OFFRES = "offres"', 'String ATELIER = "atelier"',
                         'Map.entry(OFFRES, "Enseignants et inscriptions")',
                         'Map.entry(ATELIER, "Cours, exercices et test")',
-                        'case PARCOURS, OFFRES, ATELIER, COURS, EXERCICE, TEST, RESULTAT, TABLEAU_BORD -> true']:
+                        'case PARCOURS, BANQUE_EXERCICES, OFFRES, ATELIER, COURS, EXERCICE, TEST, RESULTAT, TABLEAU_BORD -> true']:
             with self.subTest(attendu=attendu):
                 self.assertIn(attendu, routeur)
         app = lire('src/main/java/fr/ihm2026/App.java')
