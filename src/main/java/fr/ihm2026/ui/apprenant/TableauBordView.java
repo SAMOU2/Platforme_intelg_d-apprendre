@@ -49,9 +49,23 @@ public class TableauBordView extends BorderPane {
         Runnable charger = () -> {
             relire.setDisable(true);
             fr.ihm2026.core.TaskRunner.run(() -> fr.ihm2026.ui.commun.SuiviPedagogique.appeler(
-                    fr.ihm2026.ui.commun.SuiviPedagogique.demande("niveaux").put("langage", langage.code())), liste -> {
+                    fr.ihm2026.ui.commun.SuiviPedagogique.demande("bilan-parcours").put("langage", langage.code())), bilan -> {
+                var liste=bilan.path("niveaux");
                 relire.setDisable(false);
                 niveaux.getChildren().clear();
+                if(bilan.path("termine").asBoolean()){
+                    Label fin=new Label("Tous les niveaux actuellement publiés de ce parcours sont validés. Consultez vos résultats et revenez sur les cours pour réviser.");fin.setWrapText(true);niveaux.getChildren().add(fin);
+                }
+                JsonNodeReprise: {
+                    var reprise=bilan.path("reprise");
+                    if(reprise.isMissingNode()||reprise.isNull())break JsonNodeReprise;
+                    for(var niveau:liste)if(niveau.path("id").asLong()==reprise.path("niveau_id").asLong()){
+                        Button reprendre=new Button("Reprendre ma dernière consultation — niveau "+niveau.path("rang").asInt());
+                        reprendre.setOnAction(e->{Session.setLangage(langage);Session.setNiveauServeurId(niveau.path("id").asLong());Session.setRangNiveauCourant(niveau.path("rang").asInt());
+                            Session.setEtapeAtelier("EXERCICES".equals(reprise.path("etape").asText())?Session.EtapeAtelier.EXERCICES:Session.EtapeAtelier.COURS);router.go(Router.ATELIER);});
+                        niveaux.getChildren().add(reprendre);break;
+                    }
+                }
                 int valides = 0;
                 java.math.BigDecimal meilleure = null;
                 for (var n : liste) {

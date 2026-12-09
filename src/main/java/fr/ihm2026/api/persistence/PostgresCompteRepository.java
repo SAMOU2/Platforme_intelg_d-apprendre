@@ -445,7 +445,8 @@ public final class PostgresCompteRepository {
                      (SELECT count(*) FROM progressions p WHERE p.apprenant_id=u.id) AS progressions,
                      (SELECT count(*) FROM affectations_pedagogiques a WHERE a.apprenant_id=u.id OR a.enseignant_id=u.id) AS affectations,
                      (SELECT count(*) FROM parcours_enseignants pe WHERE pe.enseignant_id=u.id) AS parcours,
-                     (SELECT count(*) FROM reponses_entrainement r JOIN entrainements_niveaux e ON e.id=r.exercice_id WHERE r.apprenant_id=u.id OR e.cree_par=u.id) AS reponses_exercices
+                     ((SELECT count(*) FROM reponses_entrainement r JOIN entrainements_niveaux e ON e.id=r.exercice_id WHERE r.apprenant_id=u.id OR e.cree_par=u.id)
+                     +(SELECT count(*) FROM lectures_niveaux r JOIN niveaux n ON n.id=r.niveau_id WHERE r.apprenant_id=u.id OR n.cree_par=u.id)) AS reponses_exercices
                     FROM utilisateurs u WHERE lower(u.email)=?
                     """)) {
                 q.setString(1,normaliserEmail(email));
@@ -524,9 +525,10 @@ public final class PostgresCompteRepository {
                              (SELECT count(*) FROM progressions WHERE apprenant_id=?) AS progressions,
                              (SELECT count(*) FROM affectations_pedagogiques WHERE apprenant_id=? OR enseignant_id=?) AS affectations,
                              (SELECT count(*) FROM parcours_enseignants WHERE enseignant_id=?) AS parcours,
-                             (SELECT count(*) FROM reponses_entrainement r JOIN entrainements_niveaux e ON e.id=r.exercice_id WHERE r.apprenant_id=? OR e.cree_par=?) AS reponses_exercices
+                             ((SELECT count(*) FROM reponses_entrainement r JOIN entrainements_niveaux e ON e.id=r.exercice_id WHERE r.apprenant_id=? OR e.cree_par=?)
+                             +(SELECT count(*) FROM lectures_niveaux r JOIN niveaux n ON n.id=r.niveau_id WHERE r.apprenant_id=? OR n.cree_par=?)) AS reponses_exercices
                             """)) {
-                        for (int i=1; i<=9; i++) q.setLong(i, compte.id());
+                        for (int i=1; i<=11; i++) q.setLong(i, compte.id());
                         try (ResultSet r = q.executeQuery()) {
                             r.next();
                             if (r.getLong("copies") + r.getLong("niveaux") + r.getLong("progressions")

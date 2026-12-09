@@ -66,7 +66,7 @@ public final class SuiviPedagogique extends VBox {
         filtres.getChildren().addAll(appliquer,pageAvant,pageApres);
         table.setItems(copiesFiltrees);
         if(enseignant){
-            for(String cle:new String[]{"nom","email","derniere_copie","a_corriger","niveaux_valides","derniere_activite"}) {
+            for(String cle:new String[]{"nom","email","derniere_consultation","derniere_lecture","derniere_copie","a_corriger","niveaux_valides","derniere_activite"}) {
                 TableColumn<JsonNode,String> colonne=new TableColumn<>(cle);
                 colonne.setCellValueFactory(v->new ReadOnlyStringWrapper(v.getValue().path(cle).isNull()?"—":v.getValue().path(cle).asText()));apprenants.getColumns().add(colonne);
             }
@@ -75,7 +75,7 @@ public final class SuiviPedagogique extends VBox {
             voirCopies.setOnAction(e->{if(charge||correctionModifiee){etatBrouillon.setText("Enregistrez la correction avant de changer d’apprenant.");return;}
                 JsonNode eleve=apprenants.getSelectionModel().getSelectedItem();if(eleve==null)return;
                 apprenantFiltre=eleve.path("id").asLong();rechercheCopie.setText(eleve.path("nom").asText());filtreStatut.setValue("Toutes");filtreLangue.setValue("Toutes");charger(true,1);});
-            getChildren().add(new TitledPane("Suivi des apprenants inscrits — activité d’évaluation",new VBox(8,apprenants,voirCopies)));
+            getChildren().add(new TitledPane("Suivi des apprenants — consultations et évaluations",new VBox(8,apprenants,voirCopies)));
         }
         etat.setWrapText(true);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);

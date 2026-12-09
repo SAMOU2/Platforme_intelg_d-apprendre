@@ -65,6 +65,13 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 assertThrows(IllegalArgumentException.class,()->repo.traiter(eArchive,Session.Role.APPRENANT,d("contenus").put("niveau",niveau).put("langage","python")));
                 assertEquals(5,repo.traiter(prof,Session.Role.ENSEIGNANT,d("restaurer-niveau").put("niveau",niveau).put("revisionEdition",4).put("motif","Restauration de test")).path("revisionEdition").asInt());
                 var commencer=d("commencer").put("niveau",niveau).put("langage","python").put("rang",1);
+                var lecture=d("marquer-lecture").put("niveau",niveau).put("langage","python").put("etape","EXERCICES").put("positionCours",0.6).put("positionExercices",0.3);
+                repo.traiter(eleve,Session.Role.APPRENANT,lecture);
+                var bilan=repo.traiter(eleve,Session.Role.APPRENANT,d("bilan-parcours").put("langage","python"));
+                assertFalse(bilan.path("termine").asBoolean());assertEquals(niveau,bilan.path("reprise").path("niveau_id").asLong());
+                assertEquals("EXERCICES",bilan.path("reprise").path("etape").asText());
+                var contenuLecture=repo.traiter(eleve,Session.Role.APPRENANT,d("contenus").put("niveau",niveau).put("langage","python"));
+                assertEquals(0.6,contenuLecture.path("lecture").path("position_cours").asDouble(),0.001);
                 var preparation=repo.traiter(eleve,Session.Role.APPRENANT,d("preparation-test").put("niveau",niveau).put("langage","python"));
                 assertTrue(preparation.path("historique").isEmpty());assertFalse(repo.evaluationEnCours(eleve));
                 long exercice=preparation.path("exercices").path(0).path("id").asLong();
@@ -102,6 +109,8 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 assertEquals(0,repo.traiter(eleve,Session.Role.APPRENANT,page.deepCopy().put("recherche","introuvable-"+suffixe)).path("total").asInt());
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,()->repo.traiter(e,Session.Role.APPRENANT,d("journal-comptes")));
                 assertThrows(IllegalArgumentException.class,()->repo.traiter(e,Session.Role.APPRENANT,page.deepCopy().put("taille",201)));
+                repo.traiter(prof,Session.Role.ENSEIGNANT,d("publier").put("id",copie.path("id").asLong()).put("note",20).put("commentaire","Validation du parcours de test").put("valide",true));
+                assertTrue(repo.traiter(eleve,Session.Role.APPRENANT,d("bilan-parcours").put("langage","python")).path("termine").asBoolean());
             } finally {
                 for(String table:new String[]{"tentatives","affectations_pedagogiques"})try(var q=c.prepareStatement("DELETE FROM "+table+" WHERE apprenant_id=?")){q.setLong(1,eleve);q.executeUpdate();}
                 try(var q=c.prepareStatement("DELETE FROM parcours WHERE id=?")){q.setLong(1,parcours);q.executeUpdate();}

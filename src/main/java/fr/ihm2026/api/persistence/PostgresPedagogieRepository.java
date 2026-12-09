@@ -33,6 +33,8 @@ public final class PostgresPedagogieRepository {
                     case "publier-contenus" -> { droitEdition(c,acteur,role,id(demande,"niveau")); verifierRevisionEdition(c,demande); var resultatPublication = publierContenus(c,acteur,demande); avancerRevisionEdition(c,demande,resultatPublication); yield resultatPublication; }
                     case "sauver-exercice" -> { exiger(role==Session.Role.APPRENANT); yield sauverExercice(c,acteur,demande); }
                     case "preparation-test" -> { exiger(role==Session.Role.APPRENANT); yield preparationTest(c,acteur,demande); }
+                    case "marquer-lecture" -> {exiger(role==Session.Role.APPRENANT);yield marquerLecture(c,acteur,demande);}
+                    case "bilan-parcours" -> {exiger(role==Session.Role.APPRENANT);yield bilanParcours(c,acteur,demande);}
                     case "contenus" -> { exiger(role==Session.Role.APPRENANT); yield contenus(c,acteur,demande); }
                     // L'affectation d'un apprenant n'est plus un acte d'administration : elle
                     // résulte de sa demande d'inscription acceptée par l'enseignant (ou par le
@@ -391,6 +393,26 @@ public final class PostgresPedagogieRepository {
         return resultat;
     }
 
+    private static JsonNode marquerLecture(Connection c,long acteur,JsonNode d) throws SQLException {
+        contenus(c,acteur,d);
+        String etape=d.path("etape").asText();double cours=d.path("positionCours").asDouble(-1),exercices=d.path("positionExercices").asDouble(-1);
+        if(!List.of("COURS","EXERCICES").contains(etape)||!d.path("positionCours").isNumber()||!d.path("positionExercices").isNumber()
+                ||!Double.isFinite(cours)||!Double.isFinite(exercices)||cours<0||cours>1||exercices<0||exercices>1)throw new IllegalArgumentException("Point de reprise invalide.");
+        try(var q=c.prepareStatement("""
+            INSERT INTO lectures_niveaux(apprenant_id,niveau_id,etape,position_cours,position_exercices) VALUES(?,?,?,?,?)
+            ON CONFLICT(apprenant_id,niveau_id) DO UPDATE SET etape=excluded.etape,position_cours=excluded.position_cours,position_exercices=excluded.position_exercices,vu_le=now()
+            """)){q.setLong(1,acteur);q.setLong(2,id(d,"niveau"));q.setString(3,etape);q.setDouble(4,cours);q.setDouble(5,exercices);q.executeUpdate();}
+        return JSON.createObjectNode().put("ok",true);
+    }
+    private static JsonNode bilanParcours(Connection c,long acteur,JsonNode d) throws SQLException {
+        JsonNode niveaux=niveaux(c,acteur,d);int valides=0;for(var n:niveaux)if("VALIDE".equals(n.path("etat").asText()))valides++;
+        ObjectNode resultat=JSON.createObjectNode().put("valides",valides).put("total",niveaux.size()).put("termine",!niveaux.isEmpty() && valides==niveaux.size());resultat.set("niveaux",niveaux);
+        JsonNode lectures=liste(c,"SELECT r.niveau_id,r.etape,r.vu_le FROM lectures_niveaux r JOIN niveaux n ON n.id=r.niveau_id JOIN parcours p ON p.id=n.parcours_id JOIN langages l ON l.id=p.langage_id WHERE r.apprenant_id=? AND l.code=? ORDER BY r.vu_le DESC,r.niveau_id DESC",acteur,d.path("langage").asText());
+        for(var lecture:lectures){boolean disponible=false;for(var n:niveaux)if(n.path("id").asLong()==lecture.path("niveau_id").asLong()&&!"VERROUILLE".equals(n.path("etat").asText()))disponible=true;
+            if(disponible){resultat.set("reprise",lecture);break;}}
+        return resultat;
+    }
+
     private static JsonNode contenus(Connection c,long acteur,JsonNode d) throws SQLException {
         long niveau=id(d,"niveau");
         JsonNode accessibles=niveaux(c,acteur,d); JsonNode selection=null;
@@ -400,6 +422,7 @@ public final class PostgresPedagogieRepository {
         ObjectNode resultat=JSON.createObjectNode();resultat.set("niveau",selection);
         resultat.set("blocs",liste(c,"SELECT b.type,b.langage,b.contenu FROM blocs b JOIN cours x ON x.id=b.cours_id WHERE x.niveau_id=? AND x.statut='PUBLIE' ORDER BY x.id,b.position",niveau));
         resultat.set("exercices",liste(c,"SELECT e.id,e.enonce,e.code_depart,r.reponse,coalesce(r.version,0) AS version FROM entrainements_niveaux e LEFT JOIN reponses_entrainement r ON r.exercice_id=e.id AND r.apprenant_id=? WHERE e.niveau_id=? AND e.publie ORDER BY e.id",acteur,niveau));
+        resultat.set("lecture",liste(c,"SELECT etape,position_cours,position_exercices,vu_le FROM lectures_niveaux WHERE apprenant_id=? AND niveau_id=?",acteur,niveau).path(0));
         return resultat;
     }
 
@@ -719,6 +742,8 @@ public final class PostgresPedagogieRepository {
              (SELECT count(*) FROM tentatives t WHERE t.apprenant_id=u.id AND t.enseignant_id=a.enseignant_id AND t.statut='SOUMISE') AS a_corriger,
              (SELECT count(*) FROM progressions g WHERE g.apprenant_id=u.id AND g.etat='VALIDE') AS niveaux_valides,
              (SELECT max(t.commencee_le) FROM tentatives t WHERE t.apprenant_id=u.id AND t.enseignant_id=a.enseignant_id) AS derniere_activite,
+             (SELECT max(r.vu_le) FROM lectures_niveaux r JOIN niveaux n ON n.id=r.niveau_id WHERE r.apprenant_id=u.id AND n.cree_par=a.enseignant_id) AS derniere_lecture,
+             (SELECT concat(l.code,' · Niveau ',n.rang,' · ',r.etape) FROM lectures_niveaux r JOIN niveaux n ON n.id=r.niveau_id JOIN parcours p ON p.id=n.parcours_id JOIN langages l ON l.id=p.langage_id WHERE r.apprenant_id=u.id AND n.cree_par=a.enseignant_id ORDER BY r.vu_le DESC,r.niveau_id DESC LIMIT 1) AS derniere_consultation,
              coalesce((SELECT concat(l.code,' · Niveau ',n.rang,' · ',t.statut::text) FROM tentatives t JOIN tests x ON x.id=t.test_id
                JOIN niveaux n ON n.id=x.niveau_id JOIN parcours p ON p.id=n.parcours_id JOIN langages l ON l.id=p.langage_id
                WHERE t.apprenant_id=u.id AND t.enseignant_id=a.enseignant_id ORDER BY t.id DESC LIMIT 1),'Pas encore commencé') AS derniere_copie

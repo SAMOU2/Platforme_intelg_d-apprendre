@@ -2,6 +2,7 @@ package fr.ihm2026.ui.apprenant;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import fr.ihm2026.core.Router;
+import fr.ihm2026.core.TaskRunner;
 import fr.ihm2026.core.Session;
 import fr.ihm2026.reseau.Reseau;
 import fr.ihm2026.ui.commun.ActualisationVue;
@@ -54,6 +55,11 @@ public class AtelierNiveauView extends BorderPane {
     private Session.EtapeAtelier etape = Session.EtapeAtelier.COURS;
     /** Étape demandée à l'ouverture : appliquée dès que le niveau est lu sur PC1. */
     private Session.EtapeAtelier etapeDemandee = Session.EtapeAtelier.COURS;
+    private boolean repriseLectureAppliquee;
+    private long niveauLecture;
+    private String langageLecture;
+    private final javafx.animation.PauseTransition delaiLecture=new javafx.animation.PauseTransition(javafx.util.Duration.seconds(2));
+    private final fr.ihm2026.api.service.ClientAuthentificationHttps clientLecture=Reseau.sessionCompteInstallee()?Reseau.sessionAuthentification():null;
     private final java.util.Map<Long,ExerciceSauvegarde> exercicesPrives=new java.util.LinkedHashMap<>();
     private java.util.function.Supplier<String> codeActif=()->"";
     private boolean brouillonModifie;
@@ -64,6 +70,12 @@ public class AtelierNiveauView extends BorderPane {
         this.router = router;
         getStyleClass().add("vue");
         long niveauDemande = Session.niveauServeurId();
+        niveauLecture=niveauDemande;langageLecture=Session.langage().code();
+        delaiLecture.setOnFinished(e->enregistrerLecture());
+        defilementCours.vvalueProperty().addListener((o,a,b)->{if(repriseLectureAppliquee)delaiLecture.playFromStart();});
+        defilementExercices.vvalueProperty().addListener((o,a,b)->{if(repriseLectureAppliquee)delaiLecture.playFromStart();});
+        sceneProperty().addListener((o,a,b)->{if(b==null){delaiLecture.stop();if(repriseLectureAppliquee)enregistrerLecture();}});
+
 
         if (!Reseau.sessionCompteInstallee()) {
             setTop(new EnteteVue("Atelier d'un niveau",
@@ -201,6 +213,14 @@ public class AtelierNiveauView extends BorderPane {
             }
         }
 
+        if(!repriseLectureAppliquee){
+            JsonNode lecture=contenu.path("lecture");
+            javafx.application.Platform.runLater(()->{
+                defilementCours.setVvalue(lecture.path("position_cours").asDouble(0));
+                defilementExercices.setVvalue(lecture.path("position_exercices").asDouble(0));
+                repriseLectureAppliquee=true;delaiLecture.playFromStart();
+            });
+        }
         rafraichirEtapes();
         // L'étape demandée (par exemple « 3 · Test final » depuis le parcours) ne peut être
         // ouverte qu'après la lecture du niveau : c'est elle qui dit si l'étape est prête.
@@ -265,6 +285,13 @@ public class AtelierNiveauView extends BorderPane {
     }
 
     /** Change d'étape sans changer de fenêtre ; le test n'est créé qu'au moment de l'ouvrir. */
+    private void enregistrerLecture(){
+        if(clientLecture==null || niveau==null || etape==Session.EtapeAtelier.TEST)return;
+        var demande=SuiviPedagogique.demande("marquer-lecture").put("niveau",niveauLecture).put("langage",langageLecture).put("etape",etape.name())
+                .put("positionCours",defilementCours.getVvalue()).put("positionExercices",defilementExercices.getVvalue());
+        TaskRunner.run(()->clientLecture.pedagogie(demande),ok->{},erreur->{etat.setText("Point de reprise non confirmé ; le cours reste utilisable. "+erreur.getMessage());});
+    }
+
     private void afficherEtape(Session.EtapeAtelier nouvelle) {
         if (nouvelle == null) {
             return;
@@ -280,6 +307,7 @@ public class AtelierNiveauView extends BorderPane {
         etape = nouvelle;
         etapeDemandee = nouvelle;
         Session.setEtapeAtelier(nouvelle);
+        if(repriseLectureAppliquee && nouvelle!=Session.EtapeAtelier.TEST)delaiLecture.playFromStart();
         for (Button bouton : new Button[] {etapeCours, etapeExercices, etapeTest}) {
             bouton.getStyleClass().remove("btn-primary");
         }

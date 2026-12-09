@@ -173,7 +173,7 @@ class ExercicesEtPreparationStructure(unittest.TestCase):
 
     def test_preparation_is_read_only_and_start_explicit(self):
         text=source('api/persistence/PostgresPedagogieRepository.java')
-        preparation=text.split('private static JsonNode preparationTest',1)[1].split('private static JsonNode contenus',1)[0]
+        preparation=text.split('private static JsonNode preparationTest',1)[1].split('private static JsonNode marquerLecture',1)[0]
         self.assertNotIn('INSERT',preparation)
         vue=source('ui/apprenant/TestServeurView.java')
         self.assertIn('new Button("Commencer ma tentative")',vue)
