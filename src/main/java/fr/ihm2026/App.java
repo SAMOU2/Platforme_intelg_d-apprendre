@@ -24,22 +24,12 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
-/**
- * Point d'entrée du client JavaFX.
- *
- * <p>Depuis la v0.10.0, la fenêtre n'utilise plus le cadre du système : elle est
- * <b>sans décoration</b>, avec ses propres pastilles, une barre de titre unifiée translucide, une
- * barre latérale de navigation et des coins arrondis avec ombre portée — la composition d'une
- * application macOS. Les gestes que le cadre natif offrait (déplacer, redimensionner, agrandir)
- * sont rendus par {@link FenetreOutils}, sinon l'interface serait plus jolie et moins utilisable.</p>
- */
+
 public class App extends Application {
 
     @Override
     public void start(Stage stage) {
-        Locale.setDefault(Locale.FRANCE);   // aussi pour un lancement direct de App (IDE)
-
-        // Polices embarquées : Inter (proche de SF Pro) et JetBrains Mono pour le code.
+        Locale.setDefault(Locale.FRANCE);   
         fr.ihm2026.core.Fonts.charger();
 
         FenetreOutils.installer(stage);
@@ -51,8 +41,7 @@ public class App extends Application {
         hote.getStyleClass().add("hote-fenetre");
         hote.setPadding(new Insets(FenetreOutils.MARGE));
 
-        // Les coins arrondis ne sont pas décoratifs : ils demandent un vrai découpage, sinon les
-        // enfants (barre latérale, contenu) repeignent des angles droits par-dessus le rayon.
+        
         javafx.scene.shape.Rectangle arrondi = new javafx.scene.shape.Rectangle();
         arrondi.setArcWidth(24);
         arrondi.setArcHeight(24);
@@ -62,8 +51,7 @@ public class App extends Application {
 
         StackPane calque = new StackPane(hote);
         calque.getStyleClass().add("calque-fenetre");
-        // La fenêtre s'adapte à l'écran du poste (v0.14.1) : plus grande que l'écran, elle cache
-        // sa barre latérale et le bouton de validation.
+ 
         javafx.geometry.Rectangle2D ecran = javafx.stage.Screen.getPrimary().getVisualBounds();
         int[] taille = Config.tailleFenetre(ecran.getWidth(), ecran.getHeight());
         int[] tailleMin = Config.tailleMinFenetre(ecran.getWidth(), ecran.getHeight());
