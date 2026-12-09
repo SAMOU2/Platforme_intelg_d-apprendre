@@ -74,6 +74,7 @@ public final class ActualisationVue<T> {
             lectureReussie.run();
             T resultat=travail.getValue();
             if(!Objects.equals(precedent,resultat)){precedent=resultat;afficher.accept(resultat);}
+            fr.ihm2026.core.Router.contenuCharge(vue);
         });
         travail.setOnFailed(e -> {
             occupe=false;

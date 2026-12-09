@@ -58,6 +58,7 @@ public class AtelierNiveauView extends BorderPane {
     private boolean remplissage;
 
     public AtelierNiveauView(Router router) {
+        getProperties().put("chargement-en-cours", true);
         this.router = router;
         getStyleClass().add("vue");
         long niveauDemande = Session.niveauServeurId();

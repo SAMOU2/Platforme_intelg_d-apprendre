@@ -54,6 +54,8 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 var publie=repo.traiter(prof,Session.Role.ENSEIGNANT,d("edition-niveau").put("niveau",niveau));
                 assertEquals(2,publie.path("questions").size());
                 assertTrue(publie.path("questions").path(0).path("propositions").path(0).path("correcte").asBoolean());
+                repo.traiter(prof,Session.Role.ENSEIGNANT,d("publier-contenus").put("niveau",niveau).put("revisionEdition",1)
+                        .put("cours","Cours QCM").put("exercice","Exercice QCM").put("code","x=1"));
                 var commencer=d("commencer").put("niveau",niveau).put("langage","python").put("rang",1);
                 var copie=repo.traiter(eleve,Session.Role.APPRENANT,commencer);
                 assertEquals(2,copie.path("questions").size());

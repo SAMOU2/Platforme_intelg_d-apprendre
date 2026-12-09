@@ -32,11 +32,27 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
+      - name: Tester la navigation dans une scène JavaFX Windows
+        shell: pwsh
+        env:
+          IHM_TEST_FX: '1'
+        run: |
+          mvn -B -ntp -Dtest=NavigationFxTest test 2>&1 | Tee-Object -FilePath navigation-fx.log
+          if ($LASTEXITCODE -ne 0) { throw 'Test JavaFX Windows échoué' }
+      - name: Conserver les diagnostics Windows
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics-windows
+          path: |
+            navigation-fx.log
+            target/surefire-reports/
+          if-no-files-found: warn
       - name: Préparer le certificat public
         shell: pwsh
         env:
@@ -71,8 +87,12 @@ jobs:
           $archive = Join-Path $cache 'wix314-binaries.zip'
           New-Item -ItemType Directory -Force -Path $cache | Out-Null
           [IO.File]::WriteAllText($archive, 'archive volontairement incorrecte')
+          # Échec attendu du processus enfant : ne pas transformer stderr en exception PowerShell.
+          $ErrorActionPreference = 'Continue'
           $resultat = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./outils/installateur/creer-installateurs.ps1 -ForcerWiXIntegre -SansTelechargementWiX -CertificatPublic $env:CERTIFICAT_PC1 -EmpreinteSHA256 $env:EMPREINTE_PC1 2>&1 | Out-String
           $code = $LASTEXITCODE
+          $ErrorActionPreference = 'Stop'
+          Write-Host ("::notice::Résultat du contrôle WiX : " + ($resultat -replace "`r?`n",'%0A'))
           if ($code -eq 0 -or $resultat -notmatch 'Archive WiX incorrecte') { throw "Le cache corrompu n'a pas été refusé : $resultat" }
           Remove-Item -LiteralPath $archive -Force
       - name: Construire les trois MSI
@@ -103,3 +123,15 @@ jobs:
             target/installateurs/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7
+      - name: Résumer les tests JavaFX
+        if: always()
+        shell: python
+        run: |
+          import glob, xml.etree.ElementTree as ET
+          for path in glob.glob('target/surefire-reports/TEST-*.xml'):
+              suite=ET.parse(path).getroot()
+              print('::notice::'+str(suite.attrib))
+              for case in suite.findall('testcase'):
+                  for tag in ('failure','error'):
+                      for failure in case.findall(tag):
+                          print('::error::'+case.get('name','')+': '+failure.get('message','').replace('\n','%0A')[:2000])

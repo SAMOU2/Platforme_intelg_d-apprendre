@@ -139,6 +139,7 @@ final class TestServeurView extends BorderPane {
             liste.getChildren().addAll(new Label("Code complémentaire"),code);
             code.setText(sujet.path("code").asText(""));
             restauration = false;
+            Router.contenuCharge(this);
             etatSauvegarde.setText("Réponses restaurées depuis le serveur. Les modifications seront enregistrées automatiquement.");
             etat.setText("Copie #"+copie+" · Vérifiez l’état de sauvegarde avant de quitter. Enregistrer ne soumet pas la copie à l’enseignant.");
             occupe=false;soumettre.setDisable(cartes.isEmpty());abandonner.setDisable(false);

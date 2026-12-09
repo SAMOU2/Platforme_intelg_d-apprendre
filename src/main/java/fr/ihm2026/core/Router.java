@@ -213,9 +213,20 @@ public final class Router {
         defilementsARestaurer = cible.defilements();
         afficher(cible.route());
     }
+    /** Une vue asynchrone signale sa première lecture réussie, après construction du contenu. */
+    public static void contenuCharge(javafx.scene.Node vue) {
+        vue.getProperties().put("chargement-en-cours", false);
+        Object restauration = vue.getProperties().remove("restaurer-defilement");
+        if (restauration instanceof Runnable action) javafx.application.Platform.runLater(action);
+    }
+
     private static void parcourirDefilements(javafx.scene.Node noeud,
             java.util.function.Consumer<javafx.scene.control.ScrollPane> action) {
-        if (noeud instanceof javafx.scene.control.ScrollPane scroll) action.accept(scroll);
+        if (noeud instanceof javafx.scene.control.ScrollPane scroll) {
+            action.accept(scroll);
+            if (scroll.getContent() != null) parcourirDefilements(scroll.getContent(), action);
+            return;
+        }
         if (noeud instanceof Parent parent) for (var enfant : parent.getChildrenUnmodifiable()) parcourirDefilements(enfant, action);
     }
 
@@ -288,13 +299,17 @@ public final class Router {
                 Session.rangNiveauCourant(), Session.etapeAtelier(), java.util.List.of());
         var positions = defilementsARestaurer;
         defilementsARestaurer = java.util.List.of();
-        javafx.application.Platform.runLater(() -> {
-            if (vue.getScene() != scene) return;
-            int[] index = {0};
-            parcourirDefilements(vue, scroll -> {
-                if (index[0] < positions.size()) scroll.setVvalue(positions.get(index[0]++));
+        if (!positions.isEmpty()) {
+            vue.getProperties().put("restaurer-defilement", (Runnable) () -> {
+                if (vue.getScene() != scene) return;
+                vue.applyCss(); vue.layout();
+                int[] index = {0};
+                parcourirDefilements(vue, scroll -> {
+                    if (index[0] < positions.size()) scroll.setVvalue(positions.get(index[0]++));
+                });
             });
-        });
+            if (!Boolean.TRUE.equals(vue.getProperties().get("chargement-en-cours"))) contenuCharge(vue);
+        }
         fr.ihm2026.ui.commun.Accessibilite.region(vue, "Écran : " + TITRES.getOrDefault(route, Config.APP_NAME));
         contenu.getChildren().add(vue);
         if (StyleVisuel.estRetro()) {
