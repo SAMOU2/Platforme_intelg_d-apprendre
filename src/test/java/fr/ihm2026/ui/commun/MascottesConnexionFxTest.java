@@ -28,6 +28,18 @@ class MascottesConnexionFxTest {
                 var yeux=mascottes.lookupAll(".mascotte-yeux");assertEquals(8,yeux.size());
                 var afficher=(ToggleButton)champ.getChildren().get(1);var afficherConfirmation=(ToggleButton)champConfirmation.getChildren().get(1);
                 yeux.forEach(o->assertEquals(1,o.getScaleY(),.001));
+                // Vérifier le trajet réel sans attente ni dépendance au débit d’images.
+                double[] depart=new double[8];java.util.Arrays.fill(depart,42);
+                var geste=mascottes.creerCouverture(depart,true);
+                assertEquals(560,geste.getTotalDuration().toMillis(),.001);
+                geste.play();geste.pause();geste.jumpTo(javafx.util.Duration.millis(280));
+                var mains=mascottes.lookupAll(".mascotte-main");
+                mains.forEach(m->{assertTrue(m.isVisible());assertTrue(m.getTranslateY()>0 && m.getTranslateY()<42);assertFalse(m.isManaged());});
+                double[] milieu=mains.stream().mapToDouble(javafx.scene.Node::getTranslateY).toArray();
+                geste.stop();
+                var retour=mascottes.creerCouverture(milieu,false);
+                retour.play();retour.pause();retour.jumpTo(javafx.util.Duration.millis(560));
+                mains.forEach(m->assertEquals(42,m.getTranslateY(),.001));retour.stop();
                 afficher.setSelected(true);
                 assertEquals(8,mascottes.lookupAll(".mascotte-main").size());
                 mascottes.lookupAll(".mascotte-main").forEach(m->{assertTrue(m.isVisible());assertEquals(0,m.getTranslateY(),.001);});

@@ -67,9 +67,11 @@ final class MascottesConnexion extends VBox {
         }
         // Deux mains au premier plan ; chaque paume couvre entièrement un œil.
         for(double position:new double[]{x-espacement,x+espacement}){
-            Rectangle bras=new Rectangle(-3,0,6,24);bras.setArcWidth(6);bras.setArcHeight(6);bras.getStyleClass().add(couleur);
-            Circle paume=new Circle(8);paume.getStyleClass().add(couleur);
+            Rectangle bras=new Rectangle(-3,0,6,24);bras.setArcWidth(6);bras.setArcHeight(6);bras.getStyleClass().addAll(couleur,"mascotte-bras-contour");
+            Circle paume=new Circle(8);paume.getStyleClass().addAll(couleur,"mascotte-paume-contour");
             Group main=new Group(bras,paume);main.getStyleClass().add("mascotte-main");
+            // Les mains décoratives ne participent pas aux mesures de mise en page à chaque frame.
+            main.setManaged(false);
             main.setLayoutX(position);main.setLayoutY(y);main.setTranslateY(42);main.setVisible(false);
             mains.add(main);personnage.getChildren().add(main);
         }
@@ -118,17 +120,29 @@ final class MascottesConnexion extends VBox {
         reaction.setOnFinished(e->{reinitialiserCorps();danser();});Animations.suivre(reaction);reaction.play();
     }
     void protegerSaisie(boolean proteger){
+        if(secret==proteger)return;
+        // Capturer la pose AVANT le nettoyage : un clic rapide inverse le geste sans saut.
+        double[] depart=mains.stream().mapToDouble(Group::getTranslateY).toArray();
         secret=proteger;synchroniser();
-        if(proteger && Animations.actives() && getScene()!=null && fenetre!=null && fenetre.isShowing()){
-            couverture=new Timeline();
-            for(Group main:mains){
-                main.setTranslateY(42);
-                couverture.getKeyFrames().addAll(
-                    new KeyFrame(Duration.ZERO,new KeyValue(main.translateYProperty(),42)),
-                    new KeyFrame(Duration.millis(280),new KeyValue(main.translateYProperty(),0,Interpolator.EASE_BOTH)));
-            }
+        if(Animations.actives() && isVisible() && getScene()!=null && fenetre!=null && fenetre.isShowing()){
+            couverture=creerCouverture(depart,proteger);
+            couverture.setOnFinished(e->{
+                mains.forEach(m->m.setVisible(secret));
+            });
             Animations.suivre(couverture);couverture.play();
         }
+    }
+    /** Une timeline commune, uniquement des translations ; accélération et freinage progressifs. */
+    Timeline creerCouverture(double[] depart,boolean proteger){
+        Timeline animation=new Timeline();
+        for(int i=0;i<mains.size();i++){
+            Group main=mains.get(i);main.setVisible(true);main.setTranslateY(depart[i]);
+            animation.getKeyFrames().addAll(
+                new KeyFrame(Duration.ZERO,new KeyValue(main.translateYProperty(),depart[i])),
+                new KeyFrame(Duration.millis(560),new KeyValue(main.translateYProperty(),proteger?0:42,
+                        Interpolator.SPLINE(.4,0,.2,1))));
+        }
+        return animation;
     }
     private void synchroniser(){
         Animations.arreter(couverture);
