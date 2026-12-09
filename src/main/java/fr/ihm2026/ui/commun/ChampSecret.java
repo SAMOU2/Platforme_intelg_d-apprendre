@@ -6,6 +6,16 @@ import javafx.scene.layout.*;
 /** Le PasswordField reste la source unique ; aucune persistance du secret. */
 public final class ChampSecret {
     private ChampSecret() { }
+    private static final Object CLE_REVELE = new Object();
+
+    /** État de révélation uniquement : aucun accès au contenu du mot de passe. */
+    public static javafx.beans.property.ReadOnlyBooleanProperty reveleProperty(PasswordField secret) {
+        return etatRevele(secret).getReadOnlyProperty();
+    }
+    private static javafx.beans.property.ReadOnlyBooleanWrapper etatRevele(PasswordField secret) {
+        return (javafx.beans.property.ReadOnlyBooleanWrapper) secret.getProperties().computeIfAbsent(
+                CLE_REVELE, cle -> new javafx.beans.property.ReadOnlyBooleanWrapper(false));
+    }
     public static HBox envelopper(PasswordField secret) {
         return envelopper(secret, false);
     }
@@ -29,6 +39,7 @@ public final class ChampSecret {
             voir.setGraphic(oeil);
             voir.getStyleClass().add("connexion-secret-bouton");
         }
+        etatRevele(secret).bind(voir.selectedProperty());
         voir.setAccessibleText("Afficher : " + nom(secret));
         voir.disableProperty().bind(secret.disableProperty());
         voir.getStyleClass().add("secret-visibilite");

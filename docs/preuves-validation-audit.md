@@ -99,3 +99,7 @@ Code `06d5fc8` : [CI Java/PostgreSQL48336474973](https://github.com/SAMOU2/Platf
 ### Corps des mascottes en mouvement
 
 Code `ac2cc64` : [CI Java/PostgreSQL48338566458](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48338566458) **réussie** ;163 tests Python réussis localement. Balancement/rebonds décalés ajoutés, corps jaune regroupé avec son pied. Cycles finis revenant à zéro, animations suivies par le registre global et arrêt/réinitialisation sur pause, sortie et saisie secrète. La CI ne constitue pas une validation visuelle de la fluidité sous Windows ; aucun nouveau MSI généré.
+
+### Correction révélation du mot de passe / yeux des mascottes
+
+Code `95829f5` : [CI Java/PostgreSQL48340740903](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48340740903) **réussie** ;164 tests Python réussis localement. Les yeux suivent désormais l’état Afficher/Masquer des champs mot de passe et confirmation, pas leur focus. Fermés tant qu’au moins un secret reste révélé, même en cliquant ailleurs ; ouverts si tous sont masqués. ChampSecret expose seulement un booléen en lecture seule. Les tests structurels couvrent le branchement et les réinitialisations existantes sur désactivation/masquage/détachement. Recette graphique Windows non effectuée ; pas de nouveau MSI.

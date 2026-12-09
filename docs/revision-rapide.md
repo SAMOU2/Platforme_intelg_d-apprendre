@@ -51,7 +51,7 @@ notés professeur reste à choix unique dans cette livraison : pas de modificati
 silencieuse du format des copies existantes.
 
 La connexion reçoit des personnages vectoriels colorés inspirés de la référence
-utilisateur, avec clignements doux, yeux fermés au focus des champs secrets,
+utilisateur, avec clignements doux, yeux fermés lorsque les champs secrets sont révélés,
 pause explicite et retrait du décor sur fenêtre étroite. Aucun caractère saisi
 n’est lu par le décor ; arrêt à la sortie et respect du mouvement réduit.
 
@@ -60,7 +60,7 @@ n’est lu par le décor ; arrêt à la sortie et respect du mouvement réduit.
 Le décor suit la seconde référence utilisateur : silhouettes violette inclinée,
 noire, orange en demi-disque et jaune, à gauche du formulaire existant. Les yeux
 suivent le pointeur sans consommer les événements, sauf pause, mouvement réduit
-ou focus secret. Le gestionnaire de mouvement est détaché à la sortie de scène.
+ou mot de passe affiché en clair. Le gestionnaire de mouvement est détaché à la sortie de scène.
 Les contrôles inscription, activation PIN, récupération, renvoi du code et
 configuration réseau ne sont ni supprimés ni remplacés. Aucun fournisseur de
 connexion externe fictif n’est ajouté. Sur petite largeur, seul le décor disparaît.
@@ -70,6 +70,14 @@ connexion externe fictif n’est ajouté. Sur petite largeur, seul le décor dis
 Les corps se balancent légèrement autour d’un pivot au sol et effectuent de petits
 rebonds décalés (2–7 pixels), en complément des yeux. Le pied jaune fait désormais
 partie du même groupe que son corps pour éviter une séparation pendant le mouvement.
-Les cycles reviennent à une position neutre. Pause, saisie d’un secret, retrait de
+Les cycles reviennent à une position neutre. Révélation d’un secret, retrait de
 la scène et fenêtre masquée arrêtent les mouvements et réinitialisent les corps.
 Le mode mouvement réduit global arrête aussi les animations suivies.
+
+### Confidentialité : correction de la logique des yeux
+
+Les yeux se ferment lorsque le bouton œil révèle le mot de passe (ou sa
+confirmation), y compris après perte de focus. Ils se rouvrent quand tous les
+champs secrets sont masqués. Le focus du PasswordField masqué ne les ferme plus.
+`ChampSecret` expose seulement une propriété booléenne en lecture seule liée au
+bouton Afficher/Masquer ; le décor n’a jamais accès à la valeur du secret.
