@@ -128,3 +128,13 @@ int main() {
         self.assertIn('getReadOnlyProperty()',field)
         for cleanup in ('if (b) voir.setSelected(false)','if (!b) voir.setSelected(false)','if (b == null) voir.setSelected(false)'):
             self.assertIn(cleanup,field)
+
+    def test_authentication_reactions_use_server_result_not_error_text(self):
+        login=(ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
+        self.assertIn('refus.codeHttp()==401',login)
+        self.assertIn('mascottes.reagirAuthentification(false)',login)
+        self.assertIn('mascottes.reagirAuthentification(true)',login)
+        decor=(ROOT/'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
+        self.assertIn('acceptee?corps.translateYProperty():corps.translateXProperty()',decor)
+        self.assertIn('Animations.arreter(reaction)',decor)
+        self.assertIn('Animations.suivre(reaction)',decor)

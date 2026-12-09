@@ -708,7 +708,7 @@ public final class ClientAuthentificationHttps implements AutoCloseable {
                     ? erreur.asText()
                     : "Le service d'authentification a refusé la demande (HTTP "
                             + reponse.statusCode() + ").";
-            throw new ErreurAuthentification(message);
+            throw new ErreurAuthentification(message, reponse.statusCode());
         }
         return resultat;
     }
@@ -884,13 +884,17 @@ public final class ClientAuthentificationHttps implements AutoCloseable {
     public static final class ErreurAuthentification extends RuntimeException {
 
         private static final long serialVersionUID = 1L;
+        private final int codeHttp;
+        public int codeHttp() { return codeHttp; }
 
         public ErreurAuthentification(String message) {
-            super(message);
+            super(message);codeHttp=0;
         }
-
+        public ErreurAuthentification(String message, int codeHttp) {
+            super(message);this.codeHttp=codeHttp;
+        }
         public ErreurAuthentification(String message, Throwable cause) {
-            super(message, cause);
+            super(message, cause);codeHttp=0;
         }
     }
 }

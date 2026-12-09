@@ -113,3 +113,9 @@ Le binding booléen temporaire précédent pouvait être collecté : les dépend
 - Premier lancement Windows48343526959 échoué avant tests à cause du sélecteur PowerShell non cité ; relance corrigée réussie.
 - Trois MSI construits/installés/inspectés/désinstallés sur runner jetable. [Artefact16304333040](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48343725735/artifacts/16304333040) : CA éphémère, TEST NON DISTRIBUABLES sur PC1 réel. Aucun téléchargement local ni déploiement utilisateur attesté.
 - Ce test ciblé n'est pas une recette NVDA ni la validation complète de l'écran de connexion en situation réelle.
+
+### Réactions au résultat de connexion
+
+Code `d51b691` : [CI Java/PostgreSQL48346097880](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48346097880) **réussie** ;165 tests Python réussis localement. Les réponses HTTP401 lors de connexion/validation de code déclenchent un mouvement horizontal « non ». Les identifiants acceptés (challenge e-mail ou session directe) et le code confirmé déclenchent un mouvement vertical « oui ». Une erreur réseau/TLS/HTTP503 ne déclenche pas le rejet d’identifiants. Le statut HTTP est conservé dans l’exception sans dépendre du libellé serveur.
+
+Réaction280ms, état neutre final, respect du mouvement réduit, fermeture des yeux inchangée si un secret est révélé. La navigation après succès n’attend pas le décor : une session directe peut quitter la scène avant que le hochement soit visible entièrement. La réaction ne remplace jamais les messages ni la validation du code e-mail. Test JavaFX étendu pour vérifier que ces réactions ne rouvrent pas les yeux en mode mouvement réduit ; cette extension n’a pas été exécutée sous Windows dans ce lot. Aucun nouvel installateur généré.

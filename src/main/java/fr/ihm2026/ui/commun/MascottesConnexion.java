@@ -20,7 +20,7 @@ final class MascottesConnexion extends VBox {
     private final List<Circle> pupilles=new ArrayList<>();
     private final List<Group> personnages=new ArrayList<>();
     private final List<javafx.scene.transform.Rotate> inclinaisons=new ArrayList<>();
-    private Timeline danse;
+    private Timeline danse,reaction;
     private boolean secret;
     // La propriété conserve fortement la liaison, contrairement à un binding local
     // observé seulement par ses dépendances (listeners faibles JavaFX).
@@ -91,9 +91,25 @@ final class MascottesConnexion extends VBox {
         }
         danse.setOnFinished(e->{reinitialiserCorps();danser();});Animations.suivre(danse);danse.play();
     }
+    /** Retour du serveur uniquement ; ne change ni les yeux ni la décision d’accès. */
+    void reagirAuthentification(boolean acceptee){
+        Animations.arreter(reaction);Animations.arreter(danse);reinitialiserCorps();
+        if(!Animations.actives()||!isVisible()||getScene()==null||fenetre==null||!fenetre.isShowing())return;
+        reaction=new Timeline();
+        for(Group corps:personnages){
+            var axe=acceptee?corps.translateYProperty():corps.translateXProperty();
+            reaction.getKeyFrames().addAll(
+                new KeyFrame(Duration.ZERO,new KeyValue(axe,0)),
+                new KeyFrame(Duration.millis(70),new KeyValue(axe,acceptee?4:-5,Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(140),new KeyValue(axe,acceptee?0:5,Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(210),new KeyValue(axe,acceptee?4:-4,Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(280),new KeyValue(axe,0,Interpolator.EASE_BOTH)));
+        }
+        reaction.setOnFinished(e->{reinitialiserCorps();danser();});Animations.suivre(reaction);reaction.play();
+    }
     void protegerSaisie(boolean proteger){secret=proteger;synchroniser();}
     private void synchroniser(){
-        Animations.arreter(danse);reinitialiserCorps();
+        Animations.arreter(reaction);Animations.arreter(danse);reinitialiserCorps();
         pupilles.forEach(p->{p.setTranslateX(0);p.setTranslateY(0);});
         rythme.stop();gestes.forEach(Animations::arreter);gestes.clear();yeux.forEach(o->o.setScaleY(secret?.12:1));
         if(!secret&&Animations.actives()&&isVisible()&&getScene()!=null&&fenetre!=null&&fenetre.isShowing()){
