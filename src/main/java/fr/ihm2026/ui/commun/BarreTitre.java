@@ -33,6 +33,7 @@ public class BarreTitre extends HBox {
     private final Label iconeTheme = new Label();
     private javafx.animation.Animation mouvementBouton;
     private boolean changementTheme;
+    private boolean themeAutorise = true;
 
     private final Router router;
     private final Stage stage;
@@ -77,6 +78,8 @@ public class BarreTitre extends HBox {
             style.setText(retro ? "▚" : "▞");
             feux.setVisible(!retro);
             feux.setManaged(!retro);
+            style.getTooltip().setText(retro?"Style rétro actif — revenir au style moderne":"Passer au style rétro (old school)");
+            actualiserVisibiliteTheme();
             retroActif.run();
         });
 
@@ -86,6 +89,7 @@ public class BarreTitre extends HBox {
         theme.getStyleClass().add("bouton-apparence");
         actualiserInfoTheme();
         theme.setOnAction(e -> animerTheme());
+        theme.setId("bouton-theme");actualiserVisibiliteTheme();
 
         Region espace = new Region();
         HBox.setHgrow(espace, Priority.ALWAYS);
@@ -117,8 +121,13 @@ public class BarreTitre extends HBox {
 
     /** Le thème de connexion est fixe ; le réglage reste disponible après connexion. */
     public void afficherBoutonTheme(boolean afficher) {
-        theme.setVisible(afficher);
-        theme.setManaged(afficher);
+        themeAutorise = afficher;
+        actualiserVisibiliteTheme();
+    }
+
+    private void actualiserVisibiliteTheme() {
+        boolean visible=themeAutorise && !StyleVisuel.estRetro();
+        theme.setVisible(visible);theme.setManaged(visible);
     }
 
     /** Nomme l'action réellement disponible, au lieu d'un libellé générique afficher/masquer. */
@@ -233,14 +242,17 @@ public class BarreTitre extends HBox {
         Button fermer = pastille("feu-rouge", "Fermer", () -> {
             if (router.peutQuitterVue()) stage.close();
         });
-        Button reduire = pastille("feu-jaune", "Réduire", () -> stage.setIconified(true));
+        Button reduire = pastille("feu-jaune", "Réduire dans la barre des tâches", () -> stage.setIconified(true));
         Button agrandir = pastille("feu-vert", "Agrandir",
                 () -> FenetreOutils.basculerAgrandissement(stage));
-        // Les symboles au survol sont posés en CSS (.feux:hover .feu) ; ils ne doivent pas peser sur
-        // la largeur du bouton, sinon les pastilles rondes deviennent des rectangles.
+        fermer.setId("fenetre-fermer");reduire.setId("fenetre-reduire");agrandir.setId("fenetre-agrandir");
+        Runnable nomAgrandir=()->{
+            String action=stage.isMaximized()?"Restaurer la taille de la fenêtre":"Agrandir la fenêtre";
+            agrandir.setText(stage.isMaximized()?"▣":"□");agrandir.setAccessibleText(action);agrandir.getTooltip().setText(action);
+        };
+        stage.maximizedProperty().addListener((o,a,b)->nomAgrandir.run());nomAgrandir.run();
         for (Button feu : java.util.List.of(fermer, reduire, agrandir)) {
-            feu.setMaxSize(22, 22);
-            feu.setMinSize(22, 22);
+            feu.setMaxSize(28, 28);feu.setMinSize(28, 28);feu.setPrefSize(28,28);
         }
         HBox feux = new HBox(8, fermer, reduire, agrandir);
         feux.getStyleClass().add("feux");
