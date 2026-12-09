@@ -140,6 +140,12 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 assertThrows(IllegalStateException.class, () -> repo.traiter(responsable, Session.Role.ENSEIGNANT, sujet));
 
                 final long e=eleve,p=prof,a=autre;
+                var journal=repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,d("journal-comptes").put("page",1));
+                assertTrue(journal.path("total").asLong()>0);assertTrue(journal.path("evenements").isArray());
+                var journalVide=repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,d("journal-comptes").put("recherche","inexistant-"+suffixe));
+                assertEquals(0,journalVide.path("total").asLong());
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,()->repo.traiter(p,Session.Role.ENSEIGNANT,d("journal-comptes")));
+
                 assertThrows(IllegalStateException.class,() -> repo.traiter(e,Session.Role.APPRENANT,d("commencer").put("niveau",niveau).put("langage","python").put("rang",1)));
                 // L'affectation n'est plus un acte d'administration : l'apprenant s'inscrit à
                 // l'offre de l'enseignant, qui accepte (ou dont le bot accepte la demande).
