@@ -26,7 +26,7 @@ class BarreTitreFxTest {
                 Button fermer=(Button)racine.lookup("#fenetre-fermer"),reduire=(Button)racine.lookup("#fenetre-reduire"),agrandir=(Button)racine.lookup("#fenetre-agrandir");
                 assertEquals("×",fermer.getText());assertEquals("−",reduire.getText());assertEquals("□",agrandir.getText());
                 Color rouge=(Color)fermer.getBackground().getFills().getFirst().getFill();assertTrue(rouge.getRed()>.8 && rouge.getGreen()<.6,"Fond rouge sans survol, pas un bouton blanc");
-                assertTrue(fermer.getTextFill().getOpacity()>.9);
+                assertTrue(((Color)fermer.getTextFill()).getOpacity()>.9);
                 Button style=(Button)racine.lookup(".bouton-style"),theme=(Button)racine.lookup("#bouton-theme");
                 barre.afficherBoutonTheme(true);assertTrue(theme.isVisible());
                 style.fire();assertTrue(StyleVisuel.estRetro());assertFalse(theme.isVisible());assertFalse(theme.isManaged());
