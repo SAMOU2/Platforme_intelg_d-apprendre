@@ -115,3 +115,14 @@ int main() {
         self.assertIn('new javafx.scene.transform.Rotate(0,x,260)',source)
         self.assertIn('personnageJaune.getChildren().add(1,piedJaune)',source)
         self.assertNotIn('danse.setCycleCount(Animation.INDEFINITE)',source)
+
+    def test_mascot_eyes_follow_password_reveal_not_masked_field_focus(self):
+        login=(ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
+        self.assertIn('ChampSecret.reveleProperty(motDePasse).or(ChampSecret.reveleProperty(confirmationMotDePasse))',login)
+        self.assertIn('secretRevele.addListener((o,a,b)->mascottes.protegerSaisie(b))',login)
+        self.assertNotIn('motDePasse.isFocused()||confirmationMotDePasse.isFocused()',login)
+        field=(ROOT/'src/main/java/fr/ihm2026/ui/commun/ChampSecret.java').read_text()
+        self.assertIn('etatRevele(secret).bind(voir.selectedProperty())',field)
+        self.assertIn('getReadOnlyProperty()',field)
+        for cleanup in ('if (b) voir.setSelected(false)','if (!b) voir.setSelected(false)','if (b == null) voir.setSelected(false)'):
+            self.assertIn(cleanup,field)
