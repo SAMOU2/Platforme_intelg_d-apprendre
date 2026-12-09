@@ -3,6 +3,9 @@ import collections
 import json
 import pathlib
 import unittest
+import shutil
+import subprocess
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DATA = ROOT / 'src/main/resources/fr/ihm2026/revision/exercices.json'
@@ -51,3 +54,24 @@ class RevisionRapideTest(unittest.TestCase):
         self.assertEqual(2,scope['compter_voyelles']('Java'))
         self.assertEqual({'a':2,'b':1},scope['frequences'](['a','b','a']))
         self.assertEqual(-2,scope['maximum']([-8,-2,-5]))
+
+    @unittest.skipUnless(shutil.which('g++'), 'Compilateur C++ indisponible')
+    def test_cpp_practice_reference_solutions(self):
+        snippets = '\n'.join(x['corrige'] for x in self.items if x['langage']=='cpp' and x['type']=='PRATIQUE')
+        code = '#include <cassert>\n' + snippets + r"""
+int main() {
+    assert(est_pair(4)); assert(!est_pair(7));
+    assert(somme(4)==10); assert(somme(0)==0);
+    assert(compter_positifs({-2,0,3,1})==2);
+    assert(compter("banana",'a')==3);
+    int a=2,b=5; echanger(a,b); assert(a==5 && b==2);
+    assert(maximum({-8,-2,-5})==-2);
+}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            source = pathlib.Path(tmp)/'revision.cpp'
+            binary = pathlib.Path(tmp)/'revision'
+            source.write_text(code, encoding='utf-8')
+            result = subprocess.run(['g++','-std=c++20','-Wall','-Wextra','-pedantic',str(source),'-o',str(binary)],capture_output=True,text=True,timeout=30)
+            self.assertEqual(0,result.returncode,result.stderr)
+            subprocess.run([str(binary)],check=True,timeout=5)

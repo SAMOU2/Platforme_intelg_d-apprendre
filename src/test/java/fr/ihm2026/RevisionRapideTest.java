@@ -25,4 +25,30 @@ class RevisionRapideTest {
             for(String langue:List.of("python","java","cpp"))for(String type:List.of("QCM","PRATIQUE","THEORIQUE"))assertEquals(6,comptes.get(langue+":"+type).intValue());
         }
     }
+    @Test void corrigesPratiquesJavaCompilentEtDonnentLesResultatsAttendus(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dossier) throws Exception {
+        StringBuilder code=new StringBuilder("public class CorrigesRevision {\n");
+        try(var in=getClass().getResourceAsStream("/fr/ihm2026/revision/exercices.json")){
+            assertNotNull(in);
+            for(var item:new ObjectMapper().readTree(in))if("java".equals(item.path("langage").asText())&&"PRATIQUE".equals(item.path("type").asText()))code.append(item.path("corrige").asText()).append('\n');
+        }
+        code.append("}");
+        var fichier=dossier.resolve("CorrigesRevision.java");java.nio.file.Files.writeString(fichier,code);
+        var compilateur=javax.tools.ToolProvider.getSystemJavaCompiler();assertNotNull(compilateur);
+        assertEquals(0,compilateur.run(null,null,null,"-encoding","UTF-8","-d",dossier.toString(),fichier.toString()));
+        try(var chargeur=new java.net.URLClassLoader(new java.net.URL[]{dossier.toUri().toURL()})){
+            Class<?> classe=chargeur.loadClass("CorrigesRevision");
+            assertEquals(true,invoquer(classe,"estPair",new Class<?>[]{int.class},4));
+            assertEquals(false,invoquer(classe,"estPair",new Class<?>[]{int.class},7));
+            assertEquals(10,invoquer(classe,"somme",new Class<?>[]{int.class},4));
+            assertEquals(0,invoquer(classe,"somme",new Class<?>[]{int.class},0));
+            assertEquals(2,invoquer(classe,"compterPositifs",new Class<?>[]{int[].class},new int[]{-2,0,3,1}));
+            assertEquals(3,invoquer(classe,"compter",new Class<?>[]{String.class,char.class},"banana",'a'));
+            assertEquals(List.of(3,1),invoquer(classe,"positifs",new Class<?>[]{List.class},List.of(-2,0,3,1)));
+            assertEquals(-2,invoquer(classe,"maximum",new Class<?>[]{int[].class},new int[]{-8,-2,-5}));
+        }
+    }
+    private static Object invoquer(Class<?> classe,String nom,Class<?>[] types,Object... arguments) throws Exception {
+        var methode=classe.getDeclaredMethod(nom,types);methode.setAccessible(true);return methode.invoke(null,arguments);
+    }
+
 }
