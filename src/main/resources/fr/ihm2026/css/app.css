@@ -1181,11 +1181,13 @@
 .dialogue {
     -fx-padding: 6;
 }
+/* Panneau interne plat : l'ombre d'élévation appartient à la fenêtre,
+   pas au formulaire contenu dans chaque dialogue (tous thèmes). */
 .dialogue > .content {
     -fx-background-color: -color-surface;
     -fx-background-radius: 14;
     -fx-padding: 18;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.28), 30, 0.15, 0, 10);
+    -fx-effect: none;
 }
 
 /* Le dégradé du parent reste visible derrière le formulaire défilant. */

@@ -257,5 +257,15 @@ class BanqueExercicesStructure(unittest.TestCase):
         self.assertIn('categorie',source('ui/commun/EditeurStructure.java'))
         self.assertIn('theme',source('ui/commun/EditeurStructure.java'))
 
+class DialoguesSansOmbreStructure(unittest.TestCase):
+    def test_shared_dialog_content_is_flat(self):
+        css=(ROOT/'src/main/resources/fr/ihm2026/css/app.css').read_text(encoding='utf-8')
+        content=css.split('.dialogue > .content {',1)[1].split('}',1)[0]
+        self.assertIn('-fx-effect: none;',content)
+        self.assertNotIn('dropshadow',content)
+        window=css.split('.fenetre {',1)[1].split('}',1)[0]
+        self.assertIn('dropshadow',window)
+        self.assertIn('pane.getStyleClass().add("dialogue")',source('ui/commun/Dialogue.java'))
+
 if __name__ == '__main__':
     unittest.main()
