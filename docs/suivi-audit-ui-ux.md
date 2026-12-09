@@ -173,3 +173,5 @@ Voir [preuves et liens CI](preuves-validation-audit.md), [matrice69](matrice-aud
 ### Complément lot11 — historique et file des copies
 
 Filtres statut/langage/recherche dans l'historique chargé, dates de remise/publication, nombre de résultats, sélection restaurée par identifiant après actualisation. La file professeur démarre sur SOUMISE ; « Toutes » permet de retrouver les copies publiées et annulées. Les filtres sont bloqués pendant une correction non enregistrée ou une opération. Cela ne constitue pas encore une pagination serveur complète de l'historique ni un tableau d'activité des apprenants.
+
+Validation lot11 : 145 tests Python réussis. [CI Java/PostgreSQL du commit31eb6d2](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48309348802) réussie : compilation et suite complète sur migrations01–21. Aucun nouveau MSI ni essai humain Windows/NVDA dans ce lot. Les MSI de recette du lot10 ne contiennent pas ces nouveaux changements.

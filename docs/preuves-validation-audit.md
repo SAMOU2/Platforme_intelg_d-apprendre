@@ -43,3 +43,9 @@ Le test de navigation utilise des vues de test pour isoler le routeur. Il n'ouvr
 ## Bilan PDF
 
 [Matrice exhaustive des 69 constats](matrice-audit-69.md) : **8 corrigés côté code, 50 partiels, 11 ouverts**. Aucun constat n'est déclaré accepté par recette humaine. Ce bilan remplace toute impression antérieure que l'ensemble du PDF était terminé.
+
+## Mise à jour — lot11
+
+[CI du commit31eb6d2](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48309348802) réussie après ajout des réponses privées par exercice, de la préparation explicite et des filtres de copies. **145 tests Python réussis**. Le scénario JDBC QCM vérifie aussi la lecture préparatoire sans création de tentative et la sauvegarde/relecture/conflit d'une réponse d'exercice. Migration21 requise. Recette graphique et nouveau MSI non réalisés pour ce lot ; les artefacts MSI ci-dessus correspondent au code antérieur.
+
+La matrice actuelle passe à **8 corrigés côté code, 51 partiels, 10 ouverts** : le pré-écran test est maintenant partiellement traité. Cela ne clôt pas les autres chantiers.
