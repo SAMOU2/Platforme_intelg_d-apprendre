@@ -174,7 +174,10 @@ final class TestServeurView extends BorderPane {
             etatSauvegarde.setText("Réponses restaurées depuis le serveur. Les modifications seront enregistrées automatiquement.");
             etat.setText("Copie #"+copie+" · Vérifiez l’état de sauvegarde avant de quitter. Enregistrer ne soumet pas la copie à l’enseignant.");
             occupe=false;soumettre.setDisable(cartes.isEmpty());abandonner.setDisable(false);
-        },erreur -> {occupe=false;etat.setText(erreur.getMessage());});
+        },erreur -> {occupe=false;etat.setText(erreur.getMessage());
+            Button reessayer=new Button("Réessayer le démarrage / la reprise");
+            reessayer.setOnAction(e->{reessayer.setDisable(true);demarrer(router,niveauSelectionne,langueSelectionnee,rangSelectionne);});liste.getChildren().add(reessayer);
+        });
     }
     private void modifierReponse() {
         if (restauration || occupe) return;

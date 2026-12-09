@@ -659,7 +659,7 @@ public class ComptesView extends BorderPane {
             for(var ligne:impact) {
                 possible &= ligne.path("suppressionPossible").asBoolean();
                 details.append("\n").append(ligne.path("nom").asText()).append(" <").append(ligne.path("email").asText()).append(">\n");
-                for(String champ:List.of("copies","niveaux","progressions","affectations","parcours")) details.append(champ).append(" : ").append(ligne.path(champ).asLong()).append(" · ");
+                for(String champ:List.of("copies","niveaux","progressions","affectations","parcours","reponses_exercices")) details.append(champ).append(" : ").append(ligne.path(champ).asLong()).append(" · ");
                 if(!ligne.path("archiveLe").isNull())details.append("\nARCHIVÉ le ").append(ligne.path("archiveLe").asText()).append(" — ").append(ligne.path("motifArchive").asText());
                 details.append("\nApprenants concernés (50 premiers maximum) :\n");
                 for(var personne:ligne.path("apprenantsAffectes"))details.append("• ").append(personne.asText()).append("\n");

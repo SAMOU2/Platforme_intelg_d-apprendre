@@ -444,7 +444,8 @@ public final class PostgresCompteRepository {
                      (SELECT count(*) FROM niveaux n WHERE n.cree_par=u.id) AS niveaux,
                      (SELECT count(*) FROM progressions p WHERE p.apprenant_id=u.id) AS progressions,
                      (SELECT count(*) FROM affectations_pedagogiques a WHERE a.apprenant_id=u.id OR a.enseignant_id=u.id) AS affectations,
-                     (SELECT count(*) FROM parcours_enseignants pe WHERE pe.enseignant_id=u.id) AS parcours
+                     (SELECT count(*) FROM parcours_enseignants pe WHERE pe.enseignant_id=u.id) AS parcours,
+                     (SELECT count(*) FROM reponses_entrainement r JOIN entrainements_niveaux e ON e.id=r.exercice_id WHERE r.apprenant_id=u.id OR e.cree_par=u.id) AS reponses_exercices
                     FROM utilisateurs u WHERE lower(u.email)=?
                     """)) {
                 q.setString(1,normaliserEmail(email));
@@ -453,7 +454,7 @@ public final class PostgresCompteRepository {
                     java.util.Map<String,Object> ligne=new java.util.LinkedHashMap<>();
                     for(String champ:List.of("nom","email","role")) ligne.put(champ,r.getString(champ));
                     long liens=0;
-                    for(String champ:List.of("copies","niveaux","progressions","affectations","parcours")) {long valeur=r.getLong(champ);ligne.put(champ,valeur);liens+=valeur;}
+                    for(String champ:List.of("copies","niveaux","progressions","affectations","parcours","reponses_exercices")) {long valeur=r.getLong(champ);ligne.put(champ,valeur);liens+=valeur;}
                     ligne.put("archiveLe",r.getString("archive_le"));ligne.put("motifArchive",r.getString("motif_archive"));
                     ligne.put("suppressionPossible",liens==0 && r.getString("archive_le")==null);
                     List<String> personnes=new ArrayList<>();
@@ -522,17 +523,18 @@ public final class PostgresCompteRepository {
                              (SELECT count(*) FROM niveaux WHERE cree_par=?) AS niveaux,
                              (SELECT count(*) FROM progressions WHERE apprenant_id=?) AS progressions,
                              (SELECT count(*) FROM affectations_pedagogiques WHERE apprenant_id=? OR enseignant_id=?) AS affectations,
-                             (SELECT count(*) FROM parcours_enseignants WHERE enseignant_id=?) AS parcours
+                             (SELECT count(*) FROM parcours_enseignants WHERE enseignant_id=?) AS parcours,
+                             (SELECT count(*) FROM reponses_entrainement r JOIN entrainements_niveaux e ON e.id=r.exercice_id WHERE r.apprenant_id=? OR e.cree_par=?) AS reponses_exercices
                             """)) {
-                        for (int i=1; i<=7; i++) q.setLong(i, compte.id());
+                        for (int i=1; i<=9; i++) q.setLong(i, compte.id());
                         try (ResultSet r = q.executeQuery()) {
                             r.next();
                             if (r.getLong("copies") + r.getLong("niveaux") + r.getLong("progressions")
-                                    + r.getLong("affectations") + r.getLong("parcours") > 0)
+                                    + r.getLong("affectations") + r.getLong("parcours") + r.getLong("reponses_exercices") > 0)
                                 throw new IllegalStateException("Suppression refusée pour " + compte.email()
                                         + " : " + r.getLong("copies") + " copie(s), " + r.getLong("niveaux") + " niveau(x), "
                                         + r.getLong("progressions") + " progression(s), " + r.getLong("affectations")
-                                        + " affectation(s), " + r.getLong("parcours") + " parcours. Aucun compte du lot n’a été supprimé. "
+                                        + " affectation(s), " + r.getLong("reponses_exercices") + " réponse(s) d’exercice, " + r.getLong("parcours") + " parcours. Aucun compte du lot n’a été supprimé. "
                                         + "Désactivez ce compte pour préserver les données ; un transfert/archivage doit être traité séparément.");
                         }
                     }
