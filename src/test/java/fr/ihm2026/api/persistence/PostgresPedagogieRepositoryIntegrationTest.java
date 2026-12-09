@@ -32,6 +32,8 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 eleve=inserer(c,sql,"Élève QCM","eleve-qcm-"+suffixe+"@example.org","APPRENANT");
                 parcours=inserer(c,"INSERT INTO parcours(langage_id,libelle) SELECT id,? FROM langages WHERE code='python' RETURNING id","QCM "+suffixe);
                 long niveau=inserer(c,"INSERT INTO niveaux(parcours_id,rang,titre,seuil,statut,cree_par) VALUES(?,1,'QCM',12,'PUBLIE',?) RETURNING id",parcours,prof);
+                try(var q=c.prepareStatement("INSERT INTO parcours_enseignants(enseignant_id,langage_id,parcours_id) SELECT ?,langage_id,id FROM parcours WHERE id=?")){q.setLong(1,prof);q.setLong(2,parcours);q.executeUpdate();}
+
                 try(var q=c.prepareStatement("INSERT INTO affectations_pedagogiques(apprenant_id,enseignant_id,affecte_par) VALUES(?,?,?)")){q.setLong(1,eleve);q.setLong(2,prof);q.setLong(3,prof);q.executeUpdate();}
                 var publication=d("preparer-test").put("niveau",niveau).put("revisionEdition",0).put("dureeMinutes",30);
                 var questions=publication.putArray("questions");

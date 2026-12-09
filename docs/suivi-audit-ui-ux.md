@@ -193,3 +193,9 @@ Validation lot12 : **147 tests Python réussis**, [compilation et suite Java/Pos
 - Migration23 : brouillons privés d'offres par professeur/langage avec version optimiste. Enregistrement, reprise explicite, aperçu de contenu (pas une simulation de demande individuelle), protection sortie/changement de langue, champs figés pendant l'envoi.
 - Tests JDBC étendus pour dates invalides, révision obsolète, archivage/restauration et confidentialité/conflits des brouillons d'offres.
 - Bilan/reprise de parcours et suivi des lectures de cours non réalisés par ces changements. Recette graphique, NVDA, SMTP réel non exécutés.
+
+### Complément lot13 — bilan, reprise et consultations
+
+Migration24 : dernière consultation et positions cours/exercices enregistrées par compte/niveau. Bouton de reprise dans le tableau de bord de chaque langage ; reprise proposée seulement si le niveau est encore autorisé et déverrouillé. Bilan de fin basé sur les validations publiées de tous les niveaux actuellement visibles, sans déclarer terminé un parcours vide. Le suivi professeur distingue consultation et activité d'évaluation. Une consultation n'est pas une preuve de maîtrise ni une durée de travail mesurée.
+
+Les positions de lecture sont sauvegardées après2 secondes d'inactivité et à la sortie si possible ; une panne peut empêcher le dernier point de reprise d'être confirmé. Pas de garantie de reprise d'une question de test par ce mécanisme. Les tests JDBC vérifient positions, étape, bilan avant/après validation humaine.

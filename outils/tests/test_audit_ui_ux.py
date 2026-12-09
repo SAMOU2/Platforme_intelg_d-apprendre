@@ -195,5 +195,20 @@ class HistoriqueServeurStructure(unittest.TestCase):
         self.assertIn('FROM journal_audit j LEFT JOIN utilisateurs',text)
         self.assertIn('new JournalComptesView()',source('ui/admin/ComptesView.java'))
 
+class CycleOffresRepriseStructure(unittest.TestCase):
+    def test_archive_keeps_records_and_guards_prerequisites(self):
+        text=source('api/persistence/PostgresPedagogieRepository.java')
+        self.assertIn('suivants_publies',text)
+        self.assertIn('copies_ouvertes',text)
+        self.assertIn('n.archive_le IS NULL',text)
+        self.assertIn('archiver-niveau',source('ui/enseignant/GestionNiveauxView.java'))
+
+    def test_private_offer_and_resume_are_explicit(self):
+        text=source('api/persistence/PostgresPedagogieRepository.java')
+        self.assertIn('WHERE brouillons_offres.version=? RETURNING version',text)
+        self.assertIn('!niveaux.isEmpty() && valides==niveaux.size()',text)
+        self.assertIn('Reprendre le brouillon privé',source('ui/enseignant/OffreEnseignantView.java'))
+        self.assertIn('Reprendre ma dernière consultation',source('ui/apprenant/TableauBordView.java'))
+
 if __name__ == '__main__':
     unittest.main()

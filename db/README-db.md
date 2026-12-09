@@ -372,3 +372,18 @@ par apprenant et identifiant d'exercice, version optimiste pour éviter les
 retirant de la publication sans effacer les anciennes réponses. Pas de note
 ni d'exécution automatique. L'accès au niveau et l'exercice publié sont
 revérifiés à chaque écriture.
+
+### Migrations22–24 — cycle, offres privées et reprise
+
+Appliquer22-cycle-niveaux.sql,23-brouillons-offres.sql et24-lectures-reprise.sql
+avant de démarrer cette version. Sauvegarder la base au préalable.
+
+- Les archives de niveaux ne suppriment ni contenu, ni copies, ni progressions.
+  Le retrait d'un prérequis publié est refusé tant que ses suivants restent publiés.
+- Les dates du niveau bornent l'accès aux tests : elles ne déclenchent pas une
+  publication automatique et ne masquent pas le cours hors période.
+- Les brouillons d'offres sont privés par auteur/langage et versionnés. Leur
+  sauvegarde ne publie rien ; la reprise est explicite.
+- Les consultations conservent étape et positions de lecture par compte/niveau.
+  Elles indiquent une consultation, pas la preuve d'un apprentissage achevé.
+  Le bilan est calculé sur les validations publiées du parcours actuellement accessible.
