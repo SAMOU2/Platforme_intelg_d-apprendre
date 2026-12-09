@@ -223,13 +223,13 @@ final class OffreEnseignantView extends VBox {
                             + "ce sont les informations lues par les apprenants avant de s'inscrire.");
             return;
         }
-        if (bot.isSelected() && !Dialogue.confirmer(getScene().getWindow(),
-                "Activer l'acceptation automatique ?",
-                "Le bot accordera l'accès à vos cours publiés dès la réception d'une demande, sans "
-                        + "attente de votre décision. Vous gardez la liste de ces acceptations et "
-                        + "pouvez désactiver le bot à tout moment.", "Activer le bot")) {
-            return;
-        }
+        String contexte=offre.path("langage").asText()+" — « "+texteTitre+" »";
+        String changement="Publication de "+contexte+".\n"
+                +"Inscriptions : "+(offre.path("ouverte").asBoolean()?"ouvertes":"fermées")+" → "+(ouverte.isSelected()?"ouvertes":"fermées")+".\n"
+                +"Admission : "+(offre.path("auto_acceptation").asBoolean()?"automatique":"sur décision enseignante")+" → "+(bot.isSelected()?"automatique":"sur décision enseignante")+".\n"
+                +(ouverte.isSelected()?(bot.isSelected()?"Les nouvelles demandes seront acceptées automatiquement.":"Les nouvelles demandes attendront votre décision."):"Aucune nouvelle demande ne pourra être envoyée sur cette offre.")
+                +"\nLes accès existants ne sont pas retirés et les demandes déjà en attente ne sont pas décidées par cette publication.";
+        if(!Dialogue.confirmer(getScene().getWindow(),"Publier cette offre et ses règles ?",changement,"Publier "+offre.path("langage").asText()))return;
         occupe = true;
         bloquer(true);
         publier.setDisable(true);
@@ -243,9 +243,9 @@ final class OffreEnseignantView extends VBox {
                 .put("ouverte", ouverte.isSelected());
         TaskRunner.run(() -> SuiviPedagogique.appeler(requete), resultat -> {
             Notifications.afficher(getScene() == null ? null : getScene().getWindow(),
-                    Notifications.Type.SUCCES, bot.isSelected()
-                            ? "Offre publiée : le bot accepte désormais les demandes immédiatement."
-                            : "Offre publiée : les demandes attendront votre décision.");
+                    Notifications.Type.SUCCES, "Offre publiée : "+contexte+" · "+(ouverte.isSelected()
+                            ? (bot.isSelected()?"inscriptions ouvertes, admission automatique.":"inscriptions ouvertes, admission sur décision enseignante.")
+                            : "inscriptions fermées ; accès existants conservés."));
             sale=false;occupe=false;bloquer(false);charger();
         }, erreur -> {
             occupe = false;

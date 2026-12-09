@@ -210,5 +210,22 @@ class CycleOffresRepriseStructure(unittest.TestCase):
         self.assertIn('Reprendre le brouillon privé',source('ui/enseignant/OffreEnseignantView.java'))
         self.assertIn('Reprendre ma dernière consultation',source('ui/apprenant/TableauBordView.java'))
 
+class AdmissionsFinitionsStructure(unittest.TestCase):
+    def test_refusal_preserves_input_until_server_confirmation(self):
+        text=source('ui/enseignant/DemandesInscriptionView.java')
+        self.assertIn('filtre.setValue("En attente")',text)
+        self.assertIn('if(occupe)return;',text)
+        self.assertIn('motifs.put(identifiant,b)',text)
+        self.assertIn('confirmer.addEventFilter',text)
+        self.assertIn('e.consume();if(envoi[0])return;',text)
+        self.assertIn('Refus non confirmé. Motif conservé.',text)
+        self.assertIn('lire(d,"motif")',text)
+
+    def test_offer_confirmation_names_scope_and_preserves_existing_access(self):
+        text=source('ui/enseignant/OffreEnseignantView.java')
+        self.assertIn('Publier cette offre et ses règles ?',text)
+        self.assertIn('Les accès existants ne sont pas retirés',text)
+        self.assertIn('inscriptions fermées ; accès existants conservés.',text)
+
 if __name__ == '__main__':
     unittest.main()
