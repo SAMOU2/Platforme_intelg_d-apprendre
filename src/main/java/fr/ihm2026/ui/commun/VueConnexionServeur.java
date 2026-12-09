@@ -819,7 +819,7 @@ public class VueConnexionServeur extends StackPane {
         return switch (role) {
             case ENSEIGNANT -> Router.RESULTATS;
             case ADMINISTRATEUR -> Router.COMPTES;
-            default -> Router.PARCOURS;
+            default -> Router.TABLEAU_BORD;
         };
     }
 

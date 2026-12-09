@@ -20,12 +20,14 @@ public final class BanqueExercicesView extends VBox {
     private boolean occupe;
     public BanqueExercicesView(Router router){
         super(10);
+        appliquer.getStyleClass().add("btn-primary");ouvrir.getStyleClass().add("btn-primary");
+        precedent.getStyleClass().add("btn-secondaire");suivant.getStyleClass().add("btn-secondaire");
         getChildren().add(new EnteteVue("Exercices de mes formations","Entraînements et accès aux évaluations QCM des formations auxquelles vous êtes inscrit. Les prérequis des niveaux restent applicables."));
         langue.getItems().addAll("Toutes les langues","C++","Java","Python");langue.setValue("Toutes les langues");langue.setAccessibleText("Filtrer par langue");
         type.getItems().addAll("Tous les types","QCM (évaluation)","Exercice pratique","Théorique","Non classé");type.setValue("Tous les types");type.setAccessibleText("Filtrer par type d’exercice");
         theme.setPromptText("Thème : boucles, tableaux…");theme.setAccessibleText("Thème, contient le texte saisi");
         recherche.setPromptText("Rechercher un cours, un enseignant, un énoncé…");recherche.setAccessibleText("Recherche d’exercices");
-        Button reset=new Button("Réinitialiser");reset.setOnAction(e->{langue.setValue("Toutes les langues");type.setValue("Tous les types");theme.clear();recherche.clear();page=1;charger();});
+        Button reset=new Button("Réinitialiser");reset.getStyleClass().add("btn-secondaire");reset.setOnAction(e->{langue.setValue("Toutes les langues");type.setValue("Tous les types");theme.clear();recherche.clear();page=1;charger();});
         reset.disableProperty().bind(appliquer.disableProperty());langue.disableProperty().bind(appliquer.disableProperty());type.disableProperty().bind(appliquer.disableProperty());theme.disableProperty().bind(appliquer.disableProperty());recherche.disableProperty().bind(appliquer.disableProperty());
         appliquer.setOnAction(e->{page=1;charger();});recherche.setOnAction(e->appliquer.fire());theme.setOnAction(e->appliquer.fire());
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);table.setPrefHeight(300);table.setPlaceholder(new Label("Aucun exercice. Vérifiez vos filtres et vos inscriptions acceptées."));

@@ -28,6 +28,8 @@ public final class SuiviPedagogique extends VBox {
     private final Label identiteCopie = new Label("Sélectionnez une copie pour lire les réponses.");
     private final FlowPane accesQuestions = new FlowPane(6, 6);
     private final ScrollPane lecture = new ScrollPane();
+    private final SplitPane espaceCopies=new SplitPane();
+    private final VBox lecteurCopie=new VBox(10);
     private final VBox cartesReponses = new VBox(10);
     private final Label etat = new Label();
     private final Button actualiser = new Button("Actualiser");
@@ -75,7 +77,7 @@ public final class SuiviPedagogique extends VBox {
             voirCopies.setOnAction(e->{if(charge||correctionModifiee){etatBrouillon.setText("Enregistrez la correction avant de changer d’apprenant.");return;}
                 JsonNode eleve=apprenants.getSelectionModel().getSelectedItem();if(eleve==null)return;
                 apprenantFiltre=eleve.path("id").asLong();rechercheCopie.setText(eleve.path("nom").asText());filtreStatut.setValue("Toutes");filtreLangue.setValue("Toutes");charger(true,1);});
-            getChildren().add(new TitledPane("Suivi des apprenants — consultations et évaluations",new VBox(8,apprenants,voirCopies)));
+            TitledPane suiviApprenants=new TitledPane("Suivi des apprenants — consultations et évaluations",new VBox(8,apprenants,voirCopies));suiviApprenants.setExpanded(false);getChildren().add(suiviApprenants);
         }
         etat.setWrapText(true);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
@@ -137,9 +139,24 @@ public final class SuiviPedagogique extends VBox {
         publier.setOnAction(e -> corriger(true,enseignant));
         lecture.setContent(new VBox(12, cartesReponses, detail));
         lecture.setFitToWidth(true);
-        lecture.setPrefViewportHeight(340);
-        getChildren().addAll(actualiser,filtres,etat,table,identiteCopie,accesQuestions,lecture,correction);
-        VBox.setVgrow(lecture,Priority.ALWAYS);
+        lecture.setPrefViewportHeight(460);lecture.setMinWidth(0);lecteurCopie.setMinWidth(230);
+        Button lectureLarge=new Button("Lecture des réponses en grand");lectureLarge.getStyleClass().add("btn-primary");
+        lectureLarge.setOnAction(e->{var copie=table.getSelectionModel().getSelectedItem();if(copie==null){etat.setText("Sélectionnez une copie avant de lire ses réponses.");return;}
+            // Déplace la zone de lecture, pas les données : correction/brouillon restent attachés à la même copie.
+            Dialog<ButtonType> dialogue=new Dialog<>();dialogue.initOwner(getScene().getWindow());dialogue.setResizable(true);dialogue.setTitle(identiteCopie.getText());
+            espaceCopies.getItems().remove(lecteurCopie);
+            dialogue.getDialogPane().setContent(lecteurCopie);dialogue.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+            dialogue.getDialogPane().setPrefSize(getScene().getWindow().getWidth()*.92,getScene().getWindow().getHeight()*.88);
+            Dialogue.appliquerTheme(dialogue.getDialogPane(),getScene().getWindow());
+            try{dialogue.showAndWait();}finally{dialogue.getDialogPane().setContent(null);espaceCopies.getItems().add(Math.min(1,espaceCopies.getItems().size()),lecteurCopie);}
+        });
+        lecteurCopie.getChildren().addAll(identiteCopie,accesQuestions,lecture);VBox.setVgrow(lecture,Priority.ALWAYS);
+        VBox listeCopies=new VBox(8,new Label("Copies — sélectionnez un apprenant"),table);listeCopies.setMinWidth(190);VBox.setVgrow(table,Priority.ALWAYS);
+        espaceCopies.getItems().addAll(listeCopies,lecteurCopie);
+        if(enseignant){ScrollPane formulaire=new ScrollPane(correction);formulaire.setFitToWidth(true);formulaire.setMinWidth(230);espaceCopies.getItems().add(formulaire);}
+        espaceCopies.setDividerPositions(.25,.76);espaceCopies.setMinHeight(300);
+        getChildren().addAll(new FlowPane(8,8,actualiser,lectureLarge),filtres,etat,espaceCopies);VBox.setVgrow(espaceCopies,Priority.ALWAYS);
+        widthProperty().addListener((o,a,b)->{boolean compact=b.doubleValue()<1050;espaceCopies.setOrientation(compact?javafx.geometry.Orientation.VERTICAL:javafx.geometry.Orientation.HORIZONTAL);espaceCopies.setDividerPositions(compact?.23:.25,compact?.73:.76);});
         charger(enseignant);
     }
     private void modifierCorrection() {
@@ -294,7 +311,12 @@ public final class SuiviPedagogique extends VBox {
                 });
                 reponse.setAccessibleText("Réponse de l’étudiant à la question " + numero);
                 reponse.getStyleClass().add("reponse-etudiant");
-                VBox carte = new VBox(12, entete, enonce, new Separator(), statut, reponse, copier);
+                if("CODE".equals(q.path("type").asText()))reponse.getStyleClass().add("reponse-code");
+                Button agrandir=new Button("Lire cette réponse en grand");agrandir.getStyleClass().add("btn-primary");
+                String contexte="Copie #"+copie.path("id").asText()+" · Question "+numero+" — "+q.path("enonce").asText();
+                agrandir.setOnAction(e->ReponseEtendue.lire(getScene().getWindow(),contexte,contenuReponse));
+                TitledPane sujetRepliable=new TitledPane("Énoncé de la question",enonce);sujetRepliable.setExpanded(false);
+                VBox carte = new VBox(12, entete, statut, reponse, new FlowPane(8,8,agrandir,copier),sujetRepliable);
                 carte.setMinHeight(Region.USE_PREF_SIZE);
                 carte.getStyleClass().addAll("card", "carte-reponse");
                 carte.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("manquante"), manquante);

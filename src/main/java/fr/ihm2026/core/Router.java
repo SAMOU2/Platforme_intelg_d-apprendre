@@ -383,7 +383,7 @@ public final class Router {
         switch (Session.role()) {
             case ENSEIGNANT -> go(RESULTATS);
             case ADMINISTRATEUR -> go(COMPTES);
-            default -> go(PARCOURS);
+            default -> go(TABLEAU_BORD);
         }
     }
 

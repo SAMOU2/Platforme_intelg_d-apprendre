@@ -2,6 +2,7 @@ package fr.ihm2026.ui.apprenant;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.ihm2026.ui.commun.ReponseEtendue;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -23,7 +24,7 @@ final class RevisionRapideView extends VBox {
         langue.getItems().addAll("Toutes les langues","C++","Java","Python");langue.setValue("Toutes les langues");langue.setAccessibleText("Langue des révisions");
         type.getItems().addAll("Tous les types","QCM","Pratique","Théorique");type.setValue("Tous les types");type.setAccessibleText("Type de révision");
         recherche.setPromptText("Thème ou mot-clé…");recherche.setAccessibleText("Rechercher une révision par thème, titre ou énoncé");
-        Button reset=new Button("Réinitialiser les filtres");reset.setOnAction(e->{langue.setValue("Toutes les langues");type.setValue("Tous les types");recherche.clear();});
+        Button reset=new Button("Réinitialiser les filtres");reset.getStyleClass().add("btn-secondaire");reset.setOnAction(e->{langue.setValue("Toutes les langues");type.setValue("Tous les types");recherche.clear();});
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);table.setPrefHeight(210);table.setPlaceholder(new Label("Aucune révision pour ces filtres."));
         for(String[] c:new String[][]{{"langage","Langue"},{"type","Type"},{"theme","Thème"},{"titre","Exercice"},{"dureeMinutes","Minutes conseillées"}}){
             TableColumn<JsonNode,String> col=new TableColumn<>(c[1]);col.setCellValueFactory(v->new ReadOnlyStringWrapper(libelle(v.getValue(),c[0])));table.getColumns().add(col);
@@ -57,6 +58,7 @@ final class RevisionRapideView extends VBox {
         Label enonce=new Label(n.path("enonce").asText());enonce.setWrapText(true);
         Label resultat=new Label();resultat.setWrapText(true);resultat.setFocusTraversable(true);
         Button verifier=new Button("QCM".equals(n.path("type").asText())?"Vérifier ma réponse":"Voir une proposition de corrigé");
+        verifier.getStyleClass().add("btn-primary");
         TextArea corrige=new TextArea();corrige.setEditable(false);corrige.setWrapText(true);corrige.setPrefRowCount(7);corrige.setAccessibleText("Corrigé expliqué de la révision");corrige.setVisible(false);corrige.setManaged(false);
         question.getChildren().addAll(titre,enonce);
         if("QCM".equals(n.path("type").asText())){
@@ -87,9 +89,9 @@ final class RevisionRapideView extends VBox {
                 corrige.setText(n.path("corrige").asText());corrige.setVisible(true);corrige.setManaged(true);resultat.requestFocus();
             });
         }else{
-            TextArea reponse=new TextArea(brouillons.getOrDefault(id,""));reponse.setWrapText(true);reponse.setPrefRowCount(6);reponse.setAccessibleText("Votre essai pour "+n.path("titre").asText());reponse.setPromptText("Écrivez votre essai avant de consulter le corrigé…");
+            TextArea reponse=new TextArea(brouillons.getOrDefault(id,""));reponse.setWrapText(true);reponse.setPrefRowCount(10);reponse.getStyleClass().add("reponse-redaction");reponse.setAccessibleText("Votre essai pour "+n.path("titre").asText());reponse.setPromptText("Écrivez votre essai avant de consulter le corrigé…");
             if("PRATIQUE".equals(n.path("type").asText()))reponse.setStyle("-fx-font-family: monospace;");
-            reponse.textProperty().addListener((o,a,b)->brouillons.put(id,b));question.getChildren().add(reponse);
+            reponse.textProperty().addListener((o,a,b)->brouillons.put(id,b));question.getChildren().addAll(ReponseEtendue.bouton(reponse,enonce.getText()),reponse);
             verifier.setOnAction(e->{if(reponse.getText().isBlank()){resultat.setText("Essayez d’abord de répondre, même brièvement.");reponse.requestFocus();return;}
                 corrige.setText(n.path("corrige").asText());corrige.setVisible(true);corrige.setManaged(true);resultat.setText("Comparez votre réponse : d’autres solutions peuvent être correctes. Aucune exécution ni notation automatique.");resultat.requestFocus();});
         }
