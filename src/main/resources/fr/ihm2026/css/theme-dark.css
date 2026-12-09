@@ -171,3 +171,9 @@
     -color-mascotte-oeil: #ffffff;
     -color-mascotte-pupille: #26313c;
 }
+
+.root {
+    -color-mascotte-violette: #6c20ff;
+    -color-mascotte-noire: #17191f;
+    -color-mascotte-orange: #ff8b23;
+}

@@ -94,3 +94,14 @@ int main() {
         login=(ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
         self.assertIn('widthProperty().greaterThanOrEqualTo(1000)',login)
         self.assertIn('protegerSaisie',login)
+
+    def test_geometric_login_keeps_account_and_recovery_controls(self):
+        login=(ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
+        for control in ('Créer un compte','Activer mon compte avec le PIN reçu','motDePasseOublie.setOnAction','renvoyerConnexion.setOnAction','connexion-parametres-reseau','codeInvitation','confirmationMotDePasse'):
+            self.assertIn(control,login)
+        decor=(ROOT/'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
+        for silhouette in ('mascotte-violette','mascotte-noire','mascotte-orange','mascotte-jaune'):
+            self.assertIn(silhouette,decor)
+        self.assertIn('removeEventHandler',decor)
+        self.assertIn('pause||secret||!Animations.actives()',decor)
+        self.assertNotIn('consume()',decor)

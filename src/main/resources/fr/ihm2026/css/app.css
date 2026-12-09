@@ -1733,3 +1733,8 @@
 .mascotte-jaune { -fx-fill: -color-mascotte-jaune; }
 .mascotte-oeil { -fx-fill: -color-mascotte-oeil; }
 .mascotte-pupille { -fx-fill: -color-mascotte-pupille; }
+
+/* Composition géométrique de l’accueil ; les formulaires métier restent inchangés. */
+.mascotte-violette { -fx-fill: -color-mascotte-violette; }
+.mascotte-noire { -fx-fill: -color-mascotte-noire; }
+.mascotte-orange { -fx-fill: -color-mascotte-orange; }
