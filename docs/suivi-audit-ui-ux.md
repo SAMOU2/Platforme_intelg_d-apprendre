@@ -207,3 +207,9 @@ Les positions de lecture sont sauvegardées après2 secondes d'inactivité et à
 - Publication d’offre : confirmation ciblée langage/titre et avant/après ouverture/admission ; explication des accès existants et demandes en attente ; succès correct pour une offre fermée même si le bot reste configuré.
 - Matrice :8 corrigés côté code /58 partiels /3 ouverts. Constats44/47 désormais partiels, pas acceptés.
 - Pas de nouvelle preuve de recette QCM métier, NVDA, SMTP ou déploiement PC1. Les MSI de test52c0419 ne contiennent pas ce lot14.
+
+## Lot15 — création de compte persistante
+
+Le dialogue administrateur reste ouvert pendant la validation et l'envoi asynchrone. Validation nom/e-mail/rôle et mot de passe12 points de code minimum/72 octets UTF-8 maximum, sans fermer le formulaire. Une erreur conserve les saisies dans la fenêtre et invite à vérifier l'annuaire en cas de réponse réseau incertaine ; pas de promesse de réconciliation automatique. Double-clic/fermeture bloqués pendant l'envoi. Copie du secret effacée après traitement et champ secret effacé à la sortie. La création directe n'envoie pas d'e-mail : précisé dans l'en-tête et après succès.
+
+Le constat62 passe à partiel. Le69 est rectifié à partiel pour tenir compte du bilan/reprise du lot13, sans nouvelle attestation humaine. Bilan :8 corrigés côté code /60 partiels /1 ouvert ; les partiels comprennent encore des fonctionnalités incomplètes et des preuves manquantes. Aucun nouveau MSI ne contient encore les lots14–15.

@@ -798,52 +798,43 @@ public class ComptesView extends BorderPane {
         form.addRow(3, new Label("Rôle"), role);
         form.addRow(4, new Label("État"), actif);
 
-        javafx.scene.control.Dialog<ButtonTypeResultat> dialogue = new javafx.scene.control.Dialog<>();
-        dialogue.setTitle("Créer un compte");
-        dialogue.setHeaderText("Un seul rôle par compte (ALT du modèle AD1).");
-        dialogue.getDialogPane().setContent(form);
-        var boutonCreer = new javafx.scene.control.ButtonType("Créer",
-                javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
-        dialogue.getDialogPane().getButtonTypes().addAll(boutonCreer,
-                new javafx.scene.control.ButtonType("Annuler", javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE));
-        dialogue.setResultConverter(b -> b == boutonCreer ? new ButtonTypeResultat(nom.getText(),
-                email.getText(), motDePasse.getText().toCharArray(), role.getValue(),
-                actif.isSelected()) : null);
-
-        dialogue.initOwner(getScene().getWindow());
-        Dialogue.appliquerTheme(dialogue.getDialogPane(), getScene().getWindow());
-        dialogue.showAndWait().ifPresent(resultat -> {
-            if (resultat.nom() == null || resultat.nom().isBlank() || resultat.email() == null
-                    || resultat.email().isBlank()) {
-                java.util.Arrays.fill(resultat.motDePasse(), '\0');
-                Dialogue.erreur(getScene().getWindow(), "Champs incomplets",
-                        "Le nom et l'e-mail sont obligatoires pour créer un compte.");
-                return;
+        Label retour=new Label();retour.setWrapText(true);retour.setFocusTraversable(true);
+        nom.setAccessibleText("Nom et prénom du nouveau compte");email.setAccessibleText("Adresse e-mail du nouveau compte");
+        motDePasse.setAccessibleText("Mot de passe temporaire, au moins 12 caractères et au plus 72 octets UTF-8");
+        role.setAccessibleText("Rôle du nouveau compte");
+        javafx.scene.control.Dialog<ButtonType> dialogue=new javafx.scene.control.Dialog<>();
+        dialogue.setTitle("Créer un compte");dialogue.setHeaderText("Un seul rôle par compte. Aucun e-mail d’invitation n’est envoyé par cette création.");
+        dialogue.getDialogPane().setContent(new VBox(10,form,retour));
+        ButtonType boutonCreer=new ButtonType("Créer",javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
+        dialogue.getDialogPane().getButtonTypes().addAll(boutonCreer,ButtonType.CANCEL);
+        Button confirmer=Dialogue.bouton(dialogue.getDialogPane(),boutonCreer);
+        boolean[] envoi={false};
+        dialogue.setOnCloseRequest(e->{if(envoi[0])e.consume();});
+        confirmer.addEventFilter(javafx.event.ActionEvent.ACTION,e->{
+            e.consume();if(envoi[0])return;
+            String nomSaisi=nom.getText().strip(),emailSaisi=email.getText().strip();
+            if(nomSaisi.isEmpty()){retour.setText("Le nom est obligatoire.");nom.requestFocus();return;}
+            if(!emailSaisi.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")){retour.setText("Saisissez une adresse e-mail valide.");email.requestFocus();return;}
+            if(role.getValue()==null){retour.setText("Sélectionnez un rôle.");role.requestFocus();return;}
+            char[] secret=motDePasse.getText().toCharArray();
+            if(Character.codePointCount(secret,0,secret.length)<12
+                    ||java.nio.charset.StandardCharsets.UTF_8.encode(java.nio.CharBuffer.wrap(secret)).remaining()>72){
+                java.util.Arrays.fill(secret,'\0');retour.setText("Mot de passe : au moins 12 caractères et au plus 72 octets UTF-8.");motDePasse.requestFocus();return;
             }
-
-            if (resultat.role() == null) {
-                Dialogue.erreur(getScene().getWindow(), "Rôle manquant",
-                        "Sélectionnez un rôle pour créer le compte.");
-                java.util.Arrays.fill(resultat.motDePasse(), '\0');
-                return;
-            }
-            if (resultat.motDePasse().length < 12
-                    || new String(resultat.motDePasse()).getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
-                java.util.Arrays.fill(resultat.motDePasse(), '\0');
-                Dialogue.erreur(getScene().getWindow(), "Mot de passe invalide",
-                        "Le mot de passe doit contenir au moins 12 caractères et au plus 72 octets UTF-8.");
-                return;
-            }
-            try {
-                AdminApi.creerCompte(resultat.nom(), resultat.email(),
-                        resultat.motDePasse(), resultat.role(), resultat.actif());
-                chargerComptes();
-            } catch (IllegalArgumentException | IllegalStateException | UnsupportedOperationException
-                    | ClientAuthentificationHttps.ErreurAuthentification e) {
-                java.util.Arrays.fill(resultat.motDePasse(), '\0');
-                Dialogue.erreur(getScene().getWindow(), "Création impossible", e.getMessage());
-            }
+            Session.Role roleSaisi=role.getValue();boolean actifSaisi=actif.isSelected();
+            envoi[0]=true;form.setDisable(true);confirmer.setDisable(true);Dialogue.bouton(dialogue.getDialogPane(),ButtonType.CANCEL).setDisable(true);
+            retour.setText("Création du compte en cours…");
+            TaskRunner.run(()->AdminApi.creerCompte(nomSaisi,emailSaisi,secret,roleSaisi,actifSaisi),compte->{
+                java.util.Arrays.fill(secret,'\0');envoi[0]=false;motDePasse.clear();dialogue.close();chargerComptes();
+                Dialogue.info(fenetre(),"Compte créé",emailSaisi+" — "+roleSaisi+" — "+(actifSaisi?"actif":"inactif")+". Aucun e-mail envoyé ; utiliser l’action d’invitation si nécessaire.");
+            },erreur->{
+                java.util.Arrays.fill(secret,'\0');envoi[0]=false;form.setDisable(false);confirmer.setDisable(false);Dialogue.bouton(dialogue.getDialogPane(),ButtonType.CANCEL).setDisable(false);
+                retour.setText("Création non confirmée ; saisies conservées dans cette fenêtre. Si la réponse réseau a été perdue, vérifiez l’annuaire avant de réessayer. "+erreur.getMessage());
+                retour.requestFocus();
+            });
         });
+        dialogue.initOwner(fenetre());Dialogue.appliquerTheme(dialogue.getDialogPane(),fenetre());
+        try{dialogue.showAndWait();}finally{motDePasse.clear();}
     }
 
     private void creerInvitation() {

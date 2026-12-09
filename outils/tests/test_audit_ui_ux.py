@@ -227,5 +227,18 @@ class AdmissionsFinitionsStructure(unittest.TestCase):
         self.assertIn('Les accès existants ne sont pas retirés',text)
         self.assertIn('inscriptions fermées ; accès existants conservés.',text)
 
+class CreationComptePersistanteStructure(unittest.TestCase):
+    def test_creation_keeps_dialog_until_confirmed_and_clears_password_on_exit(self):
+        text=source('ui/admin/ComptesView.java')
+        creation=text.split('private void creerCompte()',1)[1].split('private void creerInvitation()',1)[0]
+        self.assertIn('confirmer.addEventFilter',creation)
+        self.assertIn('e.consume();if(envoi[0])return;',creation)
+        self.assertIn('TaskRunner.run(()->AdminApi.creerCompte',creation)
+        self.assertIn('Character.codePointCount',creation)
+        self.assertIn('Création non confirmée ; saisies conservées',creation)
+        self.assertIn('finally{motDePasse.clear();}',creation)
+        self.assertNotIn('setResultConverter',creation)
+        self.assertIn('Aucun e-mail envoyé',creation)
+
 if __name__ == '__main__':
     unittest.main()

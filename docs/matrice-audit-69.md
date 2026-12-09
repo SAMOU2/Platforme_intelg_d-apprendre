@@ -4,7 +4,7 @@ Source : `Platform_UI_UX_Audit.pdf` fourni par l’utilisateur, identifiants 01 
 
 **Ce document n’est pas une attestation de conformité.** « Corrigé côté code » signifie qu’un correctif ciblé existe et a été relu/testé automatiquement, pas que la recette visuelle, clavier ou NVDA est réussie. « Partiel » comprend une implémentation incomplète ou une preuve insuffisante. Aucun constat n’est déclaré accepté par une recette humaine.
 
-Bilan conservateur : **8 corrigés côté code, 58 partiels, 3 ouverts**. Les mentions de classes servent de localisateurs sous `src/main/java/fr/ihm2026/` ; certaines vues sont imbriquées ou déléguées.
+Bilan conservateur : **8 corrigés côté code, 60 partiels, 1 ouvert**. Les mentions de classes servent de localisateurs sous `src/main/java/fr/ihm2026/` ; certaines vues sont imbriquées ou déléguées.
 
 Écart volontaire au PDF : la navigation reste initialement à droite, à la demande explicite de l’utilisateur ; l’assistant n’est pas déplacé avec elle.
 
@@ -71,14 +71,14 @@ Bilan conservateur : **8 corrigés côté code, 58 partiels, 3 ouverts**. Les me
 | 59 | P1 | Account directory and filters | Partiel | `ComptesView` — Recherche filtrée/paginée ; chips et filtres avancés repliés incomplets. |
 | 60 | P1 | Single account versus checked accounts | Partiel | `ComptesView` — Portée cases/sélection clarifiée ; barre lot conditionnelle et actions de ligne à compléter. |
 | 61 | P0 | Delete accounts and associated learning records | Partiel | `ComptesView; PostgresCompteRepository` — Aperçu impact, refus destruction historique, transfert intégral et archive réversible ; fusion/recette concurrence non validées. |
-| 62 | P1 | Create an account | Ouvert | `ComptesView` — Dialogue création persistant avec validation avant fermeture non finalisé. |
+| 62 | P1 | Create an account | Partiel | `ComptesView` — Dialogue maintenu après erreur, validation avant envoi, envoi asynchrone et protection double-clic/fermeture ; secret effacé à la sortie, absence d’e-mail explicite. Recette graphique/concurrence réseau restante. |
 | 63 | P1 | Resend a PIN or change account access | Partiel | `ComptesView; PostgresCompteRepository` — Renvoi réservé aux comptes éligibles, archive protégée ; préremplissage sélection/livraison réelle ouverts. |
 | 64 | P1 | Audit trail and role management | Partiel | `PostgresCompteRepository; ComptesView` — Journal serveur consultable, recherché et paginé avec acteur/cible/date/action/détails ; politique de changement de rôle et recette humaine encore ouvertes. |
 | 65 | P1 | After partial bulk success | Partiel | `ComptesView` — Bilan partiel présenté ; réessayer uniquement les e-mails échoués non finalisé. |
 | 66 | P1 | Reconnect or retry | Partiel | `ActualisationVue; vues connectées` — Conservation des données et retry améliorés ; quatre états uniformes et réconciliation à compléter. |
 | 67 | P1 | Standalone course, exercise and test routes | Partiel | `Router; ContenuNiveauView; AtelierNiveauView` — Contexte stable amélioré ; démarrage explicite universel et liens périmés à recetter. |
 | 68 | P2 | Fallback and demonstration screens | Partiel | `TableauBordView; Config` — Tableau réel connecté ; inventaire exhaustif des replis et démos encore à vérifier. |
-| 69 | P2 | Completion and return visits | Ouvert | `ResultatView / SuiviPedagogique; TableauBordView` — Bilan final et point de reprise complet prochaine visite à réaliser. |
+| 69 | P2 | Completion and return visits | Partiel | `TableauBordView; AtelierNiveauView` — Bilan des niveaux actuellement accessibles et reprise de dernière consultation cours/exercices persistés (migration24) ; question de test courante et recette de prochaine visite en panne encore ouvertes. |
 
 ## Preuves du lot13 et recette de livraison
 
