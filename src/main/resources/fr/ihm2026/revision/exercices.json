@@ -1,0 +1,668 @@
+[
+  {
+    "id": "python-qcm-1",
+    "langage": "python",
+    "type": "QCM",
+    "theme": "Types",
+    "titre": "Division entière",
+    "enonce": "Quelle est la valeur de 7 // 2 en Python 3 ?",
+    "corrige": "// effectue une division entière : 7 // 2 vaut 3.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "3.5",
+      "3",
+      "4",
+      "2"
+    ],
+    "correcte": 1
+  },
+  {
+    "id": "python-qcm-2",
+    "langage": "python",
+    "type": "QCM",
+    "theme": "Listes",
+    "titre": "Indice de liste",
+    "enonce": "Que vaut [10, 20, 30][1] ?",
+    "corrige": "Les indices commencent à 0 : l’indice 1 désigne 20.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "10",
+      "30",
+      "20",
+      "Erreur"
+    ],
+    "correcte": 2
+  },
+  {
+    "id": "python-qcm-3",
+    "langage": "python",
+    "type": "QCM",
+    "theme": "Boucles",
+    "titre": "Bornes de range",
+    "enonce": "Combien d’itérations effectue for i in range(2, 5) ?",
+    "corrige": "range(2, 5) produit 2, 3 et 4 ; la borne finale est exclue.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "2",
+      "4",
+      "5",
+      "3"
+    ],
+    "correcte": 3
+  },
+  {
+    "id": "python-qcm-4",
+    "langage": "python",
+    "type": "QCM",
+    "theme": "Fonctions",
+    "titre": "Valeur de retour",
+    "enonce": "Que renvoie une fonction Python qui se termine sans instruction return ?",
+    "corrige": "Sans return explicite, une fonction renvoie None.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "None",
+      "0",
+      "False",
+      "Une chaîne vide"
+    ],
+    "correcte": 0
+  },
+  {
+    "id": "python-qcm-5",
+    "langage": "python",
+    "type": "QCM",
+    "theme": "Dictionnaires",
+    "titre": "Clé absente",
+    "enonce": "Que renvoie {\"a\": 1}.get(\"b\", 0) ?",
+    "corrige": "get renvoie la valeur par défaut 0 car la clé b est absente.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "1",
+      "None",
+      "0",
+      "Une KeyError"
+    ],
+    "correcte": 2
+  },
+  {
+    "id": "python-qcm-6",
+    "langage": "python",
+    "type": "QCM",
+    "theme": "Conditions",
+    "titre": "Comparaison et logique",
+    "enonce": "Que vaut 3 < 5 and 5 < 8 ?",
+    "corrige": "Les deux comparaisons sont vraies ; and renvoie ici True.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "False",
+      "True",
+      "3",
+      "8"
+    ],
+    "correcte": 1
+  },
+  {
+    "id": "java-qcm-1",
+    "langage": "java",
+    "type": "QCM",
+    "theme": "Types",
+    "titre": "Division entière",
+    "enonce": "Que vaut l’expression Java 7 / 2 lorsque les deux opérandes sont des int ?",
+    "corrige": "La division de deux int donne un int : 3.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "3.5",
+      "4",
+      "2",
+      "3"
+    ],
+    "correcte": 3
+  },
+  {
+    "id": "java-qcm-2",
+    "langage": "java",
+    "type": "QCM",
+    "theme": "Chaînes",
+    "titre": "Comparer le contenu",
+    "enonce": "Quelle expression compare le contenu de deux String non nulles a et b ?",
+    "corrige": "equals compare leur contenu ; == compare les références.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "a == b",
+      "a.equals(b)",
+      "a = b",
+      "a.compare(b)"
+    ],
+    "correcte": 1
+  },
+  {
+    "id": "java-qcm-3",
+    "langage": "java",
+    "type": "QCM",
+    "theme": "Tableaux",
+    "titre": "Taille d’un tableau",
+    "enonce": "Pour int[] t = {2, 4, 6}, quelle expression donne sa longueur ?",
+    "corrige": "Un tableau expose le champ length, sans parenthèses.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "t.size()",
+      "t.length()",
+      "t.length",
+      "length(t)"
+    ],
+    "correcte": 2
+  },
+  {
+    "id": "java-qcm-4",
+    "langage": "java",
+    "type": "QCM",
+    "theme": "Boucles",
+    "titre": "Boucle for",
+    "enonce": "Combien d’itérations exécute for (int i = 0; i < 3; i++) ?",
+    "corrige": "i prend successivement les valeurs 0, 1 et 2.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "3",
+      "2",
+      "4",
+      "0"
+    ],
+    "correcte": 0
+  },
+  {
+    "id": "java-qcm-5",
+    "langage": "java",
+    "type": "QCM",
+    "theme": "Collections",
+    "titre": "Taille d’une liste",
+    "enonce": "Pour une ArrayList<Integer> liste, quelle méthode donne le nombre d’éléments ?",
+    "corrige": "Les collections Java proposent size().",
+    "dureeMinutes": 3,
+    "propositions": [
+      "length()",
+      "count()",
+      "length",
+      "size()"
+    ],
+    "correcte": 3
+  },
+  {
+    "id": "java-qcm-6",
+    "langage": "java",
+    "type": "QCM",
+    "theme": "Exceptions",
+    "titre": "Bloc finally",
+    "enonce": "Dans un try/catch/finally qui s’exécute normalement, quel bloc sert au nettoyage, que l’exception soit interceptée ou non ?",
+    "corrige": "finally est prévu pour le nettoyage. Attention : un arrêt brutal de la JVM peut empêcher son exécution.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "try",
+      "finally",
+      "throw",
+      "import"
+    ],
+    "correcte": 1
+  },
+  {
+    "id": "cpp-qcm-1",
+    "langage": "cpp",
+    "type": "QCM",
+    "theme": "Types",
+    "titre": "Division entière",
+    "enonce": "En C++20, que vaut 7 / 2 avec deux opérandes int ?",
+    "corrige": "La division entière tronque vers zéro ; le résultat est 3.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "3.5",
+      "2",
+      "3",
+      "4"
+    ],
+    "correcte": 2
+  },
+  {
+    "id": "cpp-qcm-2",
+    "langage": "cpp",
+    "type": "QCM",
+    "theme": "Références",
+    "titre": "Modifier la variable appelante",
+    "enonce": "Quelle déclaration de paramètre permet de modifier directement un int de l’appelant sans pointeur ?",
+    "corrige": "int& est une référence modifiable sur la variable de l’appelant.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "int& x",
+      "const int& x",
+      "int x",
+      "const int x"
+    ],
+    "correcte": 0
+  },
+  {
+    "id": "cpp-qcm-3",
+    "langage": "cpp",
+    "type": "QCM",
+    "theme": "Conteneurs",
+    "titre": "Taille d’un vector",
+    "enonce": "Pour std::vector<int> v, quelle expression donne sa taille ?",
+    "corrige": "size() donne le nombre d’éléments ; sizeof(v) mesure l’objet vector lui-même.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "v.length",
+      "v.count()",
+      "sizeof(v)",
+      "v.size()"
+    ],
+    "correcte": 3
+  },
+  {
+    "id": "cpp-qcm-4",
+    "langage": "cpp",
+    "type": "QCM",
+    "theme": "Conditions",
+    "titre": "Égalité",
+    "enonce": "Quel opérateur teste l’égalité de deux int ?",
+    "corrige": "== compare ; = affecte et != teste la différence.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "=",
+      "==",
+      "!=",
+      "=>"
+    ],
+    "correcte": 1
+  },
+  {
+    "id": "cpp-qcm-5",
+    "langage": "cpp",
+    "type": "QCM",
+    "theme": "Mémoire",
+    "titre": "Gestion automatique",
+    "enonce": "Quel objet libère automatiquement l’objet qu’il possède à sa destruction, sans propriétaire partagé ?",
+    "corrige": "unique_ptr applique la propriété exclusive et libère sa ressource à la destruction.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "Un pointeur brut",
+      "std::string_view",
+      "std::unique_ptr",
+      "std::nullptr_t"
+    ],
+    "correcte": 2
+  },
+  {
+    "id": "cpp-qcm-6",
+    "langage": "cpp",
+    "type": "QCM",
+    "theme": "Boucles",
+    "titre": "Boucle sur une plage",
+    "enonce": "Dans for (int x : std::vector<int>{1, 2, 3}), quelles valeurs prend x ?",
+    "corrige": "La boucle parcourt les éléments du vector : 1, 2 puis 3.",
+    "dureeMinutes": 3,
+    "propositions": [
+      "0, 1, 2",
+      "1, 2, 3",
+      "Seulement 3",
+      "Aucune : syntaxe invalide"
+    ],
+    "correcte": 1
+  },
+  {
+    "id": "python-pratique-1",
+    "langage": "python",
+    "type": "PRATIQUE",
+    "theme": "Conditions",
+    "titre": "Nombre pair",
+    "enonce": "Écrivez est_pair(n) qui renvoie True si l’entier n est pair. Vérifiez avec 4 et 7.",
+    "corrige": "def est_pair(n):\n    return n % 2 == 0\n\nassert est_pair(4) is True\nassert est_pair(7) is False",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "python-pratique-2",
+    "langage": "python",
+    "type": "PRATIQUE",
+    "theme": "Boucles",
+    "titre": "Somme de 1 à n",
+    "enonce": "Écrivez somme(n) avec une boucle pour n entier positif ou nul. Pour n = 4, le résultat attendu est 10.",
+    "corrige": "def somme(n):\n    total = 0\n    for i in range(1, n + 1):\n        total += i\n    return total\n\nassert somme(4) == 10\nassert somme(0) == 0",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "python-pratique-3",
+    "langage": "python",
+    "type": "PRATIQUE",
+    "theme": "Listes",
+    "titre": "Filtrer les positifs",
+    "enonce": "Écrivez positifs(valeurs) qui renvoie une nouvelle liste contenant seulement les valeurs strictement positives. Exemple : [-2, 0, 3, 1] donne [3, 1].",
+    "corrige": "def positifs(valeurs):\n    return [x for x in valeurs if x > 0]",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "python-pratique-4",
+    "langage": "python",
+    "type": "PRATIQUE",
+    "theme": "Chaînes",
+    "titre": "Compter les voyelles",
+    "enonce": "Écrivez compter_voyelles(texte) pour les voyelles ASCII a, e, i, o, u, y, sans distinguer la casse. \"Java\" doit donner 2.",
+    "corrige": "def compter_voyelles(texte):\n    return sum(1 for c in texte.lower() if c in \"aeiouy\")",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "python-pratique-5",
+    "langage": "python",
+    "type": "PRATIQUE",
+    "theme": "Dictionnaires",
+    "titre": "Fréquences des mots",
+    "enonce": "Écrivez frequences(mots) qui compte chaque mot d’une liste. [\"a\", \"b\", \"a\"] doit donner {\"a\": 2, \"b\": 1}.",
+    "corrige": "def frequences(mots):\n    resultat = {}\n    for mot in mots:\n        resultat[mot] = resultat.get(mot, 0) + 1\n    return resultat",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "python-pratique-6",
+    "langage": "python",
+    "type": "PRATIQUE",
+    "theme": "Listes",
+    "titre": "Maximum sans max",
+    "enonce": "Écrivez maximum(valeurs) sans utiliser max, pour une liste non vide d’entiers. [-8, -2, -5] doit donner -2.",
+    "corrige": "def maximum(valeurs):\n    meilleur = valeurs[0]\n    for x in valeurs[1:]:\n        if x > meilleur:\n            meilleur = x\n    return meilleur",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "java-pratique-1",
+    "langage": "java",
+    "type": "PRATIQUE",
+    "theme": "Conditions",
+    "titre": "Nombre pair",
+    "enonce": "Dans une classe Java, écrivez static boolean estPair(int n). Vérifiez les résultats pour 4 et 7.",
+    "corrige": "static boolean estPair(int n) {\n    return n % 2 == 0;\n}\n// estPair(4) : true ; estPair(7) : false",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "java-pratique-2",
+    "langage": "java",
+    "type": "PRATIQUE",
+    "theme": "Boucles",
+    "titre": "Somme de 1 à n",
+    "enonce": "Écrivez static int somme(int n) avec une boucle, pour 0 <= n <= 1000. somme(4) doit donner 10.",
+    "corrige": "static int somme(int n) {\n    int total = 0;\n    for (int i = 1; i <= n; i++) total += i;\n    return total;\n}",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "java-pratique-3",
+    "langage": "java",
+    "type": "PRATIQUE",
+    "theme": "Tableaux",
+    "titre": "Compter les positifs",
+    "enonce": "Écrivez static int compterPositifs(int[] t). Pour {-2, 0, 3, 1}, le résultat doit être 2. Supposez t non null.",
+    "corrige": "static int compterPositifs(int[] t) {\n    int nombre = 0;\n    for (int x : t) if (x > 0) nombre++;\n    return nombre;\n}",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "java-pratique-4",
+    "langage": "java",
+    "type": "PRATIQUE",
+    "theme": "Chaînes",
+    "titre": "Compter un caractère",
+    "enonce": "Écrivez static int compter(String texte, char cible), sensible à la casse. compter(\"banana\", 'a') doit donner 3. Supposez texte non null.",
+    "corrige": "static int compter(String texte, char cible) {\n    int nombre = 0;\n    for (int i = 0; i < texte.length(); i++) {\n        if (texte.charAt(i) == cible) nombre++;\n    }\n    return nombre;\n}",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "java-pratique-5",
+    "langage": "java",
+    "type": "PRATIQUE",
+    "theme": "Collections",
+    "titre": "Filtrer une liste",
+    "enonce": "Écrivez static java.util.List<Integer> positifs(java.util.List<Integer> valeurs) qui retourne une nouvelle liste des entiers > 0. Liste et éléments non nulls.",
+    "corrige": "static java.util.List<Integer> positifs(java.util.List<Integer> valeurs) {\n    java.util.List<Integer> resultat = new java.util.ArrayList<>();\n    for (int x : valeurs) if (x > 0) resultat.add(x);\n    return resultat;\n}",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "java-pratique-6",
+    "langage": "java",
+    "type": "PRATIQUE",
+    "theme": "Tableaux",
+    "titre": "Maximum sans tri",
+    "enonce": "Écrivez static int maximum(int[] t) pour un tableau non null et non vide. {-8, -2, -5} doit donner -2.",
+    "corrige": "static int maximum(int[] t) {\n    int meilleur = t[0];\n    for (int x : t) if (x > meilleur) meilleur = x;\n    return meilleur;\n}",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "cpp-pratique-1",
+    "langage": "cpp",
+    "type": "PRATIQUE",
+    "theme": "Conditions",
+    "titre": "Nombre pair",
+    "enonce": "Écrivez bool est_pair(int n). Les valeurs attendues pour 4 et 7 sont true et false.",
+    "corrige": "bool est_pair(int n) {\n    return n % 2 == 0;\n}",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "cpp-pratique-2",
+    "langage": "cpp",
+    "type": "PRATIQUE",
+    "theme": "Boucles",
+    "titre": "Somme de 1 à n",
+    "enonce": "Écrivez int somme(int n) avec une boucle pour 0 <= n <= 1000. somme(4) doit donner 10.",
+    "corrige": "int somme(int n) {\n    int total = 0;\n    for (int i = 1; i <= n; ++i) total += i;\n    return total;\n}",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "cpp-pratique-3",
+    "langage": "cpp",
+    "type": "PRATIQUE",
+    "theme": "Conteneurs",
+    "titre": "Compter les positifs",
+    "enonce": "Écrivez int compter_positifs(const std::vector<int>& v). Pour {-2, 0, 3, 1}, renvoyez 2. Indiquez l’en-tête nécessaire.",
+    "corrige": "#include <vector>\nint compter_positifs(const std::vector<int>& v) {\n    int nombre = 0;\n    for (int x : v) if (x > 0) ++nombre;\n    return nombre;\n}",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "cpp-pratique-4",
+    "langage": "cpp",
+    "type": "PRATIQUE",
+    "theme": "Chaînes",
+    "titre": "Compter un caractère",
+    "enonce": "Écrivez int compter(const std::string& texte, char cible), sensible à la casse. Pour \"banana\" et 'a', renvoyez 3.",
+    "corrige": "#include <string>\nint compter(const std::string& texte, char cible) {\n    int nombre = 0;\n    for (char c : texte) if (c == cible) ++nombre;\n    return nombre;\n}",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "cpp-pratique-5",
+    "langage": "cpp",
+    "type": "PRATIQUE",
+    "theme": "Références",
+    "titre": "Échanger deux entiers",
+    "enonce": "Écrivez void echanger(int& a, int& b) avec une variable temporaire, sans std::swap. Après l’appel avec 2 et 5, on attend 5 et 2.",
+    "corrige": "void echanger(int& a, int& b) {\n    int temporaire = a;\n    a = b;\n    b = temporaire;\n}",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "cpp-pratique-6",
+    "langage": "cpp",
+    "type": "PRATIQUE",
+    "theme": "Conteneurs",
+    "titre": "Maximum sans tri",
+    "enonce": "Écrivez int maximum(const std::vector<int>& v) pour un vector non vide. {-8, -2, -5} doit donner -2.",
+    "corrige": "#include <vector>\nint maximum(const std::vector<int>& v) {\n    int meilleur = v[0];\n    for (int x : v) if (x > meilleur) meilleur = x;\n    return meilleur;\n}",
+    "dureeMinutes": 5
+  },
+  {
+    "id": "python-theorique-1",
+    "langage": "python",
+    "type": "THEORIQUE",
+    "theme": "Types",
+    "titre": "Listes et tuples",
+    "enonce": "Donnez une différence entre list et tuple et un cas d’usage pour chacun.",
+    "corrige": "Une liste est modifiable : on peut ajouter ou remplacer des éléments. Un tuple est immuable au niveau de ses éléments référencés : on ne peut pas remplacer une case. Liste : collection qui évolue ; tuple : couple de coordonnées. Un tuple peut néanmoins contenir un objet mutable.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "python-theorique-2",
+    "langage": "python",
+    "type": "THEORIQUE",
+    "theme": "Fonctions",
+    "titre": "return et print",
+    "enonce": "Quelle différence faites-vous entre return et print dans une fonction ?",
+    "corrige": "return termine la fonction et transmet une valeur à l’appelant. print écrit une représentation sur la sortie standard et renvoie None. Afficher une valeur ne la retourne pas.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "python-theorique-3",
+    "langage": "python",
+    "type": "THEORIQUE",
+    "theme": "Exceptions",
+    "titre": "ValueError",
+    "enonce": "Pourquoi int(\"abc\") lève-t-il une exception ? Comment la gérer sans arrêter le programme ?",
+    "corrige": "La chaîne ne représente pas un entier valide : int lève ValueError. Encadrer la conversion par try/except ValueError, puis afficher un message ou demander une nouvelle saisie.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "python-theorique-4",
+    "langage": "python",
+    "type": "THEORIQUE",
+    "theme": "Mutabilité",
+    "titre": "Deux noms, une liste",
+    "enonce": "Après a = [1] ; b = a ; b.append(2), que vaut a ? Expliquez.",
+    "corrige": "a vaut [1, 2]. a et b référencent le même objet liste. Pour une copie superficielle distincte : b = a.copy(). Les objets imbriqués resteraient partagés.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "python-theorique-5",
+    "langage": "python",
+    "type": "THEORIQUE",
+    "theme": "Boucles",
+    "titre": "break et continue",
+    "enonce": "Expliquez la différence entre break et continue dans une boucle.",
+    "corrige": "break quitte la boucle la plus proche. continue ignore la suite de l’itération courante et passe à la suivante. Aucun des deux ne termine nécessairement la fonction.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "python-theorique-6",
+    "langage": "python",
+    "type": "THEORIQUE",
+    "theme": "Collections",
+    "titre": "Dictionnaire ou liste",
+    "enonce": "Quand préférez-vous un dictionnaire à une liste ? Donnez un exemple.",
+    "corrige": "Un dictionnaire associe des clés à des valeurs : par exemple un identifiant étudiant vers son nom. Une liste représente une séquence indexée par position. Le choix dépend de l’accès recherché, pas seulement du nombre d’éléments.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "java-theorique-1",
+    "langage": "java",
+    "type": "THEORIQUE",
+    "theme": "Types",
+    "titre": "Primitif et référence",
+    "enonce": "Distinguez une variable int d’une variable String en Java.",
+    "corrige": "int contient une valeur primitive entière. Une variable String contient une référence vers un objet, ou null. String est immuable ; une nouvelle chaîne n’altère pas l’objet initial.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "java-theorique-2",
+    "langage": "java",
+    "type": "THEORIQUE",
+    "theme": "Objets",
+    "titre": "Classe et objet",
+    "enonce": "Expliquez classe et objet avec un exemple simple.",
+    "corrige": "Une classe définit un type avec son état et ses comportements. Un objet est une instance de cette classe. Par exemple, Etudiant définit le type et new Etudiant() construit une instance, si un constructeur compatible existe.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "java-theorique-3",
+    "langage": "java",
+    "type": "THEORIQUE",
+    "theme": "Fonctions",
+    "titre": "Passage des arguments",
+    "enonce": "Java passe-t-il les arguments par valeur ou par référence ? Expliquez le cas d’une liste.",
+    "corrige": "Java passe toujours par valeur. Pour un objet, la valeur copiée est la référence : on peut modifier la liste référencée, mais réaffecter le paramètre à une autre liste ne réaffecte pas la variable appelante.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "java-theorique-4",
+    "langage": "java",
+    "type": "THEORIQUE",
+    "theme": "Exceptions",
+    "titre": "Exception contrôlée",
+    "enonce": "Quelle différence entre une exception contrôlée et une RuntimeException ?",
+    "corrige": "Une exception contrôlée doit être interceptée ou déclarée avec throws. RuntimeException et ses sous-classes ne sont pas soumises à cette obligation de compilation. Cela ne signifie pas qu’elles doivent être ignorées.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "java-theorique-5",
+    "langage": "java",
+    "type": "THEORIQUE",
+    "theme": "Collections",
+    "titre": "Tableau et ArrayList",
+    "enonce": "Citez une différence entre int[] et ArrayList<Integer>.",
+    "corrige": "Un tableau a une longueur fixe après création et peut contenir directement des int. Une ArrayList adapte sa taille et contient des Integer, avec boxing/unboxing si nécessaire. La taille se lit par length contre size().",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "java-theorique-6",
+    "langage": "java",
+    "type": "THEORIQUE",
+    "theme": "Objets",
+    "titre": "Encapsulation",
+    "enonce": "À quoi servent les champs private et les méthodes publiques contrôlées ?",
+    "corrige": "Ils permettent de cacher la représentation interne et de préserver les invariants. Exemple : ne pas modifier directement un solde ; passer par une méthode qui vérifie les règles. Un getter/setter n’est pas automatiquement nécessaire pour chaque champ.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "cpp-theorique-1",
+    "langage": "cpp",
+    "type": "THEORIQUE",
+    "theme": "Références",
+    "titre": "Copie et référence const",
+    "enonce": "Pourquoi passer un grand vector par const std::vector<int>& plutôt que par valeur pour le lire ?",
+    "corrige": "La référence évite de copier le vector. const interdit de modifier ses éléments via cette référence. La durée de vie de l’objet doit couvrir son utilisation ; la fonction ne doit pas conserver une référence pendante.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "cpp-theorique-2",
+    "langage": "cpp",
+    "type": "THEORIQUE",
+    "theme": "Mémoire",
+    "titre": "RAII",
+    "enonce": "Expliquez RAII avec un exemple de ressource.",
+    "corrige": "Une ressource est possédée par un objet dont le destructeur la libère automatiquement. Exemples : unique_ptr pour un objet dynamique, fstream pour un fichier, lock_guard pour un verrou. La libération suit la durée de vie de l’objet.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "cpp-theorique-3",
+    "langage": "cpp",
+    "type": "THEORIQUE",
+    "theme": "Conteneurs",
+    "titre": "vector et tableau fixe",
+    "enonce": "Pourquoi choisir std::vector plutôt qu’un tableau de taille fixe ?",
+    "corrige": "vector gère une séquence contiguë dont la taille peut varier et possède ses éléments. Un tableau fixe convient lorsque sa taille est connue et stable. Une réallocation du vector peut invalider références, pointeurs et itérateurs.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "cpp-theorique-4",
+    "langage": "cpp",
+    "type": "THEORIQUE",
+    "theme": "Mémoire",
+    "titre": "Pointeur pendant",
+    "enonce": "Qu’est-ce qu’un pointeur pendant ? Donnez un cas à éviter.",
+    "corrige": "C’est un pointeur vers un objet dont la durée de vie est terminée. Exemple à éviter : renvoyer l’adresse d’une variable locale. Le fait qu’une adresse soit non nulle ne prouve pas qu’elle est valide.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "cpp-theorique-5",
+    "langage": "cpp",
+    "type": "THEORIQUE",
+    "theme": "Objets",
+    "titre": "const sur une méthode",
+    "enonce": "Que signifie int taille() const dans une classe ?",
+    "corrige": "La méthode promet de ne pas modifier les membres non mutable de l’objet via this. Elle peut être appelée sur un objet const. Cela ne garantit pas une absence totale d’effets externes.",
+    "dureeMinutes": 3
+  },
+  {
+    "id": "cpp-theorique-6",
+    "langage": "cpp",
+    "type": "THEORIQUE",
+    "theme": "Fonctions",
+    "titre": "Déclaration et définition",
+    "enonce": "Distinguez déclaration et définition d’une fonction.",
+    "corrige": "Une déclaration annonce une signature, par exemple int somme(int n);. Une définition fournit le corps. Les en-têtes exposent généralement les déclarations ; les règles particulières des fonctions inline et des templates permettent certaines définitions en en-tête.",
+    "dureeMinutes": 3
+  }
+]

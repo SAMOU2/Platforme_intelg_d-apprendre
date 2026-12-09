@@ -46,6 +46,9 @@ public final class BanqueExercicesView extends VBox {
         FlowPane filtres=new FlowPane(8,8,langue,type,theme,recherche,appliquer,reset);
         getChildren().addAll(filtres,etat,table,detail,new FlowPane(8,8,precedent,suivant,ouvrir));VBox.setVgrow(table,Priority.ALWAYS);
         if(Reseau.sessionCompteInstallee())charger();else{filtres.setDisable(true);precedent.setDisable(true);suivant.setDisable(true);etat.setText("Connectez-vous au serveur avec votre compte apprenant pour retrouver les exercices de vos inscriptions.");}
+        var elements=new java.util.ArrayList<>(getChildren());getChildren().clear();VBox formations=new VBox(10);formations.getChildren().setAll(elements);
+        Tab cours=new Tab("Mes formations",formations),revision=new Tab("Révision rapide — 54 exercices",new RevisionRapideView());cours.setClosable(false);revision.setClosable(false);
+        TabPane onglets=new TabPane(cours,revision);onglets.setAccessibleText("Exercices des formations et révisions rapides libres");getChildren().add(onglets);VBox.setVgrow(onglets,Priority.ALWAYS);
     }
     private static String afficher(JsonNode n,String champ){return switch(champ){
         case "accessible"->n.path(champ).asBoolean()?"Disponible":"Niveau précédent à valider";
