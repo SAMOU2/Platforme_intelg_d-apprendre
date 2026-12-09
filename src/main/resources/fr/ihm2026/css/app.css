@@ -57,7 +57,7 @@
     -fx-background-color: transparent;
 }
 
-/* pastilles — couleurs système exactes, symboles au survol comme sur macOS */
+/* Commandes de fenêtre : symboles persistants et couleurs distinctes. */
 .feux {
     -fx-spacing: 8;
     -fx-padding: 0 8 0 0;
@@ -79,9 +79,9 @@
     -fx-cursor: hand;
     -fx-effect: none;
 }
-.feu-rouge { -fx-background-color: #ff5f57; }
-.feu-jaune { -fx-background-color: #febc2e; }
-.feu-vert  { -fx-background-color: #28c840; }
+.feux .button.feu-rouge { -fx-background-color: #ff5f57; }
+.feux .button.feu-jaune { -fx-background-color: #febc2e; }
+.feux .button.feu-vert  { -fx-background-color: #28c840; }
 .feux:hover .feu { -fx-text-fill: rgba(0, 0, 0, 0.55); }
 .feu > .text { -fx-font-size: 8px; }
 .feu:hover { -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.30), 4, 0.2, 0, 0); }
@@ -1760,3 +1760,17 @@
 .copies-lisibles .table-cell { -fx-font-size: 14px; -fx-padding: 12 10; }
 .copies-lisibles .column-header .label { -fx-font-size: 13px; -fx-padding: 8 4; }
 .button:question-active { -fx-background-color: -color-accent; -fx-text-fill: white; -fx-font-weight: bold; }
+
+/* Priorité sur .button / Primer : aucune pastille blanche ni symbole au survol seulement. */
+.barre-titre .feux .button.feu {
+    -fx-background-insets: 0;
+    -fx-background-radius: 14;
+    -fx-border-radius: 14;
+    -fx-padding: 0;
+    -fx-alignment: center;
+    -fx-text-fill: -color-texte-feu;
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-content-display: text-only;
+}
+.barre-titre .feux .button.feu > .text { -fx-font-size: 17px; }
