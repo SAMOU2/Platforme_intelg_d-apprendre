@@ -105,3 +105,13 @@ int main() {
         self.assertIn('removeEventHandler',decor)
         self.assertIn('pause||secret||!Animations.actives()',decor)
         self.assertNotIn('consume()',decor)
+
+    def test_mascot_bodies_move_and_reset_on_pause_or_detach(self):
+        source=(ROOT/'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
+        self.assertIn('private void danser()',source)
+        self.assertIn('Animations.arreter(danse);reinitialiserCorps();',source)
+        self.assertIn('Animations.suivre(danse)',source)
+        self.assertIn('if(!peutBouger())return;',source)
+        self.assertIn('new javafx.scene.transform.Rotate(0,x,260)',source)
+        self.assertIn('personnageJaune.getChildren().add(1,piedJaune)',source)
+        self.assertNotIn('danse.setCycleCount(Animation.INDEFINITE)',source)
