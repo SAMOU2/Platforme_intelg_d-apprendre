@@ -54,3 +54,13 @@ La connexion reçoit des personnages vectoriels colorés inspirés de la référ
 utilisateur, avec clignements doux, yeux fermés au focus des champs secrets,
 pause explicite et retrait du décor sur fenêtre étroite. Aucun caractère saisi
 n’est lu par le décor ; arrêt à la sortie et respect du mouvement réduit.
+
+### Variante géométrique de l’accueil
+
+Le décor suit la seconde référence utilisateur : silhouettes violette inclinée,
+noire, orange en demi-disque et jaune, à gauche du formulaire existant. Les yeux
+suivent le pointeur sans consommer les événements, sauf pause, mouvement réduit
+ou focus secret. Le gestionnaire de mouvement est détaché à la sortie de scène.
+Les contrôles inscription, activation PIN, récupération, renvoi du code et
+configuration réseau ne sont ni supprimés ni remplacés. Aucun fournisseur de
+connexion externe fictif n’est ajouté. Sur petite largeur, seul le décor disparaît.

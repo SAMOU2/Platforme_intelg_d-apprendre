@@ -91,3 +91,7 @@ Pas de recette graphique humaine attestée, pas de nouvel MSI construit et pas d
 Code `242e647` : [CI Java/PostgreSQL48335615052](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48335615052) **réussie** ;161 tests Python réussis localement. Les18 QCM de révision ont chacun quatre propositions et deux bonnes réponses. Cases à cocher et comparaison exacte des ensembles ; retours textuels par choix, animation brève par bonne réponse cochée, mouvement réduit respecté. Les tests notés professeur ne sont pas convertis au multichoix par ce lot.
 
 Mascottes de connexion vectorielles : clignements, pause, fermeture des yeux au focus des champs secrets, décor masqué sur fenêtre étroite, arrêt lors du retrait de la vue/fenêtre. Aucun accès aux valeurs des identifiants. Les styles utilisent des jetons symétriques clair/sombre. Recette graphique Windows et NVDA non exécutée ; aucun nouvel installateur généré.
+
+### Accueil inspiré de la seconde référence
+
+Code `06d5fc8` : [CI Java/PostgreSQL48336474973](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48336474973) **réussie** ;162 tests Python réussis localement. Silhouettes géométriques, suivi borné du pointeur et nettoyage des événements ajoutés sans modification des parcours d’authentification. Rendu visuel Windows non vérifié humainement ; aucun MSI reconstruit.
