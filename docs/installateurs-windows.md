@@ -6,6 +6,41 @@ son rôle ; aucun JDK, Maven, Docker ou code source n'est nécessaire sur les PC
 Les installateurs contiennent l'application compilée et ses bibliothèques, pas les fichiers source.
 Le code compilé peut néanmoins être analysé : les autorisations restent vérifiées par PC1.
 
+## Mise à jour 0.15.1
+
+Cette version inclut la navigation déplaçable à gauche ou à droite avec son bouton fléché,
+la transition animée soleil/lune, la suppression des raccourcis redondants Cours/Exercice
+et la récupération explicite du blocage IA lié aux copies de test restées ouvertes.
+Elle inclut également la navigation numérotée dans le test, le retour vers les questions
+manquantes, le refus des copies incomplètes côté client et serveur, la durée indicative
+configurée par l'enseignant et la lecture des réponses en cartes distinctes.
+Aucune nouvelle migration de base de données n'est ajoutée pour ces changements : la durée
+utilise les colonnes existantes `tests.duree_minutes` et `tentatives.commencee_le`.
+Mettre aussi à jour le serveur PC1 pour bénéficier des nouveaux contrôles et du temps restant.
+
+Les scripts lisent automatiquement la version dans `pom.xml`. Après fabrication, les fichiers
+attendus sont :
+
+- `Plateforme Administrateur-0.15.1.msi`
+- `Plateforme Enseignant-0.15.1.msi`
+- `Plateforme Apprenant-0.15.1.msi`
+- `SHA256SUMS.txt`
+
+Pour mettre à jour une installation 0.15.0 :
+
+1. Récupérer le code 0.15.1 et reconstruire les trois MSI sur Windows en suivant les étapes
+   ci-dessous, avec la **même CA publique PC1**, vérifiée indépendamment.
+2. Fermer les applications des postes à mettre à jour, puis exécuter le MSI 0.15.1 du rôle
+   correspondant. Ne pas supprimer manuellement les données ou la configuration du poste.
+3. Vérifier la connexion à PC1, le déplacement de la navigation et la transition clair/sombre.
+   En entraînement, vérifier que l'IA fonctionne sans copie ouverte et qu'une copie ouverte
+   peut être abandonnée uniquement après confirmation ; l'IA reste interdite pendant le test.
+4. Tester la mise à jour depuis 0.15.0 sur un poste Windows de recette avant distribution.
+
+**État de livraison :** la version des sources est préparée ; cette modification ne fournit
+pas de MSI précompilés. La fabrication Windows, les tests d'installation/mise à jour et la
+publication doivent réussir avant d'annoncer les installateurs comme disponibles.
+
 ## Préparer PC1
 
 Suivre d'abord la section « Première installation de PC1 » du README, notamment la préparation

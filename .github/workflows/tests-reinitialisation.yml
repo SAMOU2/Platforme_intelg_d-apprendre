@@ -58,10 +58,12 @@ jobs:
               exit 1
             fi
           done
+      - name: Vérifier les contrats structurels Python
+        run: python3 -m unittest discover -s outils/tests
       - name: Tester les envois et la recuperation en base
         run: |
           set -o pipefail
-          mvn -B -ntp -Dtest=EnvoiReinitialisationTest,ServiceEmailTest,ServeurAuthentificationHttpsTest,GestionComptesIntegrationTest test 2>&1 | tee maven.log
+          mvn -B -ntp test 2>&1 | tee maven.log
       - name: Resumer les resultats verifies
         if: always()
         shell: python

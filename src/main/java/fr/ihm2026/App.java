@@ -117,7 +117,10 @@ public class App extends Application {
         stage.setScene(scene);
         stage.setMinWidth(tailleMin[0]);
         stage.setMinHeight(tailleMin[1]);
-        stage.setOnCloseRequest(e -> fr.ihm2026.reseau.Reseau.deconnecter());
+        stage.setOnCloseRequest(e -> {
+            if (!router.peutQuitterVue()) { e.consume(); return; }
+            fr.ihm2026.reseau.Reseau.deconnecter();
+        });
         stage.show();
         stage.setX(ecran.getMinX() + (ecran.getWidth() - stage.getWidth()) / 2);
         stage.setY(ecran.getMinY() + (ecran.getHeight() - stage.getHeight()) / 2);

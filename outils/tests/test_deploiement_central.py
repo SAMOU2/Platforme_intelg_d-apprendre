@@ -9,11 +9,13 @@ ROOT = Path(__file__).resolve().parents[2]
 class DeploiementCentralTest(unittest.TestCase):
     def test_editeurs_signalent_un_catalogue_vide(self):
         texte = (ROOT / 'src/main/java/fr/ihm2026/ui/commun/SuiviPedagogique.java').read_text()
-        self.assertEqual(2, texte.count('if (catalogueVide(owner, niveaux)) return;'))
+        self.assertEqual(1, texte.count('if (catalogueVide(owner, niveaux)) return;'))
+        self.assertIn('choisirEditeur(owner, false)', texte)
+        self.assertIn('choisirEditeur(owner, true)', texte)
         self.assertIn('Aucun niveau disponible', texte)
         self.assertIn('1 · Créer un niveau', texte)
-        self.assertEqual(2, texte.count('choix.setMaxWidth(Double.MAX_VALUE)'))
-        self.assertEqual(2, texte.count('choix.getItems().size() == 1'))
+        self.assertEqual(1, texte.count('choix.setMaxWidth(Double.MAX_VALUE)'))
+        self.assertIn('disableProperty().bind(choix.valueProperty().isNull())', texte)
 
     def test_actualisation_automatique_des_vues_apprenantes(self):
         base = ROOT / 'src/main/java/fr/ihm2026/ui'
@@ -100,10 +102,10 @@ class DeploiementCentralTest(unittest.TestCase):
         self.assertNotIn('-noprompt', confiance)
         reseau = (base / 'reseau/DecouverteServeurs.java').read_text()
         self.assertNotIn('destinations.add(InetAddress.getByName("127.0.0.1"))', reseau)
-        self.assertIn('interfaceReseau(carte)', reseau)
+        self.assertIn('InterfacesReseau.estLanPhysique(carte)', reseau)
         vue = (base / 'ui/commun/VueConnexionServeur.java').read_text()
         self.assertIn('new ActualisationVue<Long>', vue)
-        self.assertIn('!avance.isExpanded() && !adresseServeur.isDisabled()', vue)
+        self.assertIn('!adresseServeur.isDisabled() && !rechercheEnCours.get()', vue)
 
     def test_assistant_naturel_avec_historique_borne(self):
         base = ROOT / 'src/main/java/fr/ihm2026'
@@ -130,7 +132,7 @@ class DeploiementCentralTest(unittest.TestCase):
         self.assertIn('serveurs.getSelectionModel().selectFirst()', texte)
         self.assertIn('else if (liste.size() > 1)', texte)
         self.assertIn('serveurs.setVisible(false)', texte)
-        self.assertIn('if (!avance.isExpanded()) adresseServeur.clear()', texte)
+        self.assertIn('if (!avance.isExpanded()) {', texte)
         self.assertIn('WifiWindows.ouvrirParametres()', texte)
         self.assertIn('adresseServeur.isDisabled()', texte)
         self.assertIn('generation != generationDecouverte', texte)
@@ -153,8 +155,8 @@ class DeploiementCentralTest(unittest.TestCase):
     def test_ui_commune_secret_theme_et_notifications(self):
         base = ROOT / 'src/main/java/fr/ihm2026'
         connexion = (base / 'ui/commun/VueConnexionServeur.java').read_text()
-        self.assertIn('ChampSecret.envelopper(motDePasse)', connexion)
-        self.assertIn('ChampSecret.envelopper(confirmationMotDePasse)', connexion)
+        self.assertIn('ChampSecret.envelopper(motDePasse, true)', connexion)
+        self.assertIn('ChampSecret.envelopper(confirmationMotDePasse, true)', connexion)
         secret = (base / 'ui/commun/ChampSecret.java').read_text()
         self.assertIn('bindBidirectional(secret.textProperty())', secret)
         self.assertIn('voir.setSelected(false)', secret)
@@ -244,7 +246,9 @@ class DeploiementCentralTest(unittest.TestCase):
     def test_les_trois_parcours_utilisent_le_serveur_choisi(self):
         texte = (ROOT / 'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
         # Connexion, inscription, activation et oubli d'un poste de confiance.
-        self.assertEqual(4, texte.count('ClientReseau.choisirHote(adresse, IdentitePoste.port())'))
+        for methode, suivante in [('seConnecter', 'renvoyerCodeConnexion'), ('activerCompte', 'sInscrire'), ('sInscrire', 'actualiserModeInscription')]:
+            corps = texte.split('private void '+methode+'()',1)[1].split('private void '+suivante+'()',1)[0]
+            self.assertIn('ClientReseau.choisirHote(adresse, IdentitePoste.port())', corps)
         self.assertIn('adresseServeur.setDisable(true)', texte)
 
     def test_auth_refuse_configuration_absente(self):
@@ -282,8 +286,8 @@ class DeploiementCentralTest(unittest.TestCase):
         texte = (ROOT / 'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
         self.assertIn('new ScrollPane(contenu)', texte)
         self.assertIn('defilement.setFitToWidth(true)', texte)
-        self.assertIn('ligne, bandeauEtat, actionsCompte, aide', texte)
-        self.assertIn('decouverteServeur.setLabelFor(serveurs)', texte)
+        self.assertIn('confiance, ligne, bandeauEtat, actionsCompte', texte)
+        self.assertIn('serveurs.setAccessibleText("Plateforme du réseau à rejoindre")', texte)
 
     def test_bat_auth_diagnostic_sans_affichage_des_secrets(self):
         texte = (ROOT / 'postes/authentification-PC1.bat').read_text()

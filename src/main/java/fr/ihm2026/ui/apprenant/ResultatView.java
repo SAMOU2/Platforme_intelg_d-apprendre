@@ -12,7 +12,6 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
-/** A3 → résultat : note, seuil, points manquants, cours à revoir (IHM-03, BF-R3, BF-R4). */
 public class ResultatView extends BorderPane {
 
     public ResultatView(Router router) {

@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.sql.*;
 import java.util.UUID;
 
-/** Nécessite migrations 01,07,08,09,10,11,12,16. Fixtures isolées et supprimées, pas de données utilisateur modifiées. */
+/** Nécessite migrations 01,07,08,09,10,11,12,16,18,19. Fixtures isolées et supprimées, pas de données utilisateur modifiées. */
 @EnabledIfEnvironmentVariable(named="IHM_DB_URL",matches="jdbc:postgresql://.+")
 class PostgresPedagogieRepositoryIntegrationTest {
     private static final ObjectMapper JSON=new ObjectMapper();
@@ -50,12 +50,14 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 final long apprenantTest=eleve;
                 assertThrows(IllegalStateException.class,() -> repo.traiter(apprenantTest,Session.Role.APPRENANT,
                         d("contenus").put("niveau",niveauSuivant).put("langage","python")));
-                var sujet=d("preparer-test").put("niveau",niveau);sujet.putArray("questions").add("Explique une variable.");
+                var sujet=d("preparer-test").put("niveau",niveau).put("revisionEdition", 1);sujet.putArray("questions").add("Explique une variable.");
                 // Préparer un sujet de test est un acte d'enseignant : l'administrateur est refusé
                 // sur le niveau d'un enseignant (il ne garde la main que sur un niveau sans auteur).
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,sujet));
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,contenu));
                 repo.traiter(responsable,Session.Role.ENSEIGNANT,sujet);
+                assertThrows(IllegalStateException.class, () -> repo.traiter(responsable, Session.Role.ENSEIGNANT, sujet));
+
                 final long e=eleve,p=prof,a=autre;
                 assertThrows(IllegalStateException.class,() -> repo.traiter(e,Session.Role.APPRENANT,d("commencer").put("niveau",niveau).put("langage","python").put("rang",1)));
                 // L'affectation n'est plus un acte d'administration : l'apprenant s'inscrit à
@@ -119,16 +121,63 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 }
                 assertThrows(IllegalStateException.class,() -> repo.traiter(p,Session.Role.ENSEIGNANT,d("publier-niveau").put("niveau",deuxieme)));
                 repo.traiter(autre,Session.Role.ENSEIGNANT,d("publier-niveau").put("niveau",etranger));
+                JsonNode edition = repo.traiter(p, Session.Role.ENSEIGNANT, d("edition-niveau").put("niveau", premier));
+                assertTrue(edition.path("blocs").isArray());
+                assertTrue(edition.path("questions").size() > 0);
+                var brouillonContenu = d("enregistrer-brouillon-contenu").put("niveau", premier)
+                        .put("typeEditeur", "contenus").put("version", 0);
+                brouillonContenu.putObject("contenu").put("cours", "Cours privé non publié")
+                        .put("exercice", "").put("code", "").put("questions", "").put("dureeMinutes", 45);
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,
+                        () -> repo.traiter(a, Session.Role.ENSEIGNANT, brouillonContenu));
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,
+                        () -> repo.traiter(e, Session.Role.APPRENANT, brouillonContenu));
+                assertEquals(1, repo.traiter(p, Session.Role.ENSEIGNANT, brouillonContenu).path("version").asInt());
+                assertThrows(IllegalStateException.class,
+                        () -> repo.traiter(p, Session.Role.ENSEIGNANT, brouillonContenu));
+                JsonNode editionReprise = repo.traiter(p, Session.Role.ENSEIGNANT, d("edition-niveau").put("niveau", premier));
+                assertEquals(edition.path("blocs"), editionReprise.path("blocs"));
+                assertTrue(editionReprise.path("brouillons").path(0).path("contenu").asText().contains("Cours privé non publié"));
+                brouillonContenu.put("version", 1);
+                assertEquals(2, repo.traiter(p, Session.Role.ENSEIGNANT, brouillonContenu).path("version").asInt());
+
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,
+                        () -> repo.traiter(a, Session.Role.ENSEIGNANT, d("edition-niveau").put("niveau", premier)));
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,
+                        () -> repo.traiter(e, Session.Role.APPRENANT, d("edition-niveau").put("niveau", premier)));
                 var avant=repo.traiter(eleve,Session.Role.APPRENANT,d("niveaux").put("langage","python"));
                 assertTrue(avant.findValues("id").stream().anyMatch(n -> n.asLong()==niveau));
                 assertFalse(avant.findValues("id").stream().anyMatch(n -> n.asLong()==premier || n.asLong()==etranger));
                 JsonNode copie=repo.traiter(eleve,Session.Role.APPRENANT,d("commencer").put("niveau",niveau).put("langage","python").put("rang",1));
                 long id=copie.path("id").asLong();assertTrue(repo.evaluationEnCours(eleve));
+                assertTrue(copie.path("dureeMinutes").asInt() > 0);
+                assertTrue(copie.has("secondesRestantes"));
+                assertTrue(copie.path("secondesRestantes").asLong() >= 0);
+                assertTrue(copie.path("secondesRestantes").asLong() <= copie.path("dureeMinutes").asLong() * 60);
+
                 assertThrows(IllegalStateException.class,() -> repo.traiter(p,Session.Role.ENSEIGNANT,d("publier-niveau").put("niveau",premier)));
                 assertFalse(copie.toString().contains("correcte"));
                 assertEquals(id,repo.traiter(eleve,Session.Role.APPRENANT,d("commencer").put("niveau",niveau).put("langage","python").put("rang",1)).path("id").asLong());
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(administrateur,Session.Role.ADMINISTRATEUR,d("affecter").put("apprenant",e).put("enseignant",a)));
                 var soumission=d("soumettre").put("id",id).put("code","x = 1");
+                soumission.putObject("reponses");
+                var sauvegarde = soumission.deepCopy().put("action", "sauvegarder-tentative");
+                sauvegarde.withObject("reponses").put(copie.path("questions").path(0).path("id").asText(), "Brouillon à reprendre");
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,
+                        () -> repo.traiter(a, Session.Role.APPRENANT, sauvegarde));
+                repo.traiter(e, Session.Role.APPRENANT, sauvegarde);
+                assertTrue(repo.evaluationEnCours(e));
+                JsonNode reprise = repo.traiter(e, Session.Role.APPRENANT, d("commencer")
+                        .put("niveau", niveau).put("langage", "python").put("rang", 1));
+                assertEquals("Brouillon à reprendre", reprise.path("reponses").path(copie.path("questions").path(0).path("id").asText()).asText());
+                assertEquals("x = 1", reprise.path("code").asText());
+                var invalide = sauvegarde.deepCopy();
+                invalide.withObject("reponses").put("question-inconnue", "Réponse");
+                assertThrows(IllegalArgumentException.class, () -> repo.traiter(e, Session.Role.APPRENANT, invalide));
+                assertThrows(IllegalArgumentException.class, () -> repo.traiter(e,Session.Role.APPRENANT,soumission));
+                assertTrue(repo.evaluationEnCours(eleve));
+                soumission.withObject("reponses").put(copie.path("questions").path(0).path("id").asText(), "   ");
+                assertThrows(IllegalArgumentException.class, () -> repo.traiter(e,Session.Role.APPRENANT,soumission));
                 soumission.putObject("reponses").put(copie.path("questions").path(0).path("id").asText(),"Une variable associe un nom à une valeur.");
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(p,Session.Role.ENSEIGNANT,soumission));
                 repo.traiter(eleve,Session.Role.APPRENANT,soumission);assertFalse(repo.evaluationEnCours(eleve));
@@ -137,7 +186,18 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 var brouillon=d("corriger").put("id",id).put("note",15).put("commentaire","Bonne explication.").put("valide",true);
                 assertThrows(PostgresPedagogieRepository.AccesRefuse.class,() -> repo.traiter(a,Session.Role.ENSEIGNANT,brouillon));
                 assertThrows(IllegalArgumentException.class,() -> repo.traiter(p,Session.Role.ENSEIGNANT,
-                        brouillon.deepCopy().put("note",11)));
+                        brouillon.deepCopy().put("action", "publier").put("note",11)));
+                var partiel = d("corriger").put("id", id).putNull("note")
+                        .put("commentaire", "Commentaire en cours").put("valide", false);
+                repo.traiter(p, Session.Role.ENSEIGNANT, partiel);
+                JsonNode sauvegardeProf = repo.traiter(p, Session.Role.ENSEIGNANT, d("copies")).path(0);
+                assertTrue(sauvegardeProf.path("note_brouillon").isNull());
+                assertEquals("Commentaire en cours", sauvegardeProf.path("commentaire_brouillon").asText());
+                JsonNode avantPublication = repo.traiter(e, Session.Role.APPRENANT, d("copies")).path(0);
+                assertTrue(avantPublication.path("commentaire").isNull());
+                assertFalse(avantPublication.has("commentaire_brouillon"));
+                assertThrows(IllegalArgumentException.class, () -> repo.traiter(p, Session.Role.ENSEIGNANT,
+                        partiel.deepCopy().put("action", "publier")));
                 repo.traiter(prof,Session.Role.ENSEIGNANT,brouillon);
                 JsonNode attente=repo.traiter(eleve,Session.Role.APPRENANT,d("copies")).path(0);
                 assertTrue(attente.path("note").isNull());assertFalse(attente.has("note_brouillon"));assertTrue(attente.path("commentaire").isNull());

@@ -14,38 +14,30 @@ CSS = ROOT / 'src/main/resources/fr/ihm2026/css'
 
 
 class BarreLateraleReductibleTest(unittest.TestCase):
-    def test_bouton_chez_les_commandes_de_gauche(self):
+    def test_bouton_suit_le_cote_de_navigation(self):
         titre = (JAVA / 'ui/commun/BarreTitre.java').read_text()
-        self.assertIn('getChildren().addAll(feux, boutonLaterale(), retourButton(), avanceButton(), titre,',
-                      titre)
-        self.assertLess(titre.index('boutonLaterale()'), titre.index('retourButton()'))
-        self.assertLess(titre.index('boutonLaterale()'), titre.index('espace, style, theme, aide'))
-        for attendu in ['Réduire la barre latérale en icônes',
-                        'Agrandir la barre latérale avec les libellés',
-                        'icone-bouton-laterale']:
+        self.assertIn('espace, mouvementReduit, style, theme, aide, boutonLaterale()', titre)
+        for attendu in ['router.lateraleADroite()', 'Déplacer la navigation à gauche',
+                        'Déplacer la navigation à droite', 'getChildren().add(cible, laterale)',
+                        'laterale.setAccessibleText(action)', 'icone-bouton-laterale']:
             self.assertIn(attendu, titre)
 
-    def test_reduction_sans_disparition_de_la_navigation(self):
+    def test_deplacement_ne_deplace_pas_assistant(self):
         routeur = (JAVA / 'core/Router.java').read_text()
-        animations = (JAVA / 'core/Animations.java').read_text()
+        action = routeur.split('public void basculerLaterale()',1)[1].split('public boolean lateraleADroite()',1)[0]
+        self.assertIn('lateraleADroite = !lateraleADroite', action)
+        self.assertIn('if (lateraleADroite) root.setRight(barreLaterale)', action)
+        self.assertIn('else root.setLeft(barreLaterale)', action)
+        self.assertNotIn('contenu.setRight', action)
+        self.assertNotIn('PanneauAssistant', action)
         laterale = (JAVA / 'ui/commun/BarreLaterale.java').read_text()
-        self.assertIn('LATERALE_LARGEUR_REDUITE = 76', animations)
-        self.assertIn('lateraleReduite = !lateraleReduite', routeur)
-        self.assertIn('barreLaterale.setReduite(lateraleReduite)', routeur)
+        self.assertIn('bouton.setTooltip(new Tooltip(nom))', laterale)
         self.assertIn('public void setReduite(boolean reduite)', laterale)
-        for attendu in ['entete.setManaged(!reduite)', 'libelle.setManaged(!reduite)',
-                        'bouton.setTooltip(new Tooltip(nom))',
-                        'Pos.CENTER : Pos.CENTER_LEFT']:
-            self.assertIn(attendu, laterale)
-        reduction = animations.split('public static void basculerLaterale', 1)[1]
-        reduction = reduction.split('/** Chevron retour', 1)[0]
-        self.assertNotIn('setManaged(false)', reduction)
-        self.assertNotIn('setVisible(false)', reduction)
 
     def test_couleurs_semantiques_pour_chaque_fonction(self):
         laterale = (JAVA / 'ui/commun/BarreLaterale.java').read_text()
         app = (CSS / 'app.css').read_text()
-        for classe in ['nav-parcours', 'nav-cours', 'nav-exercice', 'nav-resultats',
+        for classe in ['nav-parcours', 'nav-offres', 'nav-resultats',
                        'nav-bord', 'nav-enseigner', 'nav-comptes']:
             self.assertIn(classe, laterale)
             self.assertIn('.' + classe, app)

@@ -1,0 +1,167 @@
+"""Contrôles structurels du premier lot d'audit ; ne remplacent pas JavaFX/NVDA."""
+import pathlib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+def source(path):
+    return (ROOT / 'src/main/java/fr/ihm2026' / path).read_text(encoding='utf-8')
+
+class AuditUiUxTest(unittest.TestCase):
+    def test_connected_dashboard_never_uses_demo_path(self):
+        text = source('ui/apprenant/TableauBordView.java')
+        self.assertLess(text.index('sessionCompteInstallee()) return vueConnectee'), text.index('CoursApi.niveaux(langage)'))
+        connected = text[text.index('private VBox vueConnectee'):text.index('private VBox vueLangage')]
+        self.assertNotIn('CoursApi', connected)
+        self.assertIn('Aucune note publiée', connected)
+        for setter in ('setLangage(langage)', 'setNiveauServeurId', 'setRangNiveauCourant', 'setEtapeAtelier'):
+            self.assertIn(setter, connected)
+
+    def test_unchanged_success_completes_refresh(self):
+        text = source('ui/commun/ActualisationVue.java')
+        self.assertLess(text.index('lectureReussie.run()'), text.index('if(!Objects.equals'))
+        self.assertIn('suivi.surLectureReussie', source('ui/apprenant/OffresEnseignantsView.java'))
+
+    def test_historical_acceptance_is_not_current_access(self):
+        text = source('ui/apprenant/OffresEnseignantsView.java')
+        self.assertNotIn('if (inscrit || "ACCEPTEE".equals(statut))', text)
+        self.assertIn('Ancienne inscription acceptée', text)
+
+    def test_identity_trust_is_reset(self):
+        text = source('ui/commun/VueConnexionServeur.java')
+        self.assertIn('memoriserAppareil.setSelected(!modeActivation && !modeInscription', text)
+
+    def test_grade_confirmation_identifies_target(self):
+        text = source('ui/commun/SuiviPedagogique.java')
+        self.assertIn('"Apprenant : " + copie.path("apprenant")', text)
+        self.assertIn('Commentaire publié', text)
+
+class RepriseTestStructure(unittest.TestCase):
+    def test_server_partial_save_retains_open_state(self):
+        text = source('api/persistence/PostgresPedagogieRepository.java')
+        self.assertIn('"sauvegarder-tentative"', text)
+        self.assertIn('if (!brouillon && !manquantes.isEmpty())', text)
+        self.assertIn('UPDATE tentatives SET reponses_snapshot=?::jsonb,code_source=? WHERE id=?', text)
+        self.assertIn('reprise.set("reponses"', text)
+        self.assertIn('reprise.put("code"', text)
+
+    def test_save_guard_and_explicit_failure(self):
+        text = source('ui/apprenant/TestServeurView.java')
+        self.assertIn('revision != version', text)
+        self.assertIn('Échec de sauvegarde', text)
+        self.assertIn('getProperties().put("autoriser-sortie"', text)
+        self.assertIn('client.pedagogie(demande)', text)
+        self.assertIn('if (!router.peutQuitterVue())', (ROOT / 'src/main/java/fr/ihm2026/App.java').read_text())
+
+class BrouillonCorrectionStructure(unittest.TestCase):
+    def test_partial_draft_is_not_publication(self):
+        text = source('api/persistence/PostgresPedagogieRepository.java')
+        self.assertIn('d.path("note").isNull()', text)
+        self.assertIn('if (publier && (note == null || commentaire.isBlank()', text)
+
+    def test_selection_guard_and_save_keep_record(self):
+        text = source('ui/commun/SuiviPedagogique.java')
+        self.assertIn('if (correctionModifiee)', text)
+        self.assertIn('table.getSelectionModel().select(a)', text)
+        self.assertIn('delaiCorrection.setOnFinished', text)
+        self.assertIn('client.pedagogie(d)', text)
+        self.assertIn('Vos champs sont conservés sur cette copie', text)
+
+class EditeurNiveauStructure(unittest.TestCase):
+    def test_named_context_and_no_close_on_error(self):
+        text = source('ui/commun/EditeurStructure.java')
+        self.assertIn('dialogue.setHeaderText(cible())', text)
+        self.assertIn('getButtonTypes().addAll(sauverType,apercuType,publierType', text)
+        self.assertIn('Échec : vos saisies sont conservées', text)
+        self.assertIn('dialogue.setOnCloseRequest', text)
+        self.assertIn('private void propositions', text)
+        self.assertIn('client.pedagogie(instantane)', text)
+
+    def test_editor_read_is_authorized(self):
+        text = source('api/persistence/PostgresPedagogieRepository.java')
+        self.assertIn('case "edition-niveau" -> { droitEdition', text)
+        view = source('ui/enseignant/GestionNiveauxView.java')
+        self.assertIn('publierContenus(getScene().getWindow(), niveaux.getSelectionModel().getSelectedItem())', view)
+
+class BrouillonsContenusStructure(unittest.TestCase):
+    def test_storage_and_deployment(self):
+        migration = (ROOT / 'db/18-brouillons-contenus.sql').read_text()
+        self.assertIn('PRIMARY KEY (auteur_id,niveau_id,type_editeur)', migration)
+        self.assertIn('18-brouillons-contenus.sql', (ROOT / 'db/docker-compose.yml').read_text())
+        self.assertIn('18-brouillons-contenus.sql', (ROOT / 'postes/appliquer-migrations-PC1.ps1').read_text())
+        serveur = source('api/persistence/PostgresPedagogieRepository.java')
+        self.assertIn('version != d.path("version").asLong()', serveur)
+        self.assertIn('case "enregistrer-brouillon-contenu" -> { droitEdition', serveur)
+
+    def test_private_draft_restoration_is_explicit(self):
+        text = source('ui/commun/EditeurStructure.java')
+        self.assertIn('Reprendre le brouillon privé ?', text)
+        self.assertIn('Enregistrer le brouillon privé', text)
+        self.assertIn('version=ok.path("version").asLong()', text)
+
+class ProtectionsAuditStructure(unittest.TestCase):
+    def test_deletion_preserves_learning_records(self):
+        text = source('api/persistence/PostgresCompteRepository.java')
+        self.assertLess(text.index('Suppression refusée pour'), text.index('String[] suppressions'))
+        self.assertIn('Aucun compte du lot n’a été supprimé', text)
+        view = source('ui/admin/ComptesView.java')
+        self.assertIn('Zone sensible — suppression des comptes cochés', view)
+        self.assertIn('isNotEqualTo("SUPPRIMER")', view)
+
+    def test_publication_uses_locked_revision(self):
+        text = source('api/persistence/PostgresPedagogieRepository.java')
+        self.assertIn('SELECT revision_edition FROM niveaux WHERE id=? FOR UPDATE', text)
+        self.assertIn('revision_edition=revision_edition+1', text)
+        self.assertIn('.put("revisionEdition",revision)', source('ui/commun/EditeurStructure.java'))
+        self.assertIn('19-version-publication-contenus.sql', (ROOT / 'db/docker-compose.yml').read_text())
+
+    def test_accessibility_preferences(self):
+        self.assertIn('mouvementReduit(mouvementReduit.isSelected())', source('ui/commun/BarreTitre.java'))
+        self.assertIn('PREFERENCES.putBoolean("mouvement-reduit", reduit)', source('core/Animations.java'))
+        self.assertNotIn('new ConseilsFlottantsConnexion()', source('ui/commun/VueConnexionServeur.java'))
+
+class RecuperationCompteStructure(unittest.TestCase):
+    def test_reset_keeps_fields_until_confirmed(self):
+        text = source('ui/commun/VueConnexionServeur.java')
+        reset = text[text.index('private void saisirCodeReinitialisation'):text.index('private void oublierAppareilConfiance')]
+        self.assertIn('valider.addEventFilter', reset)
+        self.assertIn('ChampSecret.envelopper(secret)', reset)
+        self.assertIn('ChampSecret.envelopper(confirmation)', reset)
+        self.assertIn('Vos champs sont conservés', reset)
+        self.assertIn('dialogue.setOnCloseRequest', reset)
+        self.assertNotIn('setResultConverter', reset)
+        self.assertIn('attente[0] = 60', reset)
+        self.assertIn('setOnHidden(e -> { delai.stop()', reset)
+
+    def test_registration_wording_is_request(self):
+        text = source('ui/commun/VueConnexionServeur.java')
+        self.assertIn('"Demander un compte " + role.label()', text)
+        self.assertIn('email.requestFocus()', text)
+
+class ConservationComptesStructure(unittest.TestCase):
+    def test_archive_is_separate_and_revokes_access(self):
+        text=source('api/persistence/PostgresCompteRepository.java')
+        self.assertIn('archive_le=now()',text)
+        self.assertIn('Restaurez l’archive avant toute réactivation',text)
+        self.assertIn('List.of("sessions","codes_connexion")',text)
+        self.assertIn('u.archive_le IS NULL',text)
+        self.assertIn('compte_archive_inactif',(ROOT/'db/20-archives-comptes.sql').read_text())
+
+    def test_transfer_preserves_published_grades_and_versions(self):
+        text=source('api/persistence/PostgresCompteRepository.java')
+        self.assertIn('AND publie_le IS NULL',text)
+        self.assertIn('revision_edition=revision_edition+1 WHERE cree_par=?',text)
+        self.assertIn('Aucun transfert effectué',text)
+        self.assertIn('TRANSFERT_PEDAGOGIQUE',text)
+        self.assertIn('if(!apercu)',text)
+        api=source('api/service/AuthentificationApiHttps.java')
+        body=api[api.index('private void conserverComptes'):api.index('private void supprimerComptes')]
+        self.assertIn('sessionAdministrateur(exchange)',body)
+
+    def test_activation_guidance_distinguishes_codes(self):
+        text=source('ui/commun/VueConnexionServeur.java')
+        self.assertIn('code de connexion à 6 chiffres',text)
+        self.assertIn('demandez un nouveau PIN à l’administrateur',text)
+
+if __name__ == '__main__':
+    unittest.main()

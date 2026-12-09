@@ -58,15 +58,11 @@ class VisuelConnexionTest(unittest.TestCase):
         vue = VUE.read_text(encoding="utf-8")
         composant = COMPOSANT.read_text(encoding="utf-8")
         css = CSS.read_text(encoding="utf-8")
-        # Fond plein écran derrière le formulaire, dans tous les rôles.
-        self.assertIn("PanneauVisuelConnexion.roleEligible(role)", vue)
-        self.assertIn("visuel.setManaged(false)", vue)
-        self.assertIn("getChildren().addAll(visuel, defilement)", vue)
-        self.assertIn("emplacementPleinEcran(", vue)
-        self.assertIn("visuel.resizeRelocate", vue)
-        self.assertNotIn("getWidth() >= 1060", vue)
-        self.assertNotIn("new HBox(0, visuel, defilement)", vue)
-        self.assertNotIn("prefWidthProperty().bind(widthProperty()", vue)
+        # Audit : formulaire sans fond animé ni conseils flottants.
+        self.assertIn('getChildren().add(defilement)', vue)
+        self.assertIn('defilement.setFitToWidth(true)', vue)
+        self.assertNotIn('new PanneauVisuelConnexion', vue)
+        self.assertNotIn('new ConseilsFlottantsConnexion', vue)
         # Le panneau complet et son image restent décoratifs : aucun des deux
         # ne doit piloter la taille de la fenêtre ou du formulaire.
         self.assertIn("setManaged(false);", composant)

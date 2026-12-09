@@ -22,8 +22,10 @@ final class GestionNiveauxView extends VBox {
         });
         Button creer=new Button("1 · Créer un niveau");creer.setOnAction(e -> creer());
         Button contenus=new Button("2 · Publier cours et entraînement");
-        contenus.setOnAction(e -> SuiviPedagogique.publierContenus(getScene().getWindow()));
-        Button test=new Button("3 · Préparer le test final");test.setOnAction(e -> SuiviPedagogique.preparerTest(getScene().getWindow()));
+        contenus.setOnAction(e -> SuiviPedagogique.publierContenus(getScene().getWindow(), niveaux.getSelectionModel().getSelectedItem()));
+        Button test=new Button("3 · Préparer le test final");test.setOnAction(e -> SuiviPedagogique.preparerTest(getScene().getWindow(), niveaux.getSelectionModel().getSelectedItem()));
+        contenus.disableProperty().bind(niveaux.getSelectionModel().selectedItemProperty().isNull());
+        test.disableProperty().bind(niveaux.getSelectionModel().selectedItemProperty().isNull());
         Button publier=new Button("4 · Publier le niveau sélectionné");
         publier.disableProperty().bind(niveaux.getSelectionModel().selectedItemProperty().isNull());
         publier.setOnAction(e -> {
@@ -51,7 +53,7 @@ final class GestionNiveauxView extends VBox {
         actualiser.setDisable(true);
         TaskRunner.run(() -> SuiviPedagogique.appeler(SuiviPedagogique.demande("catalogue-tests")),liste -> {
             niveaux.getItems().clear();liste.forEach(niveaux.getItems()::add);actualiser.setDisable(false);
-            etat.setText(liste.isEmpty()?"Vous n'avez pas encore de niveau. Créez votre niveau 1 dans le langage souhaité.":"Les brouillons restent invisibles aux apprenants. Les éditeurs de contenu permettent de choisir parmi vos niveaux.");
+            etat.setText(liste.isEmpty()?"Vous n'avez pas encore de niveau. Créez votre niveau 1 dans le langage souhaité.":"Les brouillons restent invisibles aux apprenants. Sélectionnez un niveau : ses éditeurs ouvriront exactement ce niveau avec ses contenus existants.");
         },erreur -> {actualiser.setDisable(false);etat.setText(erreur.getMessage());});
     }
     private void creer(){

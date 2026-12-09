@@ -59,8 +59,12 @@ public final class Router {
             Map.entry(COMPTES, "Comptes et rôles"));
 
     private final Map<String, Supplier<Parent>> routes = new LinkedHashMap<>();
-    private final Deque<String> precedent = new ArrayDeque<>();
-    private final Deque<String> suivant = new ArrayDeque<>();
+    private record Contexte(String route, Session.Langage langage, long niveau, int rang,
+                            Session.EtapeAtelier etape, java.util.List<Double> defilements) {}
+    private final Deque<Contexte> precedent = new ArrayDeque<>();
+    private final Deque<Contexte> suivant = new ArrayDeque<>();
+    private Contexte contexteAffiche;
+    private java.util.List<Double> defilementsARestaurer = java.util.List.of();
 
     private Scene scene;
     private Stage stage;
@@ -71,6 +75,8 @@ public final class Router {
     private String current;
     private boolean retour = false;
     private boolean lateraleReduite = false;
+    private boolean lateraleADroite = true;
+    private boolean deplacementLaterale;
 
     public void init(Stage stage, Scene scene, BorderPane root) {
         this.stage = stage;
@@ -83,7 +89,7 @@ public final class Router {
         fr.ihm2026.ui.commun.Accessibilite.installer(scene, () -> {
             java.util.List<javafx.scene.Node> regions = new java.util.ArrayList<>();
             regions.add(barreTitre);
-            if (barreLaterale != null && root.getLeft() == barreLaterale)
+            if (barreLaterale != null && (root.getLeft() == barreLaterale || root.getRight() == barreLaterale))
                 regions.add(barreLaterale);
             if (!contenu.getChildren().isEmpty())
                 regions.add(contenu.getChildren().get(contenu.getChildren().size() - 1));
@@ -120,10 +126,29 @@ public final class Router {
         return !suivant.isEmpty();
     }
 
+    /** Les vues de travail peuvent empêcher une sortie avant confirmation de sauvegarde. */
+    public boolean peutQuitterVue() {
+        return autoriserSortie(contenu);
+    }
+    private boolean autoriserSortie(javafx.scene.Node noeud) {
+        Object controle = noeud.getProperties().get("autoriser-sortie");
+        if (controle instanceof java.util.function.BooleanSupplier garde && !garde.getAsBoolean()) return false;
+        if (noeud instanceof javafx.scene.Parent parent) {
+            for (var enfant : parent.getChildrenUnmodifiable()) if (!autoriserSortie(enfant)) return false;
+        }
+        return true;
+    }
+
     public void go(String route) {
+        if (!peutQuitterVue()) return;
         String destination = routeSecurisee(route);
-        if (current != null && !current.equals(destination)) {
-            precedent.push(current);
+        boolean memeContexte = contexteAffiche != null && contexteAffiche.route().equals(destination)
+                && contexteAffiche.langage() == Session.langage() && contexteAffiche.niveau() == Session.niveauServeurId()
+                && contexteAffiche.etape() == Session.etapeAtelier();
+        if (memeContexte) return;
+        if (current != null) {
+            precedent.push(capturerContexte());
+            if (precedent.size() > 30) precedent.removeLast();
             suivant.clear();   // une nouvelle destination efface l'avenir, comme un navigateur
         }
         if (!route.equals(destination) && Session.role() != null && Reseau.connecte()
@@ -144,27 +169,54 @@ public final class Router {
 
     /** Chevron « retour » : recule d'un écran et empile l'écran quitté dans l'avenir. */
     public void back() {
+        if (!peutQuitterVue()) return;
         if (precedent.isEmpty()) {
             return;
         }
-        String cible = precedent.pop();
+        Contexte cible = precedent.pop();
         if (current != null) {
-            suivant.push(current);
+            suivant.push(capturerContexte());
         }
         retour = true;
-        afficher(cible);
+        restaurerContexte(cible);
     }
 
     /** Chevron « avance » : revient sur l'écran quitté par un retour. */
     public void avancer() {
+        if (!peutQuitterVue()) return;
         if (suivant.isEmpty()) {
             return;
         }
-        String cible = suivant.pop();
+        Contexte cible = suivant.pop();
         if (current != null) {
-            precedent.push(current);
+            precedent.push(capturerContexte());
+            if (precedent.size() > 30) precedent.removeLast();
         }
-        afficher(cible);
+        restaurerContexte(cible);
+    }
+
+    private Contexte capturerContexte() {
+        if (contexteAffiche == null) return new Contexte(current, Session.langage(), Session.niveauServeurId(),
+                Session.rangNiveauCourant(), Session.etapeAtelier(), java.util.List.of());
+        var positions = new java.util.ArrayList<Double>();
+        parcourirDefilements(contenu, scroll -> positions.add(scroll.getVvalue()));
+        Session.EtapeAtelier etape = contexteAffiche.etape();
+        if (Session.langage() == contexteAffiche.langage() && Session.niveauServeurId() == contexteAffiche.niveau())
+            etape = Session.etapeAtelier();
+        return new Contexte(current, contexteAffiche.langage(), contexteAffiche.niveau(), contexteAffiche.rang(), etape, positions);
+    }
+    private void restaurerContexte(Contexte cible) {
+        Session.setLangage(cible.langage());
+        Session.setNiveauServeurId(cible.niveau());
+        Session.setRangNiveauCourant(cible.rang());
+        Session.setEtapeAtelier(cible.etape());
+        defilementsARestaurer = cible.defilements();
+        afficher(cible.route());
+    }
+    private static void parcourirDefilements(javafx.scene.Node noeud,
+            java.util.function.Consumer<javafx.scene.control.ScrollPane> action) {
+        if (noeud instanceof javafx.scene.control.ScrollPane scroll) action.accept(scroll);
+        if (noeud instanceof Parent parent) for (var enfant : parent.getChildrenUnmodifiable()) parcourirDefilements(enfant, action);
     }
 
     /** Affiche une route sans toucher à l'histoire (utilisé par back/avancer/go). */
@@ -198,11 +250,14 @@ public final class Router {
         }
         root.getStyleClass().remove("racine--login");
         if (public_) {
+            precedent.clear(); suivant.clear(); contexteAffiche = null;
+            defilementsARestaurer = java.util.List.of();
             fr.ihm2026.ui.commun.Notifications.effacer(stage);
             // Ne pas réutiliser le profil d'une précédente session, même si le prochain
             // compte a le même rôle. La nouvelle barre lira le nom authentifié après connexion.
             root.getStyleClass().add("racine--login");
             root.setLeft(null);
+            root.setRight(null);
             barreLaterale = null;
         } else {
             boolean nouvelle = barreLaterale == null || barreLaterale.role() != Session.role();
@@ -219,7 +274,7 @@ public final class Router {
                 barreLaterale.setManaged(true);
             }
             barreLaterale.setActive(route);
-            root.setLeft(barreLaterale);
+            placerLaterale();
         }
         barreTitre.afficherBoutonLaterale(!public_);
         barreTitre.afficherBoutonTheme(!public_);
@@ -229,6 +284,17 @@ public final class Router {
         javafx.scene.Node ancien = contenu.getChildren().isEmpty() ? null
                 : contenu.getChildren().get(contenu.getChildren().size() - 1);
         javafx.scene.Parent vue = fabrique.get();
+        contexteAffiche = new Contexte(route, Session.langage(), Session.niveauServeurId(),
+                Session.rangNiveauCourant(), Session.etapeAtelier(), java.util.List.of());
+        var positions = defilementsARestaurer;
+        defilementsARestaurer = java.util.List.of();
+        javafx.application.Platform.runLater(() -> {
+            if (vue.getScene() != scene) return;
+            int[] index = {0};
+            parcourirDefilements(vue, scroll -> {
+                if (index[0] < positions.size()) scroll.setVvalue(positions.get(index[0]++));
+            });
+        });
         fr.ihm2026.ui.commun.Accessibilite.region(vue, "Écran : " + TITRES.getOrDefault(route, Config.APP_NAME));
         contenu.getChildren().add(vue);
         if (StyleVisuel.estRetro()) {
@@ -252,20 +318,39 @@ public final class Router {
         }
     }
 
-    /**
-     * Réduit la barre latérale en rail d'icônes ou l'agrandit avec ses libellés.
-     * L'état est conservé d'un écran à l'autre : c'est un réglage d'espace de travail,
-     * pas un masquage de la navigation.
-     */
+    /** Déplace la navigation et son bouton ensemble, sans masquer les libellés. */
     public void basculerLaterale() {
-        lateraleReduite = !lateraleReduite;
-        if (barreLaterale != null) {
-            barreLaterale.setReduite(lateraleReduite);
-            Animations.basculerLaterale(barreLaterale, lateraleReduite);
-        }
-        if (barreTitre != null) {
-            barreTitre.rafraichirLaterale(lateraleReduite);
-        }
+        if (barreLaterale == null || deplacementLaterale) return;
+        double ancienX = barreLaterale.localToScene(0, 0).getX();
+        lateraleADroite = !lateraleADroite;
+        placerLaterale();
+        root.applyCss();
+        root.layout();
+        barreTitre.rafraichirLaterale(lateraleReduite);
+        if (!Animations.actives()) return;
+        deplacementLaterale = true;
+        var panneau = barreLaterale;
+        var mouvement = new javafx.animation.TranslateTransition(javafx.util.Duration.millis(360), panneau);
+        mouvement.setFromX(ancienX - panneau.localToScene(0, 0).getX());
+        mouvement.setToX(0);
+        mouvement.setInterpolator(javafx.animation.Interpolator.EASE_BOTH);
+        mouvement.setOnFinished(e -> {
+            panneau.setTranslateX(0);
+            deplacementLaterale = false;
+        });
+        mouvement.play();
+    }
+
+    private void placerLaterale() {
+        root.setLeft(null);
+        root.setRight(null);
+        barreLaterale.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("a-gauche"), !lateraleADroite);
+        if (lateraleADroite) root.setRight(barreLaterale);
+        else root.setLeft(barreLaterale);
+    }
+
+    public boolean lateraleADroite() {
+        return lateraleADroite;
     }
 
     public boolean lateraleReduite() {

@@ -27,7 +27,7 @@ final class ParcoursServeurView extends VBox {
                 // jamais d'une affectation décidée par l'administrateur.
                 boolean inscrit=false;
                 for(com.fasterxml.jackson.databind.JsonNode n:liste)if(n.path("affecte").asBoolean())inscrit=true;
-                if(!inscrit) {
+                if(!inscrit && !liste.isEmpty()) {
                     Label manque=new Label("Vous n'êtes inscrit auprès d'aucun enseignant : le test final reste fermé. Ouvrez le catalogue des enseignants disponibles, cliquez sur « S'inscrire » et saisissez votre nom. La demande est transmise à l'enseignant, qui l'accepte — ou dont le bot l'accepte immédiatement — puis vos cours s'ouvrent.");
                     manque.setWrapText(true);
                     Button choisir=new Button("Voir les enseignants disponibles");
@@ -37,12 +37,18 @@ final class ParcoursServeurView extends VBox {
                     niveaux.getChildren().add(bandeau);
                 }
                 etat.setText(liste.isEmpty()
-                        ?"Aucun niveau publié pour ce langage. Inscrivez-vous auprès d'un enseignant du catalogue : ses niveaux publiés apparaîtront ici."
+                        ?"Aucun niveau publié accessible pour ce langage. Si votre inscription est acceptée, votre enseignant prépare peut-être les contenus. Consultez le catalogue pour vérifier votre inscription."
                         :inscrit?"La validation d'un niveau débloque le suivant après publication.":"Inscription requise auprès d'un enseignant pour ouvrir le test final.");
                 liste.forEach(n -> {
                     Label titre=new Label("Niveau "+n.path("rang").asInt()+" — "+n.path("titre").asText()+" · "+n.path("etat").asText());titre.setWrapText(true);
                     Label note=new Label("Meilleure note : "+n.path("meilleure_note").asText("—")+"/20 · seuil "+n.path("seuil").asInt());
                     boolean verrouille="VERROUILLE".equals(n.path("etat").asText());
+                    if (verrouille) titre.setText("Niveau " + n.path("rang").asInt() + " — " + n.path("titre").asText()
+                            + " · Verrouillé : faites valider le niveau " + (n.path("rang").asInt() - 1) + " du même parcours par votre enseignant.");
+                    else titre.setText("Niveau " + n.path("rang").asInt() + " — " + n.path("titre").asText()
+                            + ("VALIDE".equals(n.path("etat").asText()) ? " · Validé" : " · Accessible"));
+                    if (n.path("meilleure_note").isNull() || n.path("meilleure_note").isMissingNode())
+                        note.setText("Pas encore évalué · Seuil de validation : " + n.path("seuil").asInt() + "/20");
                     Button cours=new Button("1 · Cours et explications");
                     Button exercices=new Button("2 · Entraînement avec IA");
                     Button test=new Button("3 · Test final sans IA");

@@ -25,6 +25,7 @@ public final class ActualisationVue<T> {
     private boolean active, occupe;
     private long generation;
     private T precedent;
+    private Runnable lectureReussie = () -> {};
 
     public ActualisationVue(Node vue, Callable<T> lire, Consumer<T> afficher, Consumer<Throwable> erreur) {
         this.vue=vue;this.lire=lire;this.afficher=afficher;this.erreur=erreur;
@@ -38,6 +39,11 @@ public final class ActualisationVue<T> {
         Scene scene=vue.getScene();
         if(scene!=null)scene.windowProperty().addListener(fenetreChangee);
         observerFenetre(scene==null?null:scene.getWindow());
+    }
+    /** Appelé après toute lecture réussie, même lorsque les données n'ont pas changé. */
+    public ActualisationVue<T> surLectureReussie(Runnable action) {
+        lectureReussie = Objects.requireNonNull(action);
+        return this;
     }
     private void observerFenetre(Window nouvelle) {
         if(fenetre!=null)fenetre.showingProperty().removeListener(visibilite);
@@ -65,6 +71,7 @@ public final class ActualisationVue<T> {
         travail.setOnSucceeded(e -> {
             occupe=false;
             if(!active || requete!=generation)return;
+            lectureReussie.run();
             T resultat=travail.getValue();
             if(!Objects.equals(precedent,resultat)){precedent=resultat;afficher.accept(resultat);}
         });

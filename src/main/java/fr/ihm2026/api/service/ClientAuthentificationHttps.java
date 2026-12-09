@@ -494,6 +494,31 @@ public final class ClientAuthentificationHttps implements AutoCloseable {
         }
     }
 
+    public JsonNode conserverCompte(String action, String email, String destination, String motif, boolean apercu) {
+        verifierAdministrateur();
+        try {
+            String corps=MAPPER.writeValueAsString(Map.of("action",action,"email",email,"destination",destination,"motif",motif,"apercu",apercu));
+            return envoyer(HttpRequest.newBuilder(base.resolve("/api/admin/comptes/conservation"))
+                    .timeout(DELAI_REQUETE_AUTH).header("Authorization","Bearer "+jeton)
+                    .header("Content-Type","application/json; charset=utf-8")
+                    .POST(HttpRequest.BodyPublishers.ofString(corps)).build());
+        }catch(InterruptedException ex){Thread.currentThread().interrupt();throw new ErreurAuthentification("Opération interrompue.",ex);}
+        catch(IOException ex){throw inaccessible(base.getHost(),base.getPort(),ex);}
+    }
+
+    public JsonNode apercuSuppression(List<String> emails) {
+        verifierAdministrateur();
+        if (emails==null || emails.isEmpty() || emails.size()>50) throw new ErreurAuthentification("Sélection invalide.");
+        try {
+            String corps=MAPPER.writeValueAsString(Map.of("emails",emails,"apercu",true));
+            return envoyer(HttpRequest.newBuilder(base.resolve("/api/admin/comptes/suppression"))
+                    .timeout(DELAI_REQUETE_AUTH).header("Authorization","Bearer "+jeton)
+                    .header("Content-Type","application/json; charset=utf-8")
+                    .POST(HttpRequest.BodyPublishers.ofString(corps)).build());
+        } catch(InterruptedException ex) {Thread.currentThread().interrupt();throw new ErreurAuthentification("Lecture interrompue.",ex);}
+        catch(IOException ex){throw inaccessible(base.getHost(),base.getPort(),ex);}
+    }
+
     public int supprimerComptes(List<String> emails) {
         if (emails == null || emails.isEmpty() || emails.size() > 50) throw new ErreurAuthentification("Sélection invalide.");
         try {
