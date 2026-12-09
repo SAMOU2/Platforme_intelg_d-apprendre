@@ -69,3 +69,7 @@ Interface ajoutée : pagination de l'historique côté serveur, tableau de suivi
 - [Artefact MSI de test16292515023](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48315344855/artifacts/16292515023) :162850004 octets, nom `installateurs-windows-TEST-NON-DISTRIBUABLES`, CA éphémère. Les fichiers restent sur GitHub ; téléchargement local non attesté. Ne pas utiliser pour PC1 réel.
 - [CI Java/PostgreSQL48315345897](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48315345897) **réussie** sur le même correctif.
 - Ces résultats ne clôturent ni la recette QCM métier graphique ni NVDA/clavier humain ni SMTP réel. Le déploiement PC1 et sa sauvegarde restent non effectués, faute d’accès au serveur.
+
+## Lot14 — admissions
+
+Code `e28483b` : [CI Java/PostgreSQL48317237048](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48317237048) **réussie**,151 tests structurels Python réussis localement. Premier lancement sur d532c79 bloqué par l'ancien contrat textuel de confirmation ; contrat mis à jour puis CI relancée avec succès. Filtre en attente, détail sélectionné et conservation du motif de refus lors d'un échec implémentés ; confirmation de publication d'offre précisant contexte/règles/accès existants. Pas de recette humaine attestée et pas de nouveaux MSI pour ce lot.
