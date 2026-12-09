@@ -1774,3 +1774,15 @@
     -fx-content-display: text-only;
 }
 .barre-titre .feux .button.feu > .text { -fx-font-size: 17px; }
+
+/* Les mains gardent leur couleur, mais ne se confondent plus avec le corps. */
+.mascotte-main .mascotte-bras-contour,
+.mascotte-main .mascotte-paume-contour {
+    -fx-stroke: -color-mascotte-pupille;
+    -fx-stroke-width: 1.8;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+.mascotte-main .mascotte-noire {
+    -fx-stroke: -color-mascotte-oeil;
+}

@@ -9,8 +9,10 @@ class MainsConfidentialiteTest(unittest.TestCase):
         self.assertIn('o.setScaleY(secret?0:1);o.setVisible(!secret)', source)
         self.assertIn('main.getStyleClass().add("mascotte-main")', source)
         self.assertIn('new Circle(8)', source)
-        self.assertIn('new KeyValue(main.translateYProperty(),42)', source)
-        self.assertIn('new KeyValue(main.translateYProperty(),0,Interpolator.EASE_BOTH)', source)
+        self.assertIn('new KeyValue(main.translateYProperty(),depart[i])', source)
+        self.assertIn('Duration.millis(560)', source)
+        self.assertIn('Interpolator.SPLINE(.4,0,.2,1)', source)
+        self.assertIn('main.setManaged(false)', source)
         self.assertIn('Animations.arreter(couverture)', source)
         self.assertIn('m.setVisible(secret)', source)
         self.assertIn('if(secret||!Animations.actives())', source)
@@ -18,3 +20,9 @@ class MainsConfidentialiteTest(unittest.TestCase):
     def test_bouton_oeil_indique_le_secret_revele(self):
         source = (ROOT / 'src/main/java/fr/ihm2026/ui/commun/ChampSecret.java').read_text()
         self.assertIn('barre.visibleProperty().bind(voir.selectedProperty())', source)
+
+    def test_contours_contrastes_sur_corps_clairs_et_noir(self):
+        css = (ROOT / 'src/main/resources/fr/ihm2026/css/app.css').read_text()
+        self.assertIn('.mascotte-main .mascotte-paume-contour', css)
+        self.assertIn('.mascotte-main .mascotte-noire', css)
+        self.assertIn('-fx-stroke: -color-mascotte-oeil;', css)
