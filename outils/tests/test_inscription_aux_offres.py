@@ -179,7 +179,7 @@ class InscriptionAuxOffresTest(unittest.TestCase):
         for attendu in ['"mon-offre"', '"publier-offre"', 'auto_acceptation',
                         'Le bot accepte automatiquement les demandes d\'inscription',
                         'Offre ouverte aux nouvelles demandes',
-                        'Activer l\'acceptation automatique ?']:
+                        'Publier cette offre et ses règles ?']:
             with self.subTest(attendu=attendu):
                 self.assertIn(attendu, offre)
         resultats = lire('src/main/java/fr/ihm2026/ui/enseignant/ResultatsView.java')
