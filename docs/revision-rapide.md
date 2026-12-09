@@ -64,3 +64,12 @@ ou focus secret. Le gestionnaire de mouvement est détaché à la sortie de scè
 Les contrôles inscription, activation PIN, récupération, renvoi du code et
 configuration réseau ne sont ni supprimés ni remplacés. Aucun fournisseur de
 connexion externe fictif n’est ajouté. Sur petite largeur, seul le décor disparaît.
+
+### Mouvement des personnages
+
+Les corps se balancent légèrement autour d’un pivot au sol et effectuent de petits
+rebonds décalés (2–7 pixels), en complément des yeux. Le pied jaune fait désormais
+partie du même groupe que son corps pour éviter une séparation pendant le mouvement.
+Les cycles reviennent à une position neutre. Pause, saisie d’un secret, retrait de
+la scène et fenêtre masquée arrêtent les mouvements et réinitialisent les corps.
+Le mode mouvement réduit global arrête aussi les animations suivies.

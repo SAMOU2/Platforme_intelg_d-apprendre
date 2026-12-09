@@ -95,3 +95,7 @@ Mascottes de connexion vectorielles : clignements, pause, fermeture des yeux au 
 ### Accueil inspiré de la seconde référence
 
 Code `06d5fc8` : [CI Java/PostgreSQL48336474973](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48336474973) **réussie** ;162 tests Python réussis localement. Silhouettes géométriques, suivi borné du pointeur et nettoyage des événements ajoutés sans modification des parcours d’authentification. Rendu visuel Windows non vérifié humainement ; aucun MSI reconstruit.
+
+### Corps des mascottes en mouvement
+
+Code `ac2cc64` : [CI Java/PostgreSQL48338566458](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48338566458) **réussie** ;163 tests Python réussis localement. Balancement/rebonds décalés ajoutés, corps jaune regroupé avec son pied. Cycles finis revenant à zéro, animations suivies par le registre global et arrêt/réinitialisation sur pause, sortie et saisie secrète. La CI ne constitue pas une validation visuelle de la fluidité sous Windows ; aucun nouveau MSI généré.
