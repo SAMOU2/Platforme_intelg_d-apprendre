@@ -4,7 +4,7 @@ Source : `Platform_UI_UX_Audit.pdf` fourni par l’utilisateur, identifiants 01 
 
 **Ce document n’est pas une attestation de conformité.** « Corrigé côté code » signifie qu’un correctif ciblé existe et a été relu/testé automatiquement, pas que la recette visuelle, clavier ou NVDA est réussie. « Partiel » comprend une implémentation incomplète ou une preuve insuffisante. Aucun constat n’est déclaré accepté par une recette humaine.
 
-Bilan conservateur : **8 corrigés côté code, 54 partiels, 7 ouverts**. Les mentions de classes servent de localisateurs sous `src/main/java/fr/ihm2026/` ; certaines vues sont imbriquées ou déléguées.
+Bilan conservateur : **8 corrigés côté code, 56 partiels, 5 ouverts**. Les mentions de classes servent de localisateurs sous `src/main/java/fr/ihm2026/` ; certaines vues sont imbriquées ou déléguées.
 
 Écart volontaire au PDF : la navigation reste initialement à droite, à la demande explicite de l’utilisateur ; l’assistant n’est pas déplacé avec elle.
 
@@ -36,8 +36,8 @@ Bilan conservateur : **8 corrigés côté code, 54 partiels, 7 ouverts**. Les me
 | 24 | P1 | Choose the next action | Partiel | `TableauBordView; ParcoursServeurView` — Action courante améliorée ; hiérarchie exhaustive des états à recetter. |
 | 25 | P1 | Explain a locked level | Partiel | `ParcoursServeurView` — Motifs de verrouillage visibles ; tous les remèdes ne sont pas liés. |
 | 26 | P1 | Handle a course with no levels | Corrigé côté code | `PostgresPedagogieRepository; OffresEnseignantsView` — Admission indépendante de la présence de niveaux ; recette vide acceptée restante. |
-| 27 | P2 | Grade and progression vocabulary | Partiel | `ResultatView / SuiviPedagogique` — Vocabulaire de correction présent ; synthèse finale ouverte. |
-| 28 | P1 | Read and resume a lesson | Partiel | `AtelierNiveauView; Router` — Code lisible et reprise de défilement ; objectifs/sections et stabilité au refresh incomplets. |
+| 27 | P2 | Grade and progression vocabulary | Partiel | `ResultatView / SuiviPedagogique` — Bilan des niveaux actuellement accessibles ajouté (migration24), sans parcours vide déclaré terminé ; recette graphique et vocabulaire à confirmer. |
+| 28 | P1 | Read and resume a lesson | Partiel | `AtelierNiveauView; Router` — Étape et positions cours/exercices persistées par compte/niveau (migration24), reprise depuis le tableau de bord ; objectifs/sections et comportement en panne à recetter. |
 | 29 | P1 | Work on several exercises | Partiel | `AtelierNiveauView` — Réponses privées par exercice persistées et versionnées (migration21), réessai/copie ; feedback pédagogique par exercice encore absent. |
 | 30 | P1 | Navigate out of a draft | Partiel | `AtelierNiveauView; ContenuNiveauView` — Sauvegarde serveur par exercice, garde de sortie et copie de secours ; recette graphique en panne et remplacement à réaliser. |
 | 31 | P2 | Ask for help and follow a citation | Partiel | `PanneauAssistant` — Aide et historique présents ; liens de citation et lecture des réponses à compléter. |
@@ -54,11 +54,11 @@ Bilan conservateur : **8 corrigés côté code, 54 partiels, 7 ouverts**. Les me
 | 42 | P2 | Refresh, filter and revisit history | Partiel | `ResultatView / SuiviPedagogique` — Pagination et filtres serveur sur tout l’historique, total SQL et sélection par identifiant ajoutés ; recette focus/clavier encore ouverte. |
 | 43 | P1 | Teacher landing page | Partiel | `BarreLaterale; ResultatsView` — Accueil corrections ; compteurs cliquables admissions/copies non complets. |
 | 44 | P1 | Review or decline a request | Ouvert | `DemandesInscriptionView` — File pending/détail persistant/motifs conservés à compléter. |
-| 45 | P1 | Find learners needing attention | Partiel | `ResultatsView / SuiviPedagogique` — Tableau des inscrits, dernière activité d’évaluation, copies à corriger, validations historiques et lien par identifiant ajoutés ; activité de cours et niveau courant multi-langue encore incomplets. |
-| 46 | P1 | Create or edit the public offer | Ouvert | `OffreEnseignantView` — Brouillon privé par langue et prévisualisation carte réelle à réaliser. |
+| 45 | P1 | Find learners needing attention | Partiel | `ResultatsView / SuiviPedagogique` — Tableau des inscrits avec dernière consultation de cours (niveau/étape), activité d’évaluation et lien copies ; dernière consultation distincte d’une preuve de maîtrise ; recette multi-langue restante. |
+| 46 | P1 | Create or edit the public offer | Partiel | `OffreEnseignantView` — Brouillon privé versionné par langue, reprise explicite et aperçu de contenu ajoutés (migration23) ; aperçu non identique à une carte apprenant avec état individuel, recette restante. |
 | 47 | P2 | Automatic admission and closing an offer | Ouvert | `OffreEnseignantView` — Confirmation ciblée sur modification admission et état final à compléter. |
 | 48 | P1 | Select and create a level | Partiel | `GestionNiveauxView; EditeurStructure` — Éditeurs liés au niveau choisi ; espace persistant après création encore partiel. |
-| 49 | P1 | Manage rules over a level’s lifetime | Ouvert | `GestionNiveauxView` — Cycle complet édition/planification/archivage des niveaux et impact non réalisé. |
+| 49 | P1 | Manage rules over a level’s lifetime | Partiel | `GestionNiveauxView` — Modification/version, dates d’accès au test, archivage/restauration et aperçu d’impact ajoutés (migration22), copies préservées ; recette graphique/concurrence restante, pas de publication automatique. |
 | 50 | P0 | Replace a live course or exercise | Partiel | `EditeurStructure; PostgresPedagogieRepository` — Chargement/version/brouillon/conflit protégés ; différences et restauration version publiée non complètes. |
 | 51 | P1 | Author a test | Partiel | `EditeurStructure; PostgresPedagogieRepositoryIntegrationTest` — Cartes QCM/libre/code, ordre, barème, aperçu ; recette visuelle sauvegarde/reprise ouverte. |
 | 52 | P1 | Publish or replace the pathway | Partiel | `GestionNiveauxView` — Prérequis publication contrôlés ; aperçu apprenant et impact public spécifique incomplets. |
@@ -79,3 +79,9 @@ Bilan conservateur : **8 corrigés côté code, 54 partiels, 7 ouverts**. Les me
 | 67 | P1 | Standalone course, exercise and test routes | Partiel | `Router; ContenuNiveauView; AtelierNiveauView` — Contexte stable amélioré ; démarrage explicite universel et liens périmés à recetter. |
 | 68 | P2 | Fallback and demonstration screens | Partiel | `TableauBordView; Config` — Tableau réel connecté ; inventaire exhaustif des replis et démos encore à vérifier. |
 | 69 | P2 | Completion and return visits | Ouvert | `ResultatView / SuiviPedagogique; TableauBordView` — Bilan final et point de reprise complet prochaine visite à réaliser. |
+
+## Preuves du lot13 et recette de livraison
+
+Code vérifié : `c6321de`. CI Java25/PostgreSQL16 [48313672783](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48313672783) réussie :251 tests Java,0 échec,0 erreur,3 ignorés ;149 tests Python réussis. Les migrations21–24 ont été exécutées sur une base CI jetable, pas sur PC1.
+
+Une nouvelle construction Windows du même code a été lancée : [48315087156](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48315087156). Son statut et ses artefacts sont consignés dans `docs/preuves-validation-audit.md`. Les MSI utilisent une CA éphémère : test uniquement, pas un déploiement PC1. Aucune recette humaine Windows/NVDA/SMTP ni QCM graphique métier complet n’est attestée.

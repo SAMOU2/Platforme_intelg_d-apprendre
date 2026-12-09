@@ -55,3 +55,10 @@ La matrice actuelle passe à **8 corrigés côté code, 51 partiels, 10 ouverts*
 [CI du commit1af893a](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48311676795) réussie : compilation Java et intégration sur vrai PostgreSQL. **147 tests Python réussis**. Le scénario pédagogique crée251 copies : total, pages25, dernière page, filtre statut/langage, recherche vide et bornes de taille vérifiés. Le journal est lu/recherché avec un administrateur de test, et refusé aux autres rôles testés.
 
 Interface ajoutée : pagination de l'historique côté serveur, tableau de suivi d'activité d'évaluation des inscrits et journal administrateur paginé. Tests de recette graphique, clavier/NVDA et MSI non rejoués pour ce lot. Gestion complète des niveaux, brouillons/prévisualisation des offres et bilan/reprise restent non réalisés. Matrice actualisée : 8 corrigés côté code,54 partiels,7 ouverts.
+
+## Lot13 — nouvelle livraison en cours de vérification
+
+- Code `c6321de` : CI Java25/PostgreSQL16 **48313672783 réussie**,251 tests Java/0 échec/0 erreur/3 ignorés ;149 tests Python réussis. Migrations21–24 appliquées sur une base CI jetable uniquement.
+- Premier lancement Windows **48315087156 échoué** : `NavigationFxTest` rencontre `Address already in use: bind`, aucune construction MSI exécutée. Correction du choix de port éphémère commun TCP/UDP et libération du serveur TCP lors d'un échec UDP ; une nouvelle exécution sera consignée ci-dessous.
+- Aucune sauvegarde/migration de PC1 ni réception SMTP réelle n'a été effectuée. Recette graphique QCM complète, coupures réseau métier, clavier physique/NVDA125/150 : **NON EXÉCUTÉS**. Ne pas confondre le test du routeur JavaFX avec ces scénarios.
+- Matrice revue :8 corrigés côté code /56 partiels /5 ouverts. Les constats46 et49 passent d'ouverts à partiels grâce au lot13, pas à acceptés.

@@ -38,3 +38,10 @@ Le test JDBC `qcmStructureBrouillonReprisePublicationEtCopieApprenant` contrôle
 Le workflow Windows en `mode_test=true` utilise une **CA éphémère de CI**. Les MSI ainsi construits servent uniquement à la recette et **ne doivent pas être déployés sur PC1/PC2/PC3/PC4**. La vérification automatique installe, inspecte et désinstalle les trois clients sur le runner Windows jetable ; elle ne désinstalle rien sur les postes de l'utilisateur.
 
 Pour fabriquer les MSI réellement liés à PC1 : lancer le workflow en `mode_test=false` avec **le certificat public et son empreinte vérifiée sur PC1**, jamais une clé privée ni un `.p12`. Vérifier ensuite la connexion au vrai PC1 depuis chaque poste, les empreintes du manifeste et la recette clavier/NVDA ci-dessus. Ne pas annoncer un MSI de production vérifié à partir du seul mode test.
+
+## Livraison du code c6321de — préalables encore nécessaires
+
+- Sauvegarde PC1 vérifiée/restaurable avant toute migration21–24. La CI ne remplace pas cette sauvegarde ; aucune opération n’a été effectuée sur PC1 depuis cette session.
+- Pour des MSI connectables au vrai serveur : fournir uniquement le certificat **public** de la CA de PC1 et son empreinte SHA-256 vérifiée sur PC1. Ne jamais transmettre clé privée, magasin P12/PFX ou mot de passe.
+- Pour la recette SMTP : utiliser des comptes de test et une boîte dont le destinataire peut confirmer la réception ; conserver les secrets SMTP dans la configuration privée du serveur, jamais dans ce document. Consigner réception, délai, expiration et invalidation de l’ancien code sans consigner les codes eux-mêmes.
+- La nouvelle construction Windows en mode test n’exécute ni NVDA, ni le scénario QCM métier complet. Le test JavaFX automatique reste un test de routeur.
