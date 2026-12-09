@@ -81,6 +81,19 @@ class PostgresPedagogieRepositoryIntegrationTest {
                 sauvegarde.withObject("reponses").put(copie.path("questions").path(1).path("id").asText(),"Mon explication.");
                 repo.traiter(eleve,Session.Role.APPRENANT,sauvegarde.put("action","soumettre"));
                 assertFalse(repo.evaluationEnCours(eleve));
+                try(var q=c.prepareStatement("INSERT INTO tentatives(apprenant_id,test_id,numero,enseignant_id,statut,sujet_snapshot) SELECT ?,x.id,g,?,'ANNULEE','[]'::jsonb FROM tests x CROSS JOIN generate_series(2,251) g WHERE x.niveau_id=?")) {
+                    q.setLong(1,eleve);q.setLong(2,prof);q.setLong(3,niveau);q.executeUpdate();
+                }
+                var page=d("copies-page").put("page",1).put("taille",25);
+                var premiere=repo.traiter(eleve,Session.Role.APPRENANT,page);
+                assertEquals(251,premiere.path("total").asInt());assertEquals(25,premiere.path("copies").size());assertEquals(11,premiere.path("pages").asInt());
+                var derniere=repo.traiter(eleve,Session.Role.APPRENANT,page.deepCopy().put("page",999));
+                assertEquals(11,derniere.path("page").asInt());assertEquals(1,derniere.path("copies").size());
+                var soumises=repo.traiter(prof,Session.Role.ENSEIGNANT,page.deepCopy().put("statut","SOUMISE").put("langage","python"));
+                assertEquals(1,soumises.path("total").asInt());assertFalse(soumises.path("copies").path(0).path("note").isNumber());
+                assertEquals(0,repo.traiter(eleve,Session.Role.APPRENANT,page.deepCopy().put("recherche","introuvable-"+suffixe)).path("total").asInt());
+                assertThrows(PostgresPedagogieRepository.AccesRefuse.class,()->repo.traiter(e,Session.Role.APPRENANT,d("journal-comptes")));
+                assertThrows(IllegalArgumentException.class,()->repo.traiter(e,Session.Role.APPRENANT,page.deepCopy().put("taille",201)));
             } finally {
                 for(String table:new String[]{"tentatives","affectations_pedagogiques"})try(var q=c.prepareStatement("DELETE FROM "+table+" WHERE apprenant_id=?")){q.setLong(1,eleve);q.executeUpdate();}
                 try(var q=c.prepareStatement("DELETE FROM parcours WHERE id=?")){q.setLong(1,parcours);q.executeUpdate();}

@@ -180,5 +180,20 @@ class ExercicesEtPreparationStructure(unittest.TestCase):
         self.assertIn('commencer.setOnAction',vue)
         self.assertIn('private void demarrer(',vue)
 
+class HistoriqueServeurStructure(unittest.TestCase):
+    def test_pagination_and_filters_stay_authorized(self):
+        text=source('api/persistence/PostgresPedagogieRepository.java')
+        self.assertIn('case "copies-page"',text)
+        self.assertIn('ORDER BY t.id DESC LIMIT ? OFFSET ?',text)
+        self.assertIn('AND t.apprenant_id=?',text)
+        self.assertIn('Math.min(page,pages)',text)
+        self.assertIn('new Button("Page suivante")',source('ui/commun/SuiviPedagogique.java'))
+
+    def test_admin_journal_is_not_ai_diagnostics(self):
+        text=source('api/persistence/PostgresPedagogieRepository.java')
+        self.assertIn('case "journal-comptes" -> {exiger(role==Session.Role.ADMINISTRATEUR)',text)
+        self.assertIn('FROM journal_audit j LEFT JOIN utilisateurs',text)
+        self.assertIn('new JournalComptesView()',source('ui/admin/ComptesView.java'))
+
 if __name__ == '__main__':
     unittest.main()
