@@ -169,3 +169,7 @@ Voir [preuves et liens CI](preuves-validation-audit.md), [matrice69](matrice-aud
 - Préparation du test en lecture seule : durée indicative, quota, méthode de correction, réponses requises et suspension de l'IA. Seul « Commencer ma tentative » ou « Reprendre ma tentative » appelle commencer. Identité niveau/langue/rang capturée avant les requêtes asynchrones.
 - Test JDBC étendu : consultation préparation sans tentative créée, sauvegarde/relecture exercice et conflit de version.
 - Les cinq autres chantiers demandés (historique filtrable des copies, cycle complet des niveaux, offres privées/prévisualisées, files/suivi/journal consultable, bilan/reprise) **ne sont pas déclarés réalisés dans ce lot**.
+
+### Complément lot11 — historique et file des copies
+
+Filtres statut/langage/recherche dans l'historique chargé, dates de remise/publication, nombre de résultats, sélection restaurée par identifiant après actualisation. La file professeur démarre sur SOUMISE ; « Toutes » permet de retrouver les copies publiées et annulées. Les filtres sont bloqués pendant une correction non enregistrée ou une opération. Cela ne constitue pas encore une pagination serveur complète de l'historique ni un tableau d'activité des apprenants.
