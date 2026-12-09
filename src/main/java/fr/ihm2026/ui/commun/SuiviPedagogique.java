@@ -19,6 +19,10 @@ public final class SuiviPedagogique extends VBox {
     private final TextField rechercheCopie=new TextField();
     private final FlowPane filtres=new FlowPane(8,8);
     private final Label nombreCopies=new Label();
+    private final TableView<JsonNode> apprenants=new TableView<>();
+    private int pageCopies=1;
+    private long apprenantFiltre;
+    private final Button pageAvant=new Button("Page précédente"),pageApres=new Button("Page suivante");
 
     private final Label detail = new Label();
     private final Label identiteCopie = new Label("Sélectionnez une copie pour lire les réponses.");
@@ -54,19 +58,25 @@ public final class SuiviPedagogique extends VBox {
         filtreStatut.getItems().addAll("Toutes","EN_COURS","SOUMISE","CORRIGEE","ANNULEE");
         filtreStatut.setValue(enseignant?"SOUMISE":"Toutes");filtreStatut.setAccessibleText("Filtrer les copies par statut");
         filtreLangue.getItems().addAll("Toutes","java","python","cpp");filtreLangue.setValue("Toutes");filtreLangue.setAccessibleText("Filtrer les copies par langage");
-        rechercheCopie.setPromptText("Nom, niveau ou numéro de copie");rechercheCopie.setAccessibleText("Rechercher dans l’historique chargé des copies");
+        rechercheCopie.setPromptText("Nom, niveau ou numéro de copie");rechercheCopie.setAccessibleText("Rechercher dans tout l’historique autorisé des copies");
         filtres.getChildren().addAll(new Label("Statut"),filtreStatut,new Label("Langage"),filtreLangue,rechercheCopie,nombreCopies);
-        Runnable filtrer=()->{
-            long selection=table.getSelectionModel().getSelectedItem()==null?0:table.getSelectionModel().getSelectedItem().path("id").asLong();
-            copiesFiltrees.setPredicate(c->("Toutes".equals(filtreStatut.getValue())||filtreStatut.getValue().equals(c.path("statut").asText()))
-                    && ("Toutes".equals(filtreLangue.getValue())||filtreLangue.getValue().equals(c.path("langage").asText()))
-                    && (c.path("apprenant").asText()+" "+c.path("enseignant").asText()+" "+c.path("rang").asText()+" "+c.path("id").asText()).toLowerCase(java.util.Locale.ROOT).contains(rechercheCopie.getText().strip().toLowerCase(java.util.Locale.ROOT)));
-            copiesFiltrees.stream().filter(c->c.path("id").asLong()==selection).findFirst().ifPresent(c->table.getSelectionModel().select(c));
-            nombreCopies.setText(copiesFiltrees.size()+" / "+historique.size()+" copies chargées");
-        };
-        filtreStatut.setOnAction(e->filtrer.run());filtreLangue.setOnAction(e->filtrer.run());rechercheCopie.textProperty().addListener((o,a,b)->filtrer.run());
-        historique.addListener((javafx.collections.ListChangeListener<JsonNode>)changement->filtrer.run());
-        table.setItems(copiesFiltrees);filtrer.run();
+        Button appliquer=new Button("Appliquer les filtres");appliquer.setOnAction(e->{apprenantFiltre=0;charger(enseignant,1);});
+        pageAvant.setOnAction(e->charger(enseignant,pageCopies-1));pageApres.setOnAction(e->charger(enseignant,pageCopies+1));
+        pageAvant.setDisable(true);pageApres.setDisable(true);
+        filtres.getChildren().addAll(appliquer,pageAvant,pageApres);
+        table.setItems(copiesFiltrees);
+        if(enseignant){
+            for(String cle:new String[]{"nom","email","derniere_copie","a_corriger","niveaux_valides","derniere_activite"}) {
+                TableColumn<JsonNode,String> colonne=new TableColumn<>(cle);
+                colonne.setCellValueFactory(v->new ReadOnlyStringWrapper(v.getValue().path(cle).isNull()?"—":v.getValue().path(cle).asText()));apprenants.getColumns().add(colonne);
+            }
+            apprenants.setPrefHeight(180);apprenants.setPlaceholder(new Label("Aucun apprenant inscrit."));
+            Button voirCopies=new Button("Voir les copies de l’apprenant sélectionné");
+            voirCopies.setOnAction(e->{if(charge||correctionModifiee){etatBrouillon.setText("Enregistrez la correction avant de changer d’apprenant.");return;}
+                JsonNode eleve=apprenants.getSelectionModel().getSelectedItem();if(eleve==null)return;
+                apprenantFiltre=eleve.path("id").asLong();rechercheCopie.setText(eleve.path("nom").asText());filtreStatut.setValue("Toutes");filtreLangue.setValue("Toutes");charger(true,1);});
+            getChildren().add(new TitledPane("Suivi des apprenants inscrits — activité d’évaluation",new VBox(8,apprenants,voirCopies)));
+        }
         etat.setWrapText(true);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         for(String cle:new String[]{"apprenant","enseignant","langage","rang","statut","soumise_le","publie_le","note"}) {
@@ -146,7 +156,8 @@ public final class SuiviPedagogique extends VBox {
         var copie=table.getSelectionModel().getSelectedItem();
         correction.setDisable(oui || copie==null || !"SOUMISE".equals(copie.path("statut").asText()));
     }
-    private void charger(boolean enseignant) {
+    private void charger(boolean enseignant) {charger(enseignant,pageCopies);}
+    private void charger(boolean enseignant,int pageDemandee) {
         if(charge)return;
         if (correctionModifiee) {
             etatBrouillon.setText("Enregistrez le brouillon avant d’actualiser la liste.");
@@ -154,12 +165,19 @@ public final class SuiviPedagogique extends VBox {
         }
         long copieSelectionnee=table.getSelectionModel().getSelectedItem()==null?0:table.getSelectionModel().getSelectedItem().path("id").asLong();
         occupe(true);etat.setText("Chargement depuis PC1…");
+        ObjectNode requete=demande("copies-page").put("page",pageDemandee).put("taille",25)
+                .put("statut",filtreStatut.getValue()).put("langage",filtreLangue.getValue()).put("recherche",rechercheCopie.getText()).put("apprenant",apprenantFiltre);
         TaskRunner.run(() -> {
-            JsonNode copies=appeler(demande("copies"));
+            JsonNode copies=appeler(requete);
             JsonNode eleves=enseignant?appeler(demande("mes-apprenants")):JSON.createArrayNode();
             return new JsonNode[]{copies,eleves};
         }, resultat -> {
-            java.util.List<JsonNode> lignes=new java.util.ArrayList<>();resultat[0].forEach(lignes::add);historique.setAll(lignes);
+            java.util.List<JsonNode> lignes=new java.util.ArrayList<>();resultat[0].path("copies").forEach(lignes::add);historique.setAll(lignes);
+            pageCopies=resultat[0].path("page").asInt(1);
+            nombreCopies.setText("Page "+pageCopies+" / "+resultat[0].path("pages").asInt(1)+" · "+resultat[0].path("total").asLong()+" copie(s)");
+            pageAvant.setDisable(pageCopies<=1);pageApres.setDisable(pageCopies>=resultat[0].path("pages").asInt(1));
+            table.setPlaceholder(new Label(resultat[0].path("total").asLong()==0?"Aucune copie ne correspond aux filtres.":"Aucune copie sur cette page."));
+            apprenants.getItems().clear();resultat[1].forEach(apprenants.getItems()::add);
             StringBuilder noms=new StringBuilder();resultat[1].forEach(u -> noms.append(u.path("nom").asText()).append(" · "));
             etat.setText(enseignant ? "Apprenants inscrits à vos cours : " + (noms.isEmpty()?"aucun pour l'instant — les apprenants s'inscrivent depuis leur interface, acceptez leurs demandes ci-dessus":noms)
                     : "Les notes ne sont visibles qu'après publication par l'enseignant. Les copies en attente ne sont pas notées automatiquement.");

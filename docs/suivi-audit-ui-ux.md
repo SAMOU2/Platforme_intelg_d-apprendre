@@ -175,3 +175,11 @@ Voir [preuves et liens CI](preuves-validation-audit.md), [matrice69](matrice-aud
 Filtres statut/langage/recherche dans l'historique chargé, dates de remise/publication, nombre de résultats, sélection restaurée par identifiant après actualisation. La file professeur démarre sur SOUMISE ; « Toutes » permet de retrouver les copies publiées et annulées. Les filtres sont bloqués pendant une correction non enregistrée ou une opération. Cela ne constitue pas encore une pagination serveur complète de l'historique ni un tableau d'activité des apprenants.
 
 Validation lot11 : 145 tests Python réussis. [CI Java/PostgreSQL du commit31eb6d2](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48309348802) réussie : compilation et suite complète sur migrations01–21. Aucun nouveau MSI ni essai humain Windows/NVDA dans ce lot. Les MSI de recette du lot10 ne contiennent pas ces nouveaux changements.
+
+## Lot12 — historique serveur, suivi et journal consultable
+
+- Nouvelle action autorisée `copies-page` : filtre et total SQL sur l'ensemble des copies accessibles, pages de25, ordre stable par id, taille bornée et page hors limite ramenée à la dernière. Ancienne action copies conservée pour compatibilité. Les détails non publiés restent réservés au professeur.
+- Interface copies : pagination serveur explicite, filtres appliqués sur demande, page conservée à l'actualisation, sélection restaurée si présente sur la nouvelle page. Aucune pagination pendant une correction non enregistrée.
+- Suivi enseignant : apprenants inscrits même sans tentative, dernière activité d'évaluation, dernière copie, nombre à corriger et validations historiques ; bouton de consultation filtrant par identifiant apprenant (pas seulement son nom).
+- Journal administrateur : lecture serveur paginée et recherchable, acteur/cible/action/date/détails ; contrôlé côté serveur par rôle administrateur. Distinct du diagnostic IA. Un événement ne constitue pas une preuve de réception d'un e-mail.
+- Gestion complète des niveaux, brouillons/aperçu des offres et bilan/reprise de parcours non réalisés par ce lot. Recette graphique non exécutée.

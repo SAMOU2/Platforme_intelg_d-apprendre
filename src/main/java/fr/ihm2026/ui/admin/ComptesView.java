@@ -314,12 +314,15 @@ public class ComptesView extends BorderPane {
 
         Button actualiser = new Button("Actualiser");
         actualiser.setOnAction(e -> actualiserComptes());
+        Button journal=new Button("Journal des actions serveur");
+        journal.setOnAction(e->{javafx.scene.control.Dialog<ButtonType> dialogue=new javafx.scene.control.Dialog<>();dialogue.initOwner(fenetre());dialogue.setTitle("Journal des comptes et actions serveur");
+            dialogue.getDialogPane().setContent(new JournalComptesView());dialogue.getDialogPane().setPrefSize(950,650);dialogue.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);Dialogue.appliquerTheme(dialogue.getDialogPane(),fenetre());dialogue.setResizable(true);dialogue.showAndWait();});
         Button audit = new Button("Diagnostic IA");
         audit.setOnAction(e -> Dialogue.info(getScene().getWindow(), "Diagnostic IA de cette session",
                 journalTexte()));
 
         FlowPane barre = new FlowPane(8, 8, creer, genererInvitation, accepter, refuser,
-                accepterLot, refuserLot, activer, desactiver, actualiser, audit);
+                accepterLot, refuserLot, activer, desactiver, actualiser, journal, audit);
         barre.getStyleClass().add("barre-actions");
 
         resumeInscriptions.getStyleClass().add("texte-secondaire");

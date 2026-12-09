@@ -43,6 +43,8 @@ public final class PostgresPedagogieRepository {
                     case "demandes-recues" -> { exiger(role==Session.Role.ENSEIGNANT); yield demandesRecues(c,acteur); }
                     case "decider-demande" -> { exiger(role==Session.Role.ENSEIGNANT); yield deciderDemande(c,acteur,demande); }
                     case "copies" -> copies(c,acteur,role);
+                    case "copies-page" -> copiesPage(c,acteur,role,demande);
+                    case "journal-comptes" -> {exiger(role==Session.Role.ADMINISTRATEUR);yield journalComptes(c,demande);}
                     case "niveaux" -> { exiger(role == Session.Role.APPRENANT); yield niveaux(c,acteur,demande); }
                     case "commencer" -> { exiger(role == Session.Role.APPRENANT); yield commencer(c,acteur,demande); }
                     case "soumettre", "abandonner", "sauvegarder-tentative" -> { exiger(role == Session.Role.APPRENANT); yield soumettre(c,acteur,demande); }
@@ -635,24 +637,68 @@ public final class PostgresPedagogieRepository {
         }
     }
     private static JsonNode mesApprenants(Connection c,long acteur) throws SQLException {
-        return liste(c,"SELECT u.id,u.nom FROM affectations_pedagogiques a JOIN utilisateurs u ON u.id=a.apprenant_id WHERE a.enseignant_id=? ORDER BY u.nom,u.id",acteur);
+        return liste(c,"""
+            SELECT u.id,u.nom,u.email,
+             (SELECT count(*) FROM tentatives t WHERE t.apprenant_id=u.id AND t.enseignant_id=a.enseignant_id AND t.statut='SOUMISE') AS a_corriger,
+             (SELECT count(*) FROM progressions g WHERE g.apprenant_id=u.id AND g.etat='VALIDE') AS niveaux_valides,
+             (SELECT max(t.commencee_le) FROM tentatives t WHERE t.apprenant_id=u.id AND t.enseignant_id=a.enseignant_id) AS derniere_activite,
+             coalesce((SELECT concat(l.code,' · Niveau ',n.rang,' · ',t.statut::text) FROM tentatives t JOIN tests x ON x.id=t.test_id
+               JOIN niveaux n ON n.id=x.niveau_id JOIN parcours p ON p.id=n.parcours_id JOIN langages l ON l.id=p.langage_id
+               WHERE t.apprenant_id=u.id AND t.enseignant_id=a.enseignant_id ORDER BY t.id DESC LIMIT 1),'Pas encore commencé') AS derniere_copie
+            FROM affectations_pedagogiques a JOIN utilisateurs u ON u.id=a.apprenant_id WHERE a.enseignant_id=? ORDER BY u.nom,u.id
+            """,acteur);
+    }
+    private static JsonNode journalComptes(Connection c,JsonNode d) throws SQLException {
+        int page=d.path("page").asInt(1);String recherche=d.path("recherche").asText("").strip();
+        if(page<1 || page>1000000 || recherche.length()>120)throw new IllegalArgumentException("Recherche invalide.");
+        String base=" FROM journal_audit j LEFT JOIN utilisateurs u ON u.id=j.acteur_id WHERE position(lower(?) in lower(concat_ws(' ',u.nom,j.cible,j.action)))>0";
+        long total;try(var q=c.prepareStatement("SELECT count(*)"+base)){q.setString(1,recherche);try(var r=q.executeQuery()){r.next();total=r.getLong(1);}}
+        long pages=Math.max(1,(total+24)/25);page=(int)Math.min(page,pages);
+        ObjectNode resultat=JSON.createObjectNode().put("page",page).put("pages",pages).put("total",total);
+        resultat.set("evenements",liste(c,"SELECT j.id,j.cree_le,coalesce(u.nom,'Compte supprimé / système') AS acteur,j.action,j.cible,j.details::text AS details"+base+" ORDER BY j.id DESC LIMIT 25 OFFSET ?",recherche,(long)(page-1)*25));
+        return resultat;
     }
     private static JsonNode copies(Connection c,long acteur,Session.Role role) throws SQLException {
+        return copiesPage(c,acteur,role,JSON.createObjectNode().put("taille",200)).path("copies");
+    }
+    private static JsonNode copiesPage(Connection c,long acteur,Session.Role role,JsonNode d) throws SQLException {
         exiger(role==Session.Role.APPRENANT || role==Session.Role.ENSEIGNANT);
         boolean enseignant=role==Session.Role.ENSEIGNANT;
-        return liste(c,"""
-            SELECT t.id,u.nom AS apprenant,e.nom AS enseignant,n.rang,l.code AS langage,t.statut::text,
+        int page=d.path("page").asInt(1),taille=d.path("taille").asInt(25);
+        if(page<1 || page>1000000 || taille<1 || taille>200)throw new IllegalArgumentException("Pagination invalide.");
+        String statut=d.path("statut").asText("Toutes"),langage=d.path("langage").asText("Toutes"),recherche=d.path("recherche").asText("").strip();
+        if(!List.of("Toutes","EN_COURS","SOUMISE","CORRIGEE","ANNULEE").contains(statut)
+                || !List.of("Toutes","java","python","cpp").contains(langage) || recherche.length()>120)throw new IllegalArgumentException("Filtres invalides.");
+        String base="""
+            FROM tentatives t JOIN utilisateurs u ON u.id=t.apprenant_id
+            JOIN utilisateurs e ON e.id=t.enseignant_id JOIN tests x ON x.id=t.test_id
+            JOIN niveaux n ON n.id=x.niveau_id JOIN parcours p ON p.id=n.parcours_id JOIN langages l ON l.id=p.langage_id
+            WHERE t.enseignant_id IS NOT NULL AND
+            """+(enseignant?"t.enseignant_id=? AND t.statut<>'EN_COURS'":"t.apprenant_id=?");
+        List<Object> valeurs=new ArrayList<>();valeurs.add(acteur);
+        long apprenant=d.path("apprenant").asLong(0);if(apprenant<0)throw new IllegalArgumentException("Apprenant invalide.");
+        if(apprenant>0){base+=" AND t.apprenant_id=?";valeurs.add(apprenant);}
+        if(!"Toutes".equals(statut)){base+=" AND t.statut::text=?";valeurs.add(statut);}
+        if(!"Toutes".equals(langage)){base+=" AND l.code=?";valeurs.add(langage);}
+        if(!recherche.isEmpty()) {base+=" AND position(lower(?) in lower(concat_ws(' ',u.nom,e.nom,n.titre,n.rang::text,t.id::text)))>0";valeurs.add(recherche);}
+        long total;
+        try(var q=c.prepareStatement("SELECT count(*) "+base)) {
+            for(int i=0;i<valeurs.size();i++)q.setObject(i+1,valeurs.get(i));
+            try(var r=q.executeQuery()){r.next();total=r.getLong(1);}
+        }
+        long pages=Math.max(1,(total+taille-1)/taille);page=(int)Math.min(page,pages);
+        valeurs.add(taille);valeurs.add((long)(page-1)*taille);
+        String projection="""
+            SELECT t.id,u.nom AS apprenant,e.nom AS enseignant,n.titre AS niveau,n.rang,l.code AS langage,t.statut::text,
               t.sujet_snapshot::text AS sujet,t.reponses_snapshot::text AS reponses,t.code_source,
               CASE WHEN t.publie_le IS NOT NULL THEN t.note END AS note,
               CASE WHEN t.publie_le IS NOT NULL THEN t.commentaire_brouillon END AS commentaire,
               CASE WHEN t.publie_le IS NOT NULL THEN t.decision_brouillon END AS valide,
               t.publie_le,t.soumise_le,t.seuil_snapshot AS seuil
-            """ + (enseignant ? ",t.note_brouillon,t.commentaire_brouillon,t.decision_brouillon " : " ") + """
-            FROM tentatives t JOIN utilisateurs u ON u.id=t.apprenant_id
-            JOIN utilisateurs e ON e.id=t.enseignant_id JOIN tests x ON x.id=t.test_id
-            JOIN niveaux n ON n.id=x.niveau_id JOIN parcours p ON p.id=n.parcours_id JOIN langages l ON l.id=p.langage_id
-            WHERE t.enseignant_id IS NOT NULL AND
-            """ + (enseignant ? "t.enseignant_id=? AND t.statut<>'EN_COURS'" : "t.apprenant_id=?") + " ORDER BY t.id DESC LIMIT 200",acteur);
+            """+(enseignant?",t.note_brouillon,t.commentaire_brouillon,t.decision_brouillon ":" ");
+        ObjectNode resultat=JSON.createObjectNode().put("total",total).put("page",page).put("pages",pages).put("taille",taille);
+        resultat.set("copies",liste(c,projection+base+" ORDER BY t.id DESC LIMIT ? OFFSET ?",valeurs.toArray()));
+        return resultat;
     }
     private static JsonNode niveaux(Connection c,long acteur,JsonNode d) throws SQLException {
         String langage=d.path("langage").asText();
