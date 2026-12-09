@@ -1,0 +1,43 @@
+package fr.ihm2026.ui.commun;
+
+import fr.ihm2026.core.Animations;
+import javafx.application.Platform;
+import javafx.scene.Scene;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.layout.VBox;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import java.util.concurrent.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+@EnabledIfEnvironmentVariable(named="IHM_TEST_FX",matches="1")
+class MascottesConnexionFxTest {
+    @Test void yeuxFermesTantQuUnSecretEstRevele() throws Exception {
+        var pret=new CountDownLatch(1);
+        try{Platform.startup(pret::countDown);}catch(IllegalStateException e){pret.countDown();}
+        assertTrue(pret.await(20,TimeUnit.SECONDS));Platform.setImplicitExit(false);
+        var travail=new FutureTask<Void>(()->{
+            boolean actives=Animations.actives();Animations.desactiver();
+            try{
+                PasswordField motDePasse=new PasswordField(),confirmation=new PasswordField();
+                var champ=ChampSecret.envelopper(motDePasse,true);var champConfirmation=ChampSecret.envelopper(confirmation,true);
+                var mascottes=new MascottesConnexion();
+                mascottes.secretReveleProperty().bind(ChampSecret.reveleProperty(motDePasse).or(ChampSecret.reveleProperty(confirmation)));
+                var racine=new VBox(champ,champConfirmation,mascottes);new Scene(racine);
+                var yeux=mascottes.lookupAll(".mascotte-yeux");assertEquals(8,yeux.size());
+                var afficher=(ToggleButton)champ.getChildren().get(1);var afficherConfirmation=(ToggleButton)champConfirmation.getChildren().get(1);
+                yeux.forEach(o->assertEquals(1,o.getScaleY(),.001));
+                afficher.setSelected(true);yeux.forEach(o->assertEquals(.12,o.getScaleY(),.001));
+                // Perdre le focus ne doit pas rouvrir les yeux.
+                confirmation.requestFocus();yeux.forEach(o->assertEquals(.12,o.getScaleY(),.001));
+                afficherConfirmation.setSelected(true);afficher.setSelected(false);
+                yeux.forEach(o->assertEquals(.12,o.getScaleY(),.001));
+                afficherConfirmation.setSelected(false);yeux.forEach(o->assertEquals(1,o.getScaleY(),.001));
+                afficher.setSelected(true);motDePasse.setVisible(false);yeux.forEach(o->assertEquals(1,o.getScaleY(),.001));
+                assertTrue(mascottes.secretReveleProperty().isBound());
+            }finally{if(actives)Animations.activer();}
+            return null;
+        });Platform.runLater(travail);travail.get(20,TimeUnit.SECONDS);
+    }
+}

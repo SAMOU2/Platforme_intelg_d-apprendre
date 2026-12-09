@@ -93,7 +93,7 @@ int main() {
         self.assertNotIn('getText()',source)
         login=(ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
         self.assertIn('widthProperty().greaterThanOrEqualTo(1000)',login)
-        self.assertIn('protegerSaisie',login)
+        self.assertIn('mascottes.secretReveleProperty().bind',login)
 
     def test_geometric_login_keeps_account_and_recovery_controls(self):
         login=(ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
@@ -118,8 +118,10 @@ int main() {
 
     def test_mascot_eyes_follow_password_reveal_not_masked_field_focus(self):
         login=(ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
-        self.assertIn('ChampSecret.reveleProperty(motDePasse).or(ChampSecret.reveleProperty(confirmationMotDePasse))',login)
-        self.assertIn('secretRevele.addListener((o,a,b)->mascottes.protegerSaisie(b))',login)
+        self.assertIn('mascottes.secretReveleProperty().bind(ChampSecret.reveleProperty(motDePasse)',login)
+        self.assertIn('.or(ChampSecret.reveleProperty(confirmationMotDePasse))',login)
+        decor=(ROOT/'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
+        self.assertIn('secretRevele.addListener((o,a,b)->protegerSaisie(b))',decor)
         self.assertNotIn('motDePasse.isFocused()||confirmationMotDePasse.isFocused()',login)
         field=(ROOT/'src/main/java/fr/ihm2026/ui/commun/ChampSecret.java').read_text()
         self.assertIn('etatRevele(secret).bind(voir.selectedProperty())',field)
