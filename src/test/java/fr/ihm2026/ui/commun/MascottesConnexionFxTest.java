@@ -28,13 +28,16 @@ class MascottesConnexionFxTest {
                 var yeux=mascottes.lookupAll(".mascotte-yeux");assertEquals(8,yeux.size());
                 var afficher=(ToggleButton)champ.getChildren().get(1);var afficherConfirmation=(ToggleButton)champConfirmation.getChildren().get(1);
                 yeux.forEach(o->assertEquals(1,o.getScaleY(),.001));
-                afficher.setSelected(true);yeux.forEach(o->assertEquals(.12,o.getScaleY(),.001));
-                mascottes.reagirAuthentification(false);yeux.forEach(o->assertEquals(.12,o.getScaleY(),.001));
-                mascottes.reagirAuthentification(true);yeux.forEach(o->assertEquals(.12,o.getScaleY(),.001));
+                afficher.setSelected(true);
+                assertEquals(8,mascottes.lookupAll(".mascotte-main").size());
+                mascottes.lookupAll(".mascotte-main").forEach(m->{assertTrue(m.isVisible());assertEquals(0,m.getTranslateY(),.001);});
+                yeux.forEach(o->assertFalse(o.isVisible()));yeux.forEach(o->assertEquals(0,o.getScaleY(),.001));
+                mascottes.reagirAuthentification(false);yeux.forEach(o->assertEquals(0,o.getScaleY(),.001));
+                mascottes.reagirAuthentification(true);yeux.forEach(o->assertEquals(0,o.getScaleY(),.001));
                 // Perdre le focus ne doit pas rouvrir les yeux.
-                confirmation.requestFocus();yeux.forEach(o->assertEquals(.12,o.getScaleY(),.001));
+                confirmation.requestFocus();yeux.forEach(o->assertEquals(0,o.getScaleY(),.001));
                 afficherConfirmation.setSelected(true);afficher.setSelected(false);
-                yeux.forEach(o->assertEquals(.12,o.getScaleY(),.001));
+                yeux.forEach(o->assertEquals(0,o.getScaleY(),.001));
                 afficherConfirmation.setSelected(false);yeux.forEach(o->assertEquals(1,o.getScaleY(),.001));
                 afficher.setSelected(true);motDePasse.setVisible(false);yeux.forEach(o->assertEquals(1,o.getScaleY(),.001));
                 assertTrue(mascottes.secretReveleProperty().isBound());

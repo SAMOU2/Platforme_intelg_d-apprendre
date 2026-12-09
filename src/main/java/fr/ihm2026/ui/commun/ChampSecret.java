@@ -36,7 +36,10 @@ public final class ChampSecret {
             javafx.scene.shape.SVGPath oeil = new javafx.scene.shape.SVGPath();
             oeil.setContent("M2 12 C5 6 9 4 12 4 C15 4 19 6 22 12 C19 18 15 20 12 20 C9 20 5 18 2 12 Z M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9");
             oeil.getStyleClass().add("connexion-icone-oeil");
-            voir.setGraphic(oeil);
+            javafx.scene.shape.SVGPath barre = new javafx.scene.shape.SVGPath();
+            barre.setContent("M3 3 L21 21");barre.getStyleClass().add("connexion-icone-oeil");
+            barre.setMouseTransparent(true);barre.visibleProperty().bind(voir.selectedProperty());
+            voir.setGraphic(new javafx.scene.Group(oeil,barre));
             voir.getStyleClass().add("connexion-secret-bouton");
         }
         etatRevele(secret).bind(voir.selectedProperty());
