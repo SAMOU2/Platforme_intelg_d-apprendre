@@ -103,3 +103,13 @@ Code `ac2cc64` : [CI Java/PostgreSQL48338566458](https://github.com/SAMOU2/Platf
 ### Correction révélation du mot de passe / yeux des mascottes
 
 Code `95829f5` : [CI Java/PostgreSQL48340740903](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48340740903) **réussie** ;164 tests Python réussis localement. Les yeux suivent désormais l’état Afficher/Masquer des champs mot de passe et confirmation, pas leur focus. Fermés tant qu’au moins un secret reste révélé, même en cliquant ailleurs ; ouverts si tous sont masqués. ChampSecret expose seulement un booléen en lecture seule. Les tests structurels couvrent le branchement et les réinitialisations existantes sur désactivation/masquage/détachement. Recette graphique Windows non effectuée ; pas de nouveau MSI.
+
+### Régression réelle : liaison de révélation conservée par les mascottes
+
+Le binding booléen temporaire précédent pouvait être collecté : les dépendances JavaFX ne le retenaient que faiblement. `MascottesConnexion` possède désormais une propriété liée qui conserve cette dépendance ; la fermeture des yeux ne dépend plus d'une variable locale.
+
+- Code9573368 : [CI Java/PostgreSQL48343513133](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48343513133) **réussie**,164 tests Python réussis localement.
+- Code9aaf885 (sélecteur Maven cité pour PowerShell) : [CI Windows48343725735](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48343725735) **réussie**. Nouveau test JavaFX `MascottesConnexionFxTest` exécuté : huit yeux ouverts à l'état masqué, fermés à la révélation, fermeture maintenue lors du changement de focus et lorsque seule la confirmation est révélée, réouverture après masquage de tous les secrets. Test également exécuté sans animations.
+- Premier lancement Windows48343526959 échoué avant tests à cause du sélecteur PowerShell non cité ; relance corrigée réussie.
+- Trois MSI construits/installés/inspectés/désinstallés sur runner jetable. [Artefact16304333040](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48343725735/artifacts/16304333040) : CA éphémère, TEST NON DISTRIBUABLES sur PC1 réel. Aucun téléchargement local ni déploiement utilisateur attesté.
+- Ce test ciblé n'est pas une recette NVDA ni la validation complète de l'écran de connexion en situation réelle.
