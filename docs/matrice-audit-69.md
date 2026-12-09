@@ -4,7 +4,7 @@ Source : `Platform_UI_UX_Audit.pdf` fourni par l’utilisateur, identifiants 01 
 
 **Ce document n’est pas une attestation de conformité.** « Corrigé côté code » signifie qu’un correctif ciblé existe et a été relu/testé automatiquement, pas que la recette visuelle, clavier ou NVDA est réussie. « Partiel » comprend une implémentation incomplète ou une preuve insuffisante. Aucun constat n’est déclaré accepté par une recette humaine.
 
-Bilan conservateur : **8 corrigés côté code, 50 partiels, 11 ouverts**. Les mentions de classes servent de localisateurs sous `src/main/java/fr/ihm2026/` ; certaines vues sont imbriquées ou déléguées.
+Bilan conservateur : **8 corrigés côté code, 51 partiels, 10 ouverts**. Les mentions de classes servent de localisateurs sous `src/main/java/fr/ihm2026/` ; certaines vues sont imbriquées ou déléguées.
 
 Écart volontaire au PDF : la navigation reste initialement à droite, à la demande explicite de l’utilisateur ; l’assistant n’est pas déplacé avec elle.
 
@@ -38,12 +38,12 @@ Bilan conservateur : **8 corrigés côté code, 50 partiels, 11 ouverts**. Les m
 | 26 | P1 | Handle a course with no levels | Corrigé côté code | `PostgresPedagogieRepository; OffresEnseignantsView` — Admission indépendante de la présence de niveaux ; recette vide acceptée restante. |
 | 27 | P2 | Grade and progression vocabulary | Partiel | `ResultatView / SuiviPedagogique` — Vocabulaire de correction présent ; synthèse finale ouverte. |
 | 28 | P1 | Read and resume a lesson | Partiel | `AtelierNiveauView; Router` — Code lisible et reprise de défilement ; objectifs/sections et stabilité au refresh incomplets. |
-| 29 | P1 | Work on several exercises | Partiel | `AtelierNiveauView` — Plusieurs énoncés affichés ; réponses persistées et feedback par exercice absents. |
-| 30 | P1 | Navigate out of a draft | Partiel | `AtelierNiveauView; ContenuNiveauView` — Garde de sortie ; brouillon entraînement encore local, sans reprise serveur par exercice. |
+| 29 | P1 | Work on several exercises | Partiel | `AtelierNiveauView` — Réponses privées par exercice persistées et versionnées (migration21), réessai/copie ; feedback pédagogique par exercice encore absent. |
+| 30 | P1 | Navigate out of a draft | Partiel | `AtelierNiveauView; ContenuNiveauView` — Sauvegarde serveur par exercice, garde de sortie et copie de secours ; recette graphique en panne et remplacement à réaliser. |
 | 31 | P2 | Ask for help and follow a citation | Partiel | `PanneauAssistant` — Aide et historique présents ; liens de citation et lecture des réponses à compléter. |
 | 32 | P1 | Unlock help during an assessment | Partiel | `PanneauAssistant; TestServeurView` — Récupération d’une tentative bloquante ajoutée ; lien exact et recette réelle à confirmer. |
 | 33 | P2 | Wait for assistance | Partiel | `PanneauAssistant` — Réessai amélioré ; repli à la demande et actions par message incomplets. |
-| 34 | P1 | Preview versus start | Ouvert | `AtelierNiveauView; TestServeurView` — Pré-écran distinct et démarrage strictement explicite partout non réalisés. |
+| 34 | P1 | Preview versus start | Partiel | `AtelierNiveauView; TestServeurView` — Pré-écran en lecture seule et démarrage explicite ajoutés au test connecté ; recette graphique de tous les accès encore ouverte. |
 | 35 | P0 | Leave and resume an attempt | Partiel | `TestServeurView; PostgresPedagogieRepositoryIntegrationTest` — Réponses/choix/code sauvés et repris ; question courante et panne multi-sorties à compléter. |
 | 36 | P1 | Questions and missing responses | Partiel | `TestServeurView` — Navigation et première réponse manquante préservées ; revue finale et NVDA à recetter. |
 | 37 | P2 | Optional code and timer | Partiel | `TestServeurView` — Durée professeur indicative, sans arrêt automatique ; code facultatif replié et seuils vocaux incomplets. |
@@ -51,7 +51,7 @@ Bilan conservateur : **8 corrigés côté code, 50 partiels, 11 ouverts**. Les m
 | 39 | P1 | Find an open or pending attempt | Partiel | `ResultatView / SuiviPedagogique` — Reprise des copies réelles ; filtre et ouverture exacte à recetter. |
 | 40 | P1 | Read the published decision | Partiel | `ResultatView / SuiviPedagogique` — Notes publiées seulement ; retour niveau suivant/tentatives restantes incomplet. |
 | 41 | P2 | Read answers and copy code | Partiel | `ResultatView / SuiviPedagogique` — Code consultable ; granularité feedback et accusé copie à vérifier. |
-| 42 | P2 | Refresh, filter and revisit history | Ouvert | `ResultatView / SuiviPedagogique` — Filtres langue/statut, pagination et sélection stable non entièrement réalisés. |
+| 42 | P2 | Refresh, filter and revisit history | Ouvert | `ResultatView / SuiviPedagogique` — Filtres langue/statut/recherche et sélection par identifiant ajoutés ; pagination serveur et recette focus encore ouvertes. |
 | 43 | P1 | Teacher landing page | Partiel | `BarreLaterale; ResultatsView` — Accueil corrections ; compteurs cliquables admissions/copies non complets. |
 | 44 | P1 | Review or decline a request | Ouvert | `DemandesInscriptionView` — File pending/détail persistant/motifs conservés à compléter. |
 | 45 | P1 | Find learners needing attention | Ouvert | `ResultatsView / SuiviPedagogique` — Roster avec activité, niveau et actions par élève non réalisé intégralement. |
@@ -63,7 +63,7 @@ Bilan conservateur : **8 corrigés côté code, 50 partiels, 11 ouverts**. Les m
 | 51 | P1 | Author a test | Partiel | `EditeurStructure; PostgresPedagogieRepositoryIntegrationTest` — Cartes QCM/libre/code, ordre, barème, aperçu ; recette visuelle sauvegarde/reprise ouverte. |
 | 52 | P1 | Publish or replace the pathway | Partiel | `GestionNiveauxView` — Prérequis publication contrôlés ; aperçu apprenant et impact public spécifique incomplets. |
 | 53 | P2 | Handle empty and already published levels | Partiel | `GestionNiveauxView; SuiviPedagogique` — Vide expliqué et prérequis ; espace persistant et états exhaustifs à compléter. |
-| 54 | P1 | Triage incoming work | Ouvert | `SuiviPedagogique` — Tri pending par défaut et copie suivante après publication à compléter. |
+| 54 | P1 | Triage incoming work | Ouvert | `SuiviPedagogique` — File SOUMISE par défaut et historique filtrable ajoutés ; copie suivante et indicateurs d’attente à compléter. |
 | 55 | P1 | Switch a copy or refresh with edits | Partiel | `SuiviPedagogique; tests JDBC` — Brouillon partiel/autosave/gardes ; conservation défilement correction et recette panne ouvertes. |
 | 56 | P1 | Make the progression decision | Partiel | `SuiviPedagogique` — Note nullable et décision explicite ; recommandation seuil et justification override à réaliser. |
 | 57 | P1 | Publish the right correction | Partiel | `SuiviPedagogique` — Confirmation nommée et commentaires conservés ; aperçu exact après publication à recetter. |

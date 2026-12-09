@@ -163,5 +163,22 @@ class ConservationComptesStructure(unittest.TestCase):
         self.assertIn('code de connexion à 6 chiffres',text)
         self.assertIn('demandez un nouveau PIN à l’administrateur',text)
 
+class ExercicesEtPreparationStructure(unittest.TestCase):
+    def test_practice_is_per_exercise_and_conflict_checked(self):
+        text=source('api/persistence/PostgresPedagogieRepository.java')
+        self.assertIn('case "sauver-exercice"',text)
+        self.assertIn('r.apprenant_id=? WHERE e.niveau_id=?',text)
+        self.assertIn('AND exercice_id=? AND version=? RETURNING version',text)
+        self.assertIn('Copier ma réponse',source('ui/apprenant/ExerciceSauvegarde.java'))
+
+    def test_preparation_is_read_only_and_start_explicit(self):
+        text=source('api/persistence/PostgresPedagogieRepository.java')
+        preparation=text.split('private static JsonNode preparationTest',1)[1].split('private static JsonNode contenus',1)[0]
+        self.assertNotIn('INSERT',preparation)
+        vue=source('ui/apprenant/TestServeurView.java')
+        self.assertIn('new Button("Commencer ma tentative")',vue)
+        self.assertIn('commencer.setOnAction',vue)
+        self.assertIn('private void demarrer(',vue)
+
 if __name__ == '__main__':
     unittest.main()

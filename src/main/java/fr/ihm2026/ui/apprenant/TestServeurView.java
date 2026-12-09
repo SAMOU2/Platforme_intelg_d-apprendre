@@ -86,7 +86,7 @@ final class TestServeurView extends BorderPane {
         delaiSauvegarde.setOnFinished(e -> enregistrer(null));
         code.textProperty().addListener((o, a, b) -> modifierReponse());
         Button retour=new Button("Enregistrer et reprendre plus tard");
-        retour.setOnAction(e -> enregistrer(() -> router.go(Router.RESULTAT)));
+        retour.setOnAction(e -> {if(copie==0)router.go(Router.PARCOURS);else enregistrer(() -> router.go(Router.RESULTAT));});
         FlowPane commandes = new FlowPane(10, 8, sauvegarder, retour, abandonner, soumettre);
         setBottom(commandes);soumettre.setDisable(true);abandonner.setDisable(true);
         long niveauSelectionne=Session.niveauServeurId();String langueSelectionnee=Session.langage().code();int rangSelectionne=Session.rangNiveauCourant();
@@ -113,6 +113,7 @@ final class TestServeurView extends BorderPane {
             commencer.setDisable(pending || !pret || (!ouverte && utilisees>=regles.path("tentatives_max").asInt()));
             etat.setText(pending?"Votre copie est en correction. Consultez Mes copies.":"Vérifiez les consignes puis démarrez explicitement.");
             tempsRestant.setText("Préparation — aucune nouvelle tentative commencée.");
+            etatSauvegarde.setText("Aucune réponse à enregistrer avant le démarrage explicite.");
             commencer.setOnAction(e->{commencer.setDisable(true);sauvegarder.setDisable(false);liste.getChildren().clear();liste.getChildren().add(etat);demarrer(router,niveauSelectionne,langueSelectionnee,rangSelectionne);});
             Router.contenuCharge(this);
         },erreur->{etat.setText("Préparation indisponible : "+erreur.getMessage());});
