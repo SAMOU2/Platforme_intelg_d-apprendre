@@ -73,3 +73,7 @@ Interface ajoutée : pagination de l'historique côté serveur, tableau de suivi
 ## Lot14 — admissions
 
 Code `e28483b` : [CI Java/PostgreSQL48317237048](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48317237048) **réussie**,151 tests structurels Python réussis localement. Premier lancement sur d532c79 bloqué par l'ancien contrat textuel de confirmation ; contrat mis à jour puis CI relancée avec succès. Filtre en attente, détail sélectionné et conservation du motif de refus lors d'un échec implémentés ; confirmation de publication d'offre précisant contexte/règles/accès existants. Pas de recette humaine attestée et pas de nouveaux MSI pour ce lot.
+
+## Lot15 — création de compte administrateur
+
+Code `5cb1809` : [CI Java/PostgreSQL48317976964](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48317976964) **réussie** ;152 tests structurels Python réussis localement. Le formulaire de création est maintenu jusqu’à confirmation serveur, validation effectuée avant envoi, envoi hors du thread graphique ; erreurs conservant les champs, secret nettoyé à la fermeture. La réception d'un courriel n'est pas une conséquence de cette création directe et n'a pas été testée. Aucune recette physique Windows/NVDA attestée et aucun MSI reconstruit pour ce lot.
