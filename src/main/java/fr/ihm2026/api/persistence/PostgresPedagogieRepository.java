@@ -764,7 +764,7 @@ public final class PostgresPedagogieRepository {
                     if(!trouve) throw new IllegalArgumentException("Proposition invalide");
                 } else if(!valeur.isTextual() || valeur.asText().length()>8000) throw new IllegalArgumentException("Réponse texte invalide");
             }
-            if(!d.path("code").isTextual() || d.path("code").asText().length()>16000) throw new IllegalArgumentException("Code trop long");
+            if(d.has("code") && (!d.path("code").isTextual() || d.path("code").asText().length()>16000)) throw new IllegalArgumentException("Code complémentaire invalide (16000 caractères maximum).");
         }
         if (brouillon) {
             try (var p = c.prepareStatement("UPDATE tentatives SET reponses_snapshot=?::jsonb,code_source=? WHERE id=?")) {

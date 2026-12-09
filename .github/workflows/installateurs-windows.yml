@@ -95,6 +95,8 @@ jobs:
           Write-Host ("::notice::Résultat du contrôle WiX : " + ($resultat -replace "`r?`n",'%0A'))
           if ($code -eq 0 -or $resultat -notmatch 'Archive WiX incorrecte') { throw "Le cache corrompu n'a pas été refusé : $resultat" }
           Remove-Item -LiteralPath $archive -Force
+          # Le code non nul a été contrôlé ci-dessus : ne pas le propager comme échec du step.
+          $global:LASTEXITCODE = 0
       - name: Construire les trois MSI
         shell: pwsh
         run: |
