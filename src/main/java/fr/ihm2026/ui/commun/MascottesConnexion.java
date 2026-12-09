@@ -17,6 +17,8 @@ import java.util.*;
 /** Personnages décoratifs vectoriels, sans lecture des données saisies. */
 final class MascottesConnexion extends VBox {
     private final List<Group> yeux=new ArrayList<>();
+    private final List<Group> mains=new ArrayList<>();
+    private Timeline couverture;
     private final List<Circle> pupilles=new ArrayList<>();
     private final List<Group> personnages=new ArrayList<>();
     private final List<javafx.scene.transform.Rotate> inclinaisons=new ArrayList<>();
@@ -63,6 +65,14 @@ final class MascottesConnexion extends VBox {
             Circle blanc=new Circle(5.5);blanc.getStyleClass().add("mascotte-oeil");Circle pupille=new Circle(2.5);pupille.getStyleClass().add("mascotte-pupille");pupilles.add(pupille);
             Group oeil=new Group(blanc,pupille);oeil.getStyleClass().add("mascotte-yeux");oeil.setLayoutX(position);oeil.setLayoutY(y);yeux.add(oeil);personnage.getChildren().add(oeil);
         }
+        // Deux mains au premier plan ; chaque paume couvre entièrement un œil.
+        for(double position:new double[]{x-espacement,x+espacement}){
+            Rectangle bras=new Rectangle(-3,0,6,24);bras.setArcWidth(6);bras.setArcHeight(6);bras.getStyleClass().add(couleur);
+            Circle paume=new Circle(8);paume.getStyleClass().add(couleur);
+            Group main=new Group(bras,paume);main.getStyleClass().add("mascotte-main");
+            main.setLayoutX(position);main.setLayoutY(y);main.setTranslateY(42);main.setVisible(false);
+            mains.add(main);personnage.getChildren().add(main);
+        }
         // Pivot au sol pour que le personnage se penche sans tourner autour de ses yeux.
         javafx.scene.transform.Rotate inclinaison=new javafx.scene.transform.Rotate(0,x,260);
         personnage.getTransforms().add(inclinaison);inclinaisons.add(inclinaison);personnages.add(personnage);
@@ -107,17 +117,31 @@ final class MascottesConnexion extends VBox {
         }
         reaction.setOnFinished(e->{reinitialiserCorps();danser();});Animations.suivre(reaction);reaction.play();
     }
-    void protegerSaisie(boolean proteger){secret=proteger;synchroniser();}
+    void protegerSaisie(boolean proteger){
+        secret=proteger;synchroniser();
+        if(proteger && Animations.actives() && getScene()!=null && fenetre!=null && fenetre.isShowing()){
+            couverture=new Timeline();
+            for(Group main:mains){
+                main.setTranslateY(42);
+                couverture.getKeyFrames().addAll(
+                    new KeyFrame(Duration.ZERO,new KeyValue(main.translateYProperty(),42)),
+                    new KeyFrame(Duration.millis(280),new KeyValue(main.translateYProperty(),0,Interpolator.EASE_BOTH)));
+            }
+            Animations.suivre(couverture);couverture.play();
+        }
+    }
     private void synchroniser(){
+        Animations.arreter(couverture);
+        mains.forEach(m->{m.setVisible(secret);m.setTranslateY(secret?0:42);});
         Animations.arreter(reaction);Animations.arreter(danse);reinitialiserCorps();
         pupilles.forEach(p->{p.setTranslateX(0);p.setTranslateY(0);});
-        rythme.stop();gestes.forEach(Animations::arreter);gestes.clear();yeux.forEach(o->o.setScaleY(secret?.12:1));
+        rythme.stop();gestes.forEach(Animations::arreter);gestes.clear();yeux.forEach(o->{o.setScaleY(secret?0:1);o.setVisible(!secret);});
         if(!secret&&Animations.actives()&&isVisible()&&getScene()!=null&&fenetre!=null&&fenetre.isShowing()){
             Animations.suivre(rythme);rythme.playFromStart();danser();
         }else Animations.arreter(rythme);
     }
     private void cligner(){
-        if(!Animations.actives()){synchroniser();return;}
+        if(secret||!Animations.actives()){synchroniser();return;}
         gestes.forEach(Animations::arreter);gestes.clear();
         for(Group oeil:yeux){ScaleTransition clignement=new ScaleTransition(Duration.millis(130),oeil);clignement.setFromY(1);clignement.setToY(.12);clignement.setAutoReverse(true);clignement.setCycleCount(2);clignement.setOnFinished(e->oeil.setScaleY(1));Animations.suivre(clignement);gestes.add(clignement);clignement.play();}
     }
