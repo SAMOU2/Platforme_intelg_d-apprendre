@@ -49,3 +49,9 @@ Le test de navigation utilise des vues de test pour isoler le routeur. Il n'ouvr
 [CI du commit31eb6d2](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48309348802) réussie après ajout des réponses privées par exercice, de la préparation explicite et des filtres de copies. **145 tests Python réussis**. Le scénario JDBC QCM vérifie aussi la lecture préparatoire sans création de tentative et la sauvegarde/relecture/conflit d'une réponse d'exercice. Migration21 requise. Recette graphique et nouveau MSI non réalisés pour ce lot ; les artefacts MSI ci-dessus correspondent au code antérieur.
 
 La matrice actuelle passe à **8 corrigés côté code, 51 partiels, 10 ouverts** : le pré-écran test est maintenant partiellement traité. Cela ne clôt pas les autres chantiers.
+
+## Mise à jour — lot12 : historique, suivi et journal
+
+[CI du commit1af893a](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48311676795) réussie : compilation Java et intégration sur vrai PostgreSQL. **147 tests Python réussis**. Le scénario pédagogique crée251 copies : total, pages25, dernière page, filtre statut/langage, recherche vide et bornes de taille vérifiés. Le journal est lu/recherché avec un administrateur de test, et refusé aux autres rôles testés.
+
+Interface ajoutée : pagination de l'historique côté serveur, tableau de suivi d'activité d'évaluation des inscrits et journal administrateur paginé. Tests de recette graphique, clavier/NVDA et MSI non rejoués pour ce lot. Gestion complète des niveaux, brouillons/prévisualisation des offres et bilan/reprise restent non réalisés. Matrice actualisée : 8 corrigés côté code,54 partiels,7 ouverts.

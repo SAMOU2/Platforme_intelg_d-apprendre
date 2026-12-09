@@ -4,7 +4,7 @@ Source : `Platform_UI_UX_Audit.pdf` fourni par l’utilisateur, identifiants 01 
 
 **Ce document n’est pas une attestation de conformité.** « Corrigé côté code » signifie qu’un correctif ciblé existe et a été relu/testé automatiquement, pas que la recette visuelle, clavier ou NVDA est réussie. « Partiel » comprend une implémentation incomplète ou une preuve insuffisante. Aucun constat n’est déclaré accepté par une recette humaine.
 
-Bilan conservateur : **8 corrigés côté code, 51 partiels, 10 ouverts**. Les mentions de classes servent de localisateurs sous `src/main/java/fr/ihm2026/` ; certaines vues sont imbriquées ou déléguées.
+Bilan conservateur : **8 corrigés côté code, 54 partiels, 7 ouverts**. Les mentions de classes servent de localisateurs sous `src/main/java/fr/ihm2026/` ; certaines vues sont imbriquées ou déléguées.
 
 Écart volontaire au PDF : la navigation reste initialement à droite, à la demande explicite de l’utilisateur ; l’assistant n’est pas déplacé avec elle.
 
@@ -51,10 +51,10 @@ Bilan conservateur : **8 corrigés côté code, 51 partiels, 10 ouverts**. Les m
 | 39 | P1 | Find an open or pending attempt | Partiel | `ResultatView / SuiviPedagogique` — Reprise des copies réelles ; filtre et ouverture exacte à recetter. |
 | 40 | P1 | Read the published decision | Partiel | `ResultatView / SuiviPedagogique` — Notes publiées seulement ; retour niveau suivant/tentatives restantes incomplet. |
 | 41 | P2 | Read answers and copy code | Partiel | `ResultatView / SuiviPedagogique` — Code consultable ; granularité feedback et accusé copie à vérifier. |
-| 42 | P2 | Refresh, filter and revisit history | Ouvert | `ResultatView / SuiviPedagogique` — Filtres langue/statut/recherche et sélection par identifiant ajoutés ; pagination serveur et recette focus encore ouvertes. |
+| 42 | P2 | Refresh, filter and revisit history | Partiel | `ResultatView / SuiviPedagogique` — Pagination et filtres serveur sur tout l’historique, total SQL et sélection par identifiant ajoutés ; recette focus/clavier encore ouverte. |
 | 43 | P1 | Teacher landing page | Partiel | `BarreLaterale; ResultatsView` — Accueil corrections ; compteurs cliquables admissions/copies non complets. |
 | 44 | P1 | Review or decline a request | Ouvert | `DemandesInscriptionView` — File pending/détail persistant/motifs conservés à compléter. |
-| 45 | P1 | Find learners needing attention | Ouvert | `ResultatsView / SuiviPedagogique` — Roster avec activité, niveau et actions par élève non réalisé intégralement. |
+| 45 | P1 | Find learners needing attention | Partiel | `ResultatsView / SuiviPedagogique` — Tableau des inscrits, dernière activité d’évaluation, copies à corriger, validations historiques et lien par identifiant ajoutés ; activité de cours et niveau courant multi-langue encore incomplets. |
 | 46 | P1 | Create or edit the public offer | Ouvert | `OffreEnseignantView` — Brouillon privé par langue et prévisualisation carte réelle à réaliser. |
 | 47 | P2 | Automatic admission and closing an offer | Ouvert | `OffreEnseignantView` — Confirmation ciblée sur modification admission et état final à compléter. |
 | 48 | P1 | Select and create a level | Partiel | `GestionNiveauxView; EditeurStructure` — Éditeurs liés au niveau choisi ; espace persistant après création encore partiel. |
@@ -63,7 +63,7 @@ Bilan conservateur : **8 corrigés côté code, 51 partiels, 10 ouverts**. Les m
 | 51 | P1 | Author a test | Partiel | `EditeurStructure; PostgresPedagogieRepositoryIntegrationTest` — Cartes QCM/libre/code, ordre, barème, aperçu ; recette visuelle sauvegarde/reprise ouverte. |
 | 52 | P1 | Publish or replace the pathway | Partiel | `GestionNiveauxView` — Prérequis publication contrôlés ; aperçu apprenant et impact public spécifique incomplets. |
 | 53 | P2 | Handle empty and already published levels | Partiel | `GestionNiveauxView; SuiviPedagogique` — Vide expliqué et prérequis ; espace persistant et états exhaustifs à compléter. |
-| 54 | P1 | Triage incoming work | Ouvert | `SuiviPedagogique` — File SOUMISE par défaut et historique filtrable ajoutés ; copie suivante et indicateurs d’attente à compléter. |
+| 54 | P1 | Triage incoming work | Partiel | `SuiviPedagogique` — File SOUMISE par défaut et historique filtrable ajoutés ; copie suivante et indicateurs d’attente à compléter. |
 | 55 | P1 | Switch a copy or refresh with edits | Partiel | `SuiviPedagogique; tests JDBC` — Brouillon partiel/autosave/gardes ; conservation défilement correction et recette panne ouvertes. |
 | 56 | P1 | Make the progression decision | Partiel | `SuiviPedagogique` — Note nullable et décision explicite ; recommandation seuil et justification override à réaliser. |
 | 57 | P1 | Publish the right correction | Partiel | `SuiviPedagogique` — Confirmation nommée et commentaires conservés ; aperçu exact après publication à recetter. |
@@ -73,7 +73,7 @@ Bilan conservateur : **8 corrigés côté code, 51 partiels, 10 ouverts**. Les m
 | 61 | P0 | Delete accounts and associated learning records | Partiel | `ComptesView; PostgresCompteRepository` — Aperçu impact, refus destruction historique, transfert intégral et archive réversible ; fusion/recette concurrence non validées. |
 | 62 | P1 | Create an account | Ouvert | `ComptesView` — Dialogue création persistant avec validation avant fermeture non finalisé. |
 | 63 | P1 | Resend a PIN or change account access | Partiel | `ComptesView; PostgresCompteRepository` — Renvoi réservé aux comptes éligibles, archive protégée ; préremplissage sélection/livraison réelle ouverts. |
-| 64 | P1 | Audit trail and role management | Partiel | `PostgresCompteRepository; ComptesView` — Journal serveur réel et diagnostic IA renommé ; consultation recherchable des actions compte absente. |
+| 64 | P1 | Audit trail and role management | Partiel | `PostgresCompteRepository; ComptesView` — Journal serveur consultable, recherché et paginé avec acteur/cible/date/action/détails ; politique de changement de rôle et recette humaine encore ouvertes. |
 | 65 | P1 | After partial bulk success | Partiel | `ComptesView` — Bilan partiel présenté ; réessayer uniquement les e-mails échoués non finalisé. |
 | 66 | P1 | Reconnect or retry | Partiel | `ActualisationVue; vues connectées` — Conservation des données et retry améliorés ; quatre états uniformes et réconciliation à compléter. |
 | 67 | P1 | Standalone course, exercise and test routes | Partiel | `Router; ContenuNiveauView; AtelierNiveauView` — Contexte stable amélioré ; démarrage explicite universel et liens périmés à recetter. |

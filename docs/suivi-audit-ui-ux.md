@@ -183,3 +183,5 @@ Validation lot11 : 145 tests Python réussis. [CI Java/PostgreSQL du commit31eb6
 - Suivi enseignant : apprenants inscrits même sans tentative, dernière activité d'évaluation, dernière copie, nombre à corriger et validations historiques ; bouton de consultation filtrant par identifiant apprenant (pas seulement son nom).
 - Journal administrateur : lecture serveur paginée et recherchable, acteur/cible/action/date/détails ; contrôlé côté serveur par rôle administrateur. Distinct du diagnostic IA. Un événement ne constitue pas une preuve de réception d'un e-mail.
 - Gestion complète des niveaux, brouillons/aperçu des offres et bilan/reprise de parcours non réalisés par ce lot. Recette graphique non exécutée.
+
+Validation lot12 : **147 tests Python réussis**, [compilation et suite Java/PostgreSQL réussies](https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/48311676795) (251 recensés,3 ignorés,0 échec/erreur). Couverture ajoutée :251 copies paginées, filtres, bornes, recherche journal positive/vide et autorisations. Aucun nouveau test graphique ou MSI dans ce lot.
