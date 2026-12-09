@@ -199,3 +199,11 @@ Validation lot12 : **147 tests Python réussis**, [compilation et suite Java/Pos
 Migration24 : dernière consultation et positions cours/exercices enregistrées par compte/niveau. Bouton de reprise dans le tableau de bord de chaque langage ; reprise proposée seulement si le niveau est encore autorisé et déverrouillé. Bilan de fin basé sur les validations publiées de tous les niveaux actuellement visibles, sans déclarer terminé un parcours vide. Le suivi professeur distingue consultation et activité d'évaluation. Une consultation n'est pas une preuve de maîtrise ni une durée de travail mesurée.
 
 Les positions de lecture sont sauvegardées après2 secondes d'inactivité et à la sortie si possible ; une panne peut empêcher le dernier point de reprise d'être confirmé. Pas de garantie de reprise d'une question de test par ce mécanisme. Les tests JDBC vérifient positions, étape, bilan avant/après validation humaine.
+
+## Lot14 — décisions d’admission et règles publiques
+
+- File des demandes en attente par défaut, filtres de statut et détail sélectionnable message/décision/motif. Le rafraîchissement conserve l’identifiant sélectionné et ne débloque plus les boutons pendant un envoi. Limite serveur de200 demandes explicitement affichée : la pagination complète reste à réaliser.
+- Refus : dialogue maintenu pendant l’envoi, motif conservé lors d’une erreur et dans la vue après annulation, validation600 caractères. Réponse incertaine signalée : vérifier le statut après actualisation avant de réessayer. Cette conservation est en mémoire de la vue, pas une sauvegarde après fermeture de l’application.
+- Publication d’offre : confirmation ciblée langage/titre et avant/après ouverture/admission ; explication des accès existants et demandes en attente ; succès correct pour une offre fermée même si le bot reste configuré.
+- Matrice :8 corrigés côté code /58 partiels /3 ouverts. Constats44/47 désormais partiels, pas acceptés.
+- Pas de nouvelle preuve de recette QCM métier, NVDA, SMTP ou déploiement PC1. Les MSI de test52c0419 ne contiennent pas ce lot14.

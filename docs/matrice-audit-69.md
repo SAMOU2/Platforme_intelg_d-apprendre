@@ -4,7 +4,7 @@ Source : `Platform_UI_UX_Audit.pdf` fourni par l’utilisateur, identifiants 01 
 
 **Ce document n’est pas une attestation de conformité.** « Corrigé côté code » signifie qu’un correctif ciblé existe et a été relu/testé automatiquement, pas que la recette visuelle, clavier ou NVDA est réussie. « Partiel » comprend une implémentation incomplète ou une preuve insuffisante. Aucun constat n’est déclaré accepté par une recette humaine.
 
-Bilan conservateur : **8 corrigés côté code, 56 partiels, 5 ouverts**. Les mentions de classes servent de localisateurs sous `src/main/java/fr/ihm2026/` ; certaines vues sont imbriquées ou déléguées.
+Bilan conservateur : **8 corrigés côté code, 58 partiels, 3 ouverts**. Les mentions de classes servent de localisateurs sous `src/main/java/fr/ihm2026/` ; certaines vues sont imbriquées ou déléguées.
 
 Écart volontaire au PDF : la navigation reste initialement à droite, à la demande explicite de l’utilisateur ; l’assistant n’est pas déplacé avec elle.
 
@@ -53,10 +53,10 @@ Bilan conservateur : **8 corrigés côté code, 56 partiels, 5 ouverts**. Les me
 | 41 | P2 | Read answers and copy code | Partiel | `ResultatView / SuiviPedagogique` — Code consultable ; granularité feedback et accusé copie à vérifier. |
 | 42 | P2 | Refresh, filter and revisit history | Partiel | `ResultatView / SuiviPedagogique` — Pagination et filtres serveur sur tout l’historique, total SQL et sélection par identifiant ajoutés ; recette focus/clavier encore ouverte. |
 | 43 | P1 | Teacher landing page | Partiel | `BarreLaterale; ResultatsView` — Accueil corrections ; compteurs cliquables admissions/copies non complets. |
-| 44 | P1 | Review or decline a request | Ouvert | `DemandesInscriptionView` — File pending/détail persistant/motifs conservés à compléter. |
+| 44 | P1 | Review or decline a request | Partiel | `DemandesInscriptionView` — Filtre en attente par défaut, détail message/décision, motif conservé lors d’un échec et dialogue maintenu jusqu’à confirmation ; historique limité à200 demandes, recette graphique en panne restante. |
 | 45 | P1 | Find learners needing attention | Partiel | `ResultatsView / SuiviPedagogique` — Tableau des inscrits avec dernière consultation de cours (niveau/étape), activité d’évaluation et lien copies ; dernière consultation distincte d’une preuve de maîtrise ; recette multi-langue restante. |
 | 46 | P1 | Create or edit the public offer | Partiel | `OffreEnseignantView` — Brouillon privé versionné par langue, reprise explicite et aperçu de contenu ajoutés (migration23) ; aperçu non identique à une carte apprenant avec état individuel, recette restante. |
-| 47 | P2 | Automatic admission and closing an offer | Ouvert | `OffreEnseignantView` — Confirmation ciblée sur modification admission et état final à compléter. |
+| 47 | P2 | Automatic admission and closing an offer | Partiel | `OffreEnseignantView` — Confirmation nommée langage/titre avec avant/après ouverture et admission, accès existants préservés et succès distinguant offre fermée ; concurrence et recette graphique restantes. |
 | 48 | P1 | Select and create a level | Partiel | `GestionNiveauxView; EditeurStructure` — Éditeurs liés au niveau choisi ; espace persistant après création encore partiel. |
 | 49 | P1 | Manage rules over a level’s lifetime | Partiel | `GestionNiveauxView` — Modification/version, dates d’accès au test, archivage/restauration et aperçu d’impact ajoutés (migration22), copies préservées ; recette graphique/concurrence restante, pas de publication automatique. |
 | 50 | P0 | Replace a live course or exercise | Partiel | `EditeurStructure; PostgresPedagogieRepository` — Chargement/version/brouillon/conflit protégés ; différences et restauration version publiée non complètes. |
