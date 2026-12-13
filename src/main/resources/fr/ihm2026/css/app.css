@@ -1824,3 +1824,17 @@
 .connexion-nuit.connexion-glass .connexion-carte-nuit .password-field:focused {
     -fx-border-color: -color-connexion-accent-clair;
 }
+
+.connexion-nuit .connexion-reseau-lien {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: -color-connexion-texte-secondaire;
+    -fx-font-size: 12px;
+    -fx-padding: 4 0;
+    -fx-cursor: hand;
+}
+.connexion-nuit .connexion-reseau-lien:hover { -fx-underline: true; }
+.connexion-nuit .connexion-reseau-lien:focused {
+    -fx-border-color: -color-connexion-accent-clair;
+    -fx-border-radius: 4;
+}

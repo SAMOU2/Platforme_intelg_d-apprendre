@@ -462,11 +462,10 @@ public class VueConnexionServeur extends StackPane {
         panneauReseau.setPrefWidth(360);
         panneauReseau.getStyleClass().add("connexion-menu-reseau");
         menuReseau.getContent().add(panneauReseau);
-        Button ouvrirReseau = new Button();
+        Button ouvrirReseau = new Button("Paramètres réseau");
         ouvrirReseau.setId("connexion-parametres-reseau");
         ouvrirReseau.setAccessibleText("Ouvrir les paramètres réseau");
-        ouvrirReseau.setGraphic(icone("M2 9 C8 3 16 3 22 9 M5 12 C9 8 15 8 19 12 M8 15 C10 13 14 13 16 15 M12 19 L12 19.1"));
-        ouvrirReseau.getStyleClass().add("connexion-reseau-bouton");
+        ouvrirReseau.getStyleClass().add("connexion-reseau-lien");
         ouvrirReseau.disableProperty().bind(adresseServeur.disableProperty());
         ouvrirReseau.setOnAction(e -> {
             if (menuReseau.isShowing()) { menuReseau.hide(); return; }
@@ -492,10 +491,6 @@ public class VueConnexionServeur extends StackPane {
             statutReseau.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("pret"), trouve);
         });
 
-        Region espaceTitre = new Region();
-        HBox.setHgrow(espaceTitre, Priority.ALWAYS);
-        HBox ligneTitre = new HBox(10, espaceTitre, ouvrirReseau);
-        ligneTitre.setAlignment(Pos.CENTER_LEFT);
         ouvrirReseau.setTooltip(new javafx.scene.control.Tooltip("Paramètres réseau : adresse et port du serveur"));
         titreFormulaire.getStyleClass().add("connexion-titre");
         sousTitreFormulaire.getStyleClass().add("connexion-sous-titre");
@@ -561,7 +556,7 @@ public class VueConnexionServeur extends StackPane {
                 etiquetteConfirmation, champConfirmation, etiquetteCodeConnexion, codeConnexion, renvoyerConnexion,
                 confiance, ligne, bandeauEtat, actionsCompte);
         formulaireAnime.setId("connexion-formulaire");
-        VBox carte = new VBox(10, ligneTitre, formulaireAnime);
+        VBox carte = new VBox(10, formulaireAnime);
         carte.getStyleClass().addAll("card", "login-card", "carte-reseau", "connexion-carte-nuit");
         carte.setAlignment(Pos.CENTER_LEFT);
         carte.setMaxWidth(556);
@@ -577,7 +572,7 @@ public class VueConnexionServeur extends StackPane {
         Label version = new Label("v" + fr.ihm2026.core.Config.VERSION + "  ·  " + IdentitePoste.nom());
         version.getStyleClass().add("connexion-version");
         javafx.scene.layout.FlowPane pied = new javafx.scene.layout.FlowPane(16, 8,
-                piedPoste, version, statutReseau);
+                piedPoste, version, statutReseau, ouvrirReseau);
         pied.setAlignment(Pos.CENTER_LEFT);
         statutReseau.setMaxWidth(Double.MAX_VALUE);
 
