@@ -145,7 +145,7 @@ public class VueConnexionServeur extends StackPane {
             if (!miseAJourPortAutomatique) portSaisiManuellement = true;
         });
         getStyleClass().add("login-view");
-        getStyleClass().add("connexion-nuit");
+        getStyleClass().addAll("connexion-nuit", "connexion-glass");
         etat.textProperty().addListener((o, ancien, message) -> actualiserPresentationEtat(message));
 
         javafx.scene.control.ComboBox<fr.ihm2026.reseau.DecouverteServeurs.Serveur> serveurs =
@@ -553,32 +553,7 @@ public class VueConnexionServeur extends StackPane {
         etat.getStyleClass().add("etat-texte");
         etat.setWrapText(true);
 
-        Label aide = new Label("Envoyez votre demande sans PIN. Après acceptation, un PIN d'activation "
-                + "vous sera envoyé par e-mail. Sur un poste de confiance, le code e-mail de connexion "
-                + "n'est redemandé qu'après 2 jours ; le mot de passe reste demandé à chaque ouverture.");
-        aide.getStyleClass().add("connexion-aide-texte");
-        aide.setWrapText(true);
-        Label titreAide = new Label("Activation et poste de confiance");
-        titreAide.getStyleClass().add("connexion-aide-titre");
-        titreAide.setWrapText(true);
-        titreAide.setMinWidth(0);
-        Label sousTitreAide = new Label("Comment fonctionnent le PIN et le code de connexion ?");
-        sousTitreAide.getStyleClass().add("connexion-aide-sous-titre");
-        sousTitreAide.setWrapText(true);
-        sousTitreAide.setMinWidth(0);
-        VBox texteAide = new VBox(3, titreAide, sousTitreAide);
-        texteAide.setMinWidth(0);
-        HBox.setHgrow(texteAide, Priority.ALWAYS);
-        HBox enTeteAide = new HBox(10,
-                icone("M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 M12 10 V17 M12 7 V7.1"), texteAide);
-        enTeteAide.setAlignment(Pos.CENTER_LEFT);
-        enTeteAide.setMinWidth(0);
-        javafx.scene.control.TitledPane aideRepliable = new javafx.scene.control.TitledPane("", aide);
-        aideRepliable.setGraphic(enTeteAide);
-        aideRepliable.setAccessibleText("Activation et poste de confiance : développer l'aide");
-        aideRepliable.getStyleClass().add("connexion-aide");
-        aideRepliable.setExpanded(false);
-        aideRepliable.setMaxWidth(Double.MAX_VALUE);
+        // Le bloc explicatif de confiance est retiré ; les actions de sécurité sont conservées.
 
         formulaireAnime = new VBox(10, titreFormulaire, sousTitreFormulaire,
                 etiquetteInvitation, codeInvitation, etiquetteNom, nom, etiquetteEmail, champEmail,
@@ -624,7 +599,7 @@ public class VueConnexionServeur extends StackPane {
         entetePage.setAlignment(Pos.CENTER_LEFT);
         entetePage.setMaxWidth(1200);
 
-        VBox colonne = new VBox(18, carte, aideRepliable, pied);
+        VBox colonne = new VBox(18, carte, pied);
         colonne.setMaxWidth(556);
         colonne.setMaxHeight(Region.USE_PREF_SIZE);
         colonne.setAlignment(Pos.CENTER);
