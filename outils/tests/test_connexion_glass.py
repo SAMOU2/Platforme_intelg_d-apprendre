@@ -62,6 +62,17 @@ class ConnexionGlassTest(unittest.TestCase):
     def test_formulaire_aligne_a_droite(self):
         source = (ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
         self.assertIn('HBox.setHgrow(espaceAccueil, Priority.ALWAYS)', source)
-        self.assertIn('new HBox(30,mascottes,espaceAccueil,colonne)', source)
+        self.assertIn('new HBox(30,espaceAccueil,colonne)', source)
         self.assertIn('accueil.setAlignment(Pos.CENTER_RIGHT)', source)
         self.assertIn('colonne.setPrefWidth(556)', source)
+
+    def test_personnages_centres_sur_symbole_du_fond(self):
+        source = (ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
+        self.assertIn('new DecorCodingConnexion(mascottes)', source)
+        self.assertNotIn('new HBox(30,mascottes', source)
+        decor = (ROOT/'src/main/java/fr/ihm2026/ui/commun/DecorCodingConnexion.java').read_text()
+        self.assertIn('Math.max(getWidth() / fond.getWidth(), getHeight() / fond.getHeight())', decor)
+        self.assertIn('(.30 - .5) * fond.getWidth() * couverture', decor)
+        self.assertIn('(.49 - .5) * fond.getHeight() * couverture', decor)
+        self.assertIn('setMouseTransparent(true)', decor)
+        self.assertIn('1.4 * Math.min(1, getHeight() / 700)', decor)

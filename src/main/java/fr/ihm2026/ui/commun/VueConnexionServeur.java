@@ -575,7 +575,7 @@ public class VueConnexionServeur extends StackPane {
                 .or(ChampSecret.reveleProperty(confirmationMotDePasse)));
         Region espaceAccueil = new Region();
         HBox.setHgrow(espaceAccueil, Priority.ALWAYS);
-        HBox accueil=new HBox(30,mascottes,espaceAccueil,colonne);
+        HBox accueil=new HBox(30,espaceAccueil,colonne);
         accueil.setId("connexion-accueil");
         accueil.setAlignment(Pos.CENTER_RIGHT);
         accueil.setMaxWidth(Double.MAX_VALUE);
@@ -587,6 +587,7 @@ public class VueConnexionServeur extends StackPane {
         contenu.setPadding(new javafx.geometry.Insets(24));
         contenu.setAlignment(Pos.TOP_CENTER);
         // Ajuster le contenu entier plutôt que masquer une barre et couper les actions.
+        getChildren().add(new DecorCodingConnexion(mascottes));
         getChildren().add(new ConteneurConnexionAjuste(contenu));
         rechercher.run();
         setAlignment(Pos.CENTER);
