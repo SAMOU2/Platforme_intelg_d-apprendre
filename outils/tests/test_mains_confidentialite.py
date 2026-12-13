@@ -51,6 +51,13 @@ class MainsConfidentialiteTest(unittest.TestCase):
     def test_bouches_animees_sans_boucle_supplementaire(self):
         source = (ROOT / 'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
         self.assertIn('bouche.getTransforms().add(expression)', source)
-        self.assertIn('danse.getKeyFrames().addAll(creerAnimationBouches(4000,false)', source)
+        self.assertIn('danse.getKeyFrames().addAll(creerAnimationBouches(2400,false)', source)
         self.assertIn('reaction.getKeyFrames().addAll(creerAnimationBouches(280,acceptee)', source)
         self.assertIn('expressions.forEach(e->{e.setX(1);e.setY(1);})', source)
+
+    def test_articulation_reelle_plus_vive(self):
+        source = (ROOT / 'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
+        for propriete in ('rectangle.heightProperty()', 'arc.radiusYProperty()', 'courbe.controlYProperty()'):
+            self.assertIn(propriete, source)
+        self.assertIn('new KeyValue(forme,ouverte,Interpolator.EASE_BOTH)', source)
+        self.assertIn('Duration.millis(2400)', source)

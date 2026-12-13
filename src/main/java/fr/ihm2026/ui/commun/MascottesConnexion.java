@@ -23,6 +23,8 @@ final class MascottesConnexion extends VBox {
     private final List<Group> personnages=new ArrayList<>();
     private final List<javafx.scene.transform.Rotate> inclinaisons=new ArrayList<>();
     private final List<javafx.scene.transform.Scale> expressions=new ArrayList<>();
+    private final List<javafx.beans.property.DoubleProperty> formesBouches=new ArrayList<>();
+    private final List<Double> reposBouches=new ArrayList<>(),ouverturesBouches=new ArrayList<>();
     private Timeline danse,reaction;
     private boolean secret;
     // La propriété conserve fortement la liaison, contrairement à un binding local
@@ -71,9 +73,16 @@ final class MascottesConnexion extends VBox {
         if("mascotte-violette".equals(couleur)){
             Rectangle surprise=new Rectangle(x-2.5,y+9,5,10);surprise.setArcWidth(5);surprise.setArcHeight(5);bouche=surprise;
         }else if("mascotte-jaune".equals(couleur)){
-            bouche=new javafx.scene.shape.Line(x-5,y+10,x+5,y+10);
+            bouche=new javafx.scene.shape.QuadCurve(x-5,y+10,x,y+10,x+5,y+10);
         }else{
             Arc sourire=new Arc(x,y+9,5,4,180,180);sourire.setType(ArcType.OPEN);bouche=sourire;
+        }
+        if(bouche instanceof Rectangle rectangle){
+            formesBouches.add(rectangle.heightProperty());reposBouches.add(10.0);ouverturesBouches.add(3.0);
+        }else if(bouche instanceof Arc arc){
+            formesBouches.add(arc.radiusYProperty());reposBouches.add(4.0);ouverturesBouches.add(1.0);
+        }else if(bouche instanceof javafx.scene.shape.QuadCurve courbe){
+            formesBouches.add(courbe.controlYProperty());reposBouches.add(y+10);ouverturesBouches.add(y+18);
         }
         bouche.getStyleClass().addAll("mascotte-bouche",couleur+"-bouche");
         // Pivot stable : seule la bouche se déforme, pas les yeux ni toute la tête.
@@ -129,6 +138,7 @@ final class MascottesConnexion extends VBox {
     private void reinitialiserCorps(){
         personnages.forEach(p->{p.setTranslateY(0);p.setTranslateX(0);});inclinaisons.forEach(r->r.setAngle(0));
         expressions.forEach(e->{e.setX(1);e.setY(1);});
+        for(int i=0;i<formesBouches.size();i++)formesBouches.get(i).set(reposBouches.get(i));
     }
     private void danser(){
         if(!peutBouger())return;
@@ -137,15 +147,15 @@ final class MascottesConnexion extends VBox {
         danse=new Timeline();
         for(int i=0;i<personnages.size();i++){
             Group corps=personnages.get(i);var rotation=inclinaisons.get(i);double sens=i%2==0?1:-1;
-            double depart=250.0*i;
+            double depart=100.0*i;
             danse.getKeyFrames().addAll(
                 new KeyFrame(Duration.ZERO,new KeyValue(corps.translateYProperty(),0),new KeyValue(rotation.angleProperty(),0)),
-                new KeyFrame(Duration.millis(depart+600),new KeyValue(corps.translateYProperty(),-4-i,Interpolator.EASE_BOTH),new KeyValue(rotation.angleProperty(),sens*2,Interpolator.EASE_BOTH)),
-                new KeyFrame(Duration.millis(depart+1200),new KeyValue(corps.translateYProperty(),0,Interpolator.EASE_BOTH),new KeyValue(rotation.angleProperty(),0,Interpolator.EASE_BOTH)),
-                new KeyFrame(Duration.millis(depart+2100),new KeyValue(corps.translateYProperty(),-2,Interpolator.EASE_BOTH),new KeyValue(rotation.angleProperty(),-sens*1.5,Interpolator.EASE_BOTH)),
-                new KeyFrame(Duration.millis(4000),new KeyValue(corps.translateYProperty(),0,Interpolator.EASE_BOTH),new KeyValue(rotation.angleProperty(),0,Interpolator.EASE_BOTH)));
+                new KeyFrame(Duration.millis(depart+360),new KeyValue(corps.translateYProperty(),-4-i,Interpolator.EASE_BOTH),new KeyValue(rotation.angleProperty(),sens*2,Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(depart+720),new KeyValue(corps.translateYProperty(),0,Interpolator.EASE_BOTH),new KeyValue(rotation.angleProperty(),0,Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(depart+1400),new KeyValue(corps.translateYProperty(),-2,Interpolator.EASE_BOTH),new KeyValue(rotation.angleProperty(),-sens*1.5,Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(2400),new KeyValue(corps.translateYProperty(),0,Interpolator.EASE_BOTH),new KeyValue(rotation.angleProperty(),0,Interpolator.EASE_BOTH)));
         }
-        danse.getKeyFrames().addAll(creerAnimationBouches(4000,false).getKeyFrames());
+        danse.getKeyFrames().addAll(creerAnimationBouches(2400,false).getKeyFrames());
         danse.setOnFinished(e->{reinitialiserCorps();danser();});Animations.suivre(danse);danse.play();
     }
     /** Retour du serveur uniquement ; ne change ni les yeux ni la décision d’accès. */
@@ -171,6 +181,17 @@ final class MascottesConnexion extends VBox {
         for(int i=0;i<expressions.size();i++){
             var bouche=expressions.get(i);
             double pic=duree*(.32+i*.08);
+            var forme=formesBouches.get(i);double repos=reposBouches.get(i),ouverte=ouverturesBouches.get(i);
+            // Deux articulations par cycle : fermeture puis réouverture, pas un simple zoom.
+            double decalage=i*.025;
+            animation.getKeyFrames().addAll(
+                new KeyFrame(Duration.ZERO,new KeyValue(forme,repos)),
+                new KeyFrame(Duration.millis(duree*(.16+decalage)),new KeyValue(forme,ouverte,Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(duree*(.32+decalage)),new KeyValue(forme,repos,Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(duree*(.53+decalage)),new KeyValue(forme,ouverte,Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(duree*(.72+decalage)),new KeyValue(forme,repos,Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(duree),new KeyValue(forme,repos)));
+
             animation.getKeyFrames().addAll(
                 new KeyFrame(Duration.ZERO,new KeyValue(bouche.xProperty(),1),new KeyValue(bouche.yProperty(),1)),
                 new KeyFrame(Duration.millis(pic),
