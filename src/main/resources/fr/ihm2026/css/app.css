@@ -1283,7 +1283,7 @@
 .connexion-icone {
     -fx-fill: transparent;
     -fx-stroke: -color-connexion-nuance-aab9cd;
-    -fx-stroke-width: 1.8;
+    -fx-stroke-width: 0.8;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
@@ -1780,13 +1780,24 @@
 .mascotte-main .mascotte-paume-contour,
 .mascotte-main .mascotte-doigt {
     -fx-stroke: -color-mascotte-pupille;
-    -fx-stroke-width: 1.8;
+    -fx-stroke-width: 0.8;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
-.mascotte-main .mascotte-noire {
-    -fx-stroke: -color-mascotte-oeil;
-}
+.mascotte-main .mascotte-violette { -fx-fill: -color-main-violette; }
+.mascotte-main .mascotte-noire { -fx-fill: -color-main-noire; }
+.mascotte-main .mascotte-orange { -fx-fill: -color-main-orange; }
+.mascotte-main .mascotte-jaune { -fx-fill: -color-main-jaune; }
 
 /* Traits plus fins pour séparer les doigts sans épaissir la silhouette. */
-.mascotte-main .mascotte-doigt { -fx-stroke-width: 1.2; }
+.mascotte-main .mascotte-doigt { -fx-stroke-width: 0.7; }
+
+/* Expressions des mascottes : contraste clair pour le personnage sombre. */
+.mascotte-bouche {
+    -fx-fill: transparent;
+    -fx-stroke: -color-mascotte-pupille;
+    -fx-stroke-width: 2;
+    -fx-stroke-line-cap: round;
+}
+.mascotte-violette-bouche, .mascotte-fossette { -fx-fill: -color-mascotte-pupille; }
+.mascotte-noire-bouche { -fx-stroke: -color-mascotte-oeil; }

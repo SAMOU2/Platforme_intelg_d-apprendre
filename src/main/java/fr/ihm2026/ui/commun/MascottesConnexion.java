@@ -65,6 +65,22 @@ final class MascottesConnexion extends VBox {
             Circle blanc=new Circle(5.5);blanc.getStyleClass().add("mascotte-oeil");Circle pupille=new Circle(2.5);pupille.getStyleClass().add("mascotte-pupille");pupilles.add(pupille);
             Group oeil=new Group(blanc,pupille);oeil.getStyleClass().add("mascotte-yeux");oeil.setLayoutX(position);oeil.setLayoutY(y);yeux.add(oeil);personnage.getChildren().add(oeil);
         }
+        // Expressions lisibles et propres à chaque silhouette, sous la ligne des yeux.
+        Shape bouche;
+        if("mascotte-violette".equals(couleur)){
+            Rectangle surprise=new Rectangle(x-2.5,y+9,5,10);surprise.setArcWidth(5);surprise.setArcHeight(5);bouche=surprise;
+        }else if("mascotte-jaune".equals(couleur)){
+            bouche=new javafx.scene.shape.Line(x-5,y+10,x+5,y+10);
+        }else{
+            Arc sourire=new Arc(x,y+9,5,4,180,180);sourire.setType(ArcType.OPEN);bouche=sourire;
+        }
+        bouche.getStyleClass().addAll("mascotte-bouche",couleur+"-bouche");
+        personnage.getChildren().add(bouche);
+        if("mascotte-orange".equals(couleur)){
+            for(double joue:new double[]{x-10,x+10}){
+                Circle fossette=new Circle(joue,y+6,1.5);fossette.getStyleClass().add("mascotte-fossette");personnage.getChildren().add(fossette);
+            }
+        }
         // Deux mains au premier plan ; chaque paume couvre entièrement un œil.
         for(double position:new double[]{x-espacement,x+espacement}){
             Rectangle bras=new Rectangle(-3,0,6,24);bras.setArcWidth(6);bras.setArcHeight(6);bras.getStyleClass().addAll(couleur,"mascotte-bras-contour");

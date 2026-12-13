@@ -36,3 +36,14 @@ class MainsConfidentialiteTest(unittest.TestCase):
         self.assertIn('poignet.angleProperty().bind(main.translateYProperty()', source)
         css = (ROOT / 'src/main/resources/fr/ihm2026/css/app.css').read_text()
         self.assertIn('.mascotte-main .mascotte-doigt', css)
+
+    def test_mains_pleines_et_bouches_distinctes(self):
+        css = (ROOT / 'src/main/resources/fr/ihm2026/css/app.css').read_text()
+        for couleur in ('violette', 'noire', 'orange', 'jaune'):
+            self.assertIn('-fx-fill: -color-main-' + couleur, css)
+            for theme in ('light', 'dark'):
+                palette = (ROOT / ('src/main/resources/fr/ihm2026/css/theme-' + theme + '.css')).read_text()
+                self.assertIn('-color-main-' + couleur + ':', palette)
+        source = (ROOT / 'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
+        self.assertIn('"mascotte-bouche",couleur+"-bouche"', source)
+        self.assertIn('"mascotte-fossette"', source)
