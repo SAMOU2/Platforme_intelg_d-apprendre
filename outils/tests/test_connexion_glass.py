@@ -58,3 +58,10 @@ class ConnexionGlassTest(unittest.TestCase):
         self.assertIn('contenu.prefHeight(largeurNaturelle)', ajuste)
         self.assertIn('hauteur / hauteurNaturelle', ajuste)
         self.assertIn('ajustement.setY(facteur)', ajuste)
+
+    def test_formulaire_aligne_a_droite(self):
+        source = (ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
+        self.assertIn('HBox.setHgrow(espaceAccueil, Priority.ALWAYS)', source)
+        self.assertIn('new HBox(30,mascottes,espaceAccueil,colonne)', source)
+        self.assertIn('accueil.setAlignment(Pos.CENTER_RIGHT)', source)
+        self.assertIn('colonne.setPrefWidth(556)', source)

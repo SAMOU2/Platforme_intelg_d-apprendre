@@ -564,6 +564,7 @@ public class VueConnexionServeur extends StackPane {
         entetePage.setMaxWidth(1200);
 
         VBox colonne = new VBox(18, carte);
+        colonne.setPrefWidth(556);
         colonne.setMaxWidth(556);
         colonne.setMaxHeight(Region.USE_PREF_SIZE);
         colonne.setAlignment(Pos.CENTER);
@@ -572,7 +573,13 @@ public class VueConnexionServeur extends StackPane {
         // La confidentialité dépend de la révélation, jamais du focus du champ masqué.
         mascottes.secretReveleProperty().bind(ChampSecret.reveleProperty(motDePasse)
                 .or(ChampSecret.reveleProperty(confirmationMotDePasse)));
-        HBox accueil=new HBox(30,mascottes,colonne);accueil.setAlignment(Pos.CENTER);accueil.setMaxHeight(Region.USE_PREF_SIZE);
+        Region espaceAccueil = new Region();
+        HBox.setHgrow(espaceAccueil, Priority.ALWAYS);
+        HBox accueil=new HBox(30,mascottes,espaceAccueil,colonne);
+        accueil.setId("connexion-accueil");
+        accueil.setAlignment(Pos.CENTER_RIGHT);
+        accueil.setMaxWidth(Double.MAX_VALUE);
+        accueil.setMaxHeight(Region.USE_PREF_SIZE);
         StackPane zoneCentrale = new StackPane(accueil);
         zoneCentrale.setPadding(new javafx.geometry.Insets(28, 0, 24, 0));
         VBox.setVgrow(zoneCentrale, Priority.ALWAYS);
