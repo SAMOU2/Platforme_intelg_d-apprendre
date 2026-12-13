@@ -6,7 +6,7 @@ class ConnexionGlassTest(unittest.TestCase):
     def test_formulaire_glass_et_actions_conservees(self):
         source = (ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
         self.assertIn('"connexion-nuit", "connexion-glass"', source)
-        self.assertIn('new VBox(18, carte, pied)', source)
+        self.assertIn('new VBox(18, carte)', source)
         self.assertNotIn('aideRepliable', source)
         self.assertNotIn('Activation et poste de confiance', source)
         for action in ('motDePasseOublie.setOnAction', 'oublierAppareil.setOnAction',
@@ -26,7 +26,15 @@ class ConnexionGlassTest(unittest.TestCase):
         self.assertNotIn('ligneTitre', source)
         self.assertNotIn('ouvrirReseau.setGraphic', source)
         self.assertIn('new VBox(10, formulaireAnime)', source)
-        self.assertIn('piedPoste, version, statutReseau)', source)
         self.assertNotIn('ouvrirReseau', source)
         self.assertNotIn('connexion-parametres-reseau', source)
         self.assertNotIn('menuReseau', source)
+
+    def test_positions_role_version_et_detection(self):
+        source = (ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
+        self.assertIn('new VBox(4, nomPlateforme, piedPoste)', source)
+        self.assertIn('new VBox(4, securite, statutReseau)', source)
+        self.assertIn('new VBox(10, version, entetePage, zoneCentrale)', source)
+        self.assertIn('version.setAlignment(Pos.TOP_LEFT)', source)
+        self.assertIn('new Label("v" + fr.ihm2026.core.Config.VERSION)', source)
+        self.assertNotIn('IdentitePoste.nom()', source)

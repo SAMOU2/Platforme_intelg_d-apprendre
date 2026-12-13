@@ -530,13 +530,15 @@ public class VueConnexionServeur extends StackPane {
         actualiserModeInscription();
 
         Label piedPoste = new Label("Poste " + this.role.label());
+        piedPoste.setId("connexion-role-poste");
         piedPoste.getStyleClass().add("connexion-version");
-        Label version = new Label("v" + fr.ihm2026.core.Config.VERSION + "  ·  " + IdentitePoste.nom());
+        Label version = new Label("v" + fr.ihm2026.core.Config.VERSION);
+        version.setId("connexion-version");
         version.getStyleClass().add("connexion-version");
-        javafx.scene.layout.FlowPane pied = new javafx.scene.layout.FlowPane(16, 8,
-                piedPoste, version, statutReseau);
-        pied.setAlignment(Pos.CENTER_LEFT);
+        version.setMaxWidth(Double.MAX_VALUE);
+        version.setAlignment(Pos.TOP_LEFT);
         statutReseau.setMaxWidth(Double.MAX_VALUE);
+        statutReseau.setId("connexion-detection-plateforme");
 
         // La marque de la maquette est remplacée par un pictogramme neutre.
         StackPane pictogramme = new StackPane(icone("M3 5 C7 4 10 5 12 7 C14 5 17 4 21 5 V19 C17 18 14 19 12 21 C10 19 7 18 3 19 Z M12 7 V21"));
@@ -551,12 +553,19 @@ public class VueConnexionServeur extends StackPane {
         securite.getStyleClass().add("connexion-securite");
         securite.setWrapText(true);
         securite.setMinWidth(0);
-        HBox entetePage = new HBox(12, pictogramme, nomPlateforme, espaceEntete, securite);
+        VBox identitePlateforme = new VBox(4, nomPlateforme, piedPoste);
+        identitePlateforme.setMinWidth(0);
+        VBox etatSecurite = new VBox(4, securite, statutReseau);
+        etatSecurite.setAlignment(Pos.TOP_RIGHT);
+        etatSecurite.setMinWidth(0);
+        etatSecurite.setMaxWidth(320);
+        statutReseau.setAlignment(Pos.CENTER_RIGHT);
+        HBox entetePage = new HBox(12, pictogramme, identitePlateforme, espaceEntete, etatSecurite);
         entetePage.getStyleClass().add("connexion-entete-page");
         entetePage.setAlignment(Pos.CENTER_LEFT);
         entetePage.setMaxWidth(1200);
 
-        VBox colonne = new VBox(18, carte, pied);
+        VBox colonne = new VBox(18, carte);
         colonne.setMaxWidth(556);
         colonne.setMaxHeight(Region.USE_PREF_SIZE);
         colonne.setAlignment(Pos.CENTER);
@@ -569,7 +578,7 @@ public class VueConnexionServeur extends StackPane {
         StackPane zoneCentrale = new StackPane(accueil);
         zoneCentrale.setPadding(new javafx.geometry.Insets(28, 0, 24, 0));
         VBox.setVgrow(zoneCentrale, Priority.ALWAYS);
-        VBox contenu = new VBox(entetePage, zoneCentrale);
+        VBox contenu = new VBox(10, version, entetePage, zoneCentrale);
         contenu.setPadding(new javafx.geometry.Insets(24));
         contenu.setAlignment(Pos.TOP_CENTER);
         ScrollPane defilement = new ScrollPane(contenu);
@@ -1357,8 +1366,7 @@ public class VueConnexionServeur extends StackPane {
         connecter.setDefaultButton(true);
         etat.setText(modeActivation ? "Après acceptation : saisissez votre e-mail et le PIN reçu (48 heures)." : modeInscription
                 ? "Votre demande sera traitée selon la politique du serveur : pré-acceptation possible pour certains apprenants, sinon décision d'un administrateur."
-                : "version " + fr.ihm2026.core.Config.VERSION + " · poste " + IdentitePoste.nom()
-                        + " · rôle fixé : " + role.label());
+                : "Rôle du poste : " + role.label());
     }
 
     private void definirChampsActifs(boolean actifs) {
