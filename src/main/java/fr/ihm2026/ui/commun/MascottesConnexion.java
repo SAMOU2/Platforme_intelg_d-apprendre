@@ -96,27 +96,27 @@ final class MascottesConnexion extends VBox {
         }
         // Deux mains au premier plan ; chaque paume couvre entièrement un œil.
         for(double position:new double[]{x-espacement,x+espacement}){
-            Rectangle bras=new Rectangle(-3,0,6,24);bras.setArcWidth(6);bras.setArcHeight(6);bras.getStyleClass().addAll(couleur,"mascotte-bras-contour");
+            Rectangle bras=new Rectangle(-4,0,8,24);bras.setArcWidth(8);bras.setArcHeight(8);bras.getStyleClass().addAll(couleur,"mascotte-bras-contour");
             Circle paume=new Circle(8);paume.getStyleClass().addAll(couleur,"mascotte-paume-contour");
             Group main=new Group(bras);main.getStyleClass().add("mascotte-main");
             double cote=position<x?-1:1;
-            // Quatre doigts arrondis de longueurs différentes, articulés à leur base.
+            // Silhouette pleine : doigts courts se chevauchant à la base, sans traits de squelette.
             for(int doigt=0;doigt<4;doigt++){
-                double longueur=doigt==0?10:doigt==3?9:13;
+                double longueur=doigt==0?7:doigt==3?6:9;
                 double base=-5.4+doigt*3.6;
-                Rectangle phalange=new Rectangle(base-1.7,-6-longueur,3.4,longueur+4);
-                phalange.setArcWidth(3.4);phalange.setArcHeight(3.4);
+                Rectangle phalange=new Rectangle(base-2.1,-5-longueur,4.2,longueur+6);
+                phalange.setArcWidth(4.2);phalange.setArcHeight(4.2);
                 phalange.getStyleClass().addAll(couleur,"mascotte-doigt");
                 javafx.scene.transform.Rotate flexion=new javafx.scene.transform.Rotate(0,base,-3);
                 // La flexion suit la pose de la main, même lors d’une inversion rapide.
-                flexion.angleProperty().bind(main.translateYProperty().multiply((doigt-1.5)*.22));
+                flexion.angleProperty().bind(main.translateYProperty().multiply((doigt-1.5)*.10));
                 phalange.getTransforms().add(flexion);main.getChildren().add(phalange);
             }
             main.getChildren().add(paume);
-            Rectangle pouce=new Rectangle(cote<0?-11:6,-3,5,11);
+            Rectangle pouce=new Rectangle(cote<0?-10:5,-2,5,10);
             pouce.setArcWidth(5);pouce.setArcHeight(5);pouce.getStyleClass().addAll(couleur,"mascotte-doigt","mascotte-pouce");
-            javafx.scene.transform.Rotate pliPouce=new javafx.scene.transform.Rotate(cote*25,cote*7,5);
-            pliPouce.angleProperty().bind(main.translateYProperty().multiply(cote*.5).add(cote*25));
+            javafx.scene.transform.Rotate pliPouce=new javafx.scene.transform.Rotate(cote*15,cote*7,5);
+            pliPouce.angleProperty().bind(main.translateYProperty().multiply(cote*.28).add(cote*15));
             pouce.getTransforms().add(pliPouce);main.getChildren().add(pouce);
             // Pivot explicite au poignet, sans centre dépendant des doigts animés.
             javafx.scene.transform.Rotate poignet=new javafx.scene.transform.Rotate(0,0,14);

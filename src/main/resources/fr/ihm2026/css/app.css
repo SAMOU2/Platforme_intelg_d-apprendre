@@ -1775,22 +1775,18 @@
 }
 .barre-titre .feux .button.feu > .text { -fx-font-size: 17px; }
 
-/* Les mains gardent leur couleur, mais ne se confondent plus avec le corps. */
+/* Mains flat design : volumes pleins et arrondis, sans contour osseux.
+   La nuance plus claire les détache du corps sans multiplier les traits. */
 .mascotte-main .mascotte-bras-contour,
 .mascotte-main .mascotte-paume-contour,
 .mascotte-main .mascotte-doigt {
-    -fx-stroke: -color-mascotte-pupille;
-    -fx-stroke-width: 0.8;
-    -fx-stroke-line-cap: round;
-    -fx-stroke-line-join: round;
+    -fx-stroke: transparent;
+    -fx-stroke-width: 0;
 }
 .mascotte-main .mascotte-violette { -fx-fill: -color-main-violette; }
 .mascotte-main .mascotte-noire { -fx-fill: -color-main-noire; }
 .mascotte-main .mascotte-orange { -fx-fill: -color-main-orange; }
 .mascotte-main .mascotte-jaune { -fx-fill: -color-main-jaune; }
-
-/* Traits plus fins pour séparer les doigts sans épaissir la silhouette. */
-.mascotte-main .mascotte-doigt { -fx-stroke-width: 0.7; }
 
 /* Expressions des mascottes : contraste clair pour le personnage sombre. */
 .mascotte-bouche {
