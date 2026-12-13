@@ -20,3 +20,11 @@ class ConnexionGlassTest(unittest.TestCase):
             palette = (ROOT/f'src/main/resources/fr/ihm2026/css/theme-{theme}.css').read_text()
             for token in ('reflet','surface','bord','champ'):
                 self.assertIn('-color-glass-'+token+': rgba(', palette)
+
+    def test_pas_de_bouton_wifi_ni_rang_vide_en_haut(self):
+        source = (ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
+        self.assertNotIn('ligneTitre', source)
+        self.assertNotIn('ouvrirReseau.setGraphic', source)
+        self.assertIn('new VBox(10, formulaireAnime)', source)
+        self.assertIn('piedPoste, version, statutReseau, ouvrirReseau)', source)
+        self.assertIn('ouvrirReseau.setOnAction', source)
