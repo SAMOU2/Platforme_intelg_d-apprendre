@@ -38,3 +38,14 @@ class ConnexionGlassTest(unittest.TestCase):
         self.assertIn('version.setAlignment(Pos.TOP_LEFT)', source)
         self.assertIn('new Label("v" + fr.ihm2026.core.Config.VERSION)', source)
         self.assertNotIn('IdentitePoste.nom()', source)
+
+    def test_image_fond_embarquee_et_sans_deformation(self):
+        css = (ROOT/'src/main/resources/fr/ihm2026/css/app.css').read_text()
+        fond = css.split('.connexion-nuit.connexion-glass {', 1)[1].split('}', 1)[0]
+        self.assertIn('url("../images/connexion-code.jpg")', fond)
+        self.assertIn('-fx-background-size: cover;', fond)
+        self.assertIn('-fx-background-position: center center;', fond)
+        self.assertIn('-fx-background-repeat: no-repeat;', fond)
+        image = ROOT/'src/main/resources/fr/ihm2026/images/connexion-code.jpg'
+        self.assertTrue(image.is_file())
+        self.assertEqual(image.read_bytes()[:2], bytes.fromhex('ffd8'))
