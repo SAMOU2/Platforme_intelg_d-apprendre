@@ -25,6 +25,16 @@ class MascottesConnexionFxTest {
                 var mascottes=new MascottesConnexion();
                 mascottes.secretReveleProperty().bind(ChampSecret.reveleProperty(motDePasse).or(ChampSecret.reveleProperty(confirmation)));
                 var racine=new VBox(champ,champConfirmation,mascottes);new Scene(racine);
+                var bouches=mascottes.lookupAll(".mascotte-bouche");assertEquals(4,bouches.size());
+                var expression=mascottes.creerAnimationBouches(4000,false);
+                expression.play();expression.pause();expression.jumpTo(javafx.util.Duration.millis(1800));
+                bouches.forEach(b->{
+                    var forme=(javafx.scene.transform.Scale)b.getTransforms().getFirst();
+                    assertNotEquals(1,forme.getY(),.01,"La bouche bouge indépendamment du corps");
+                });
+                expression.jumpTo(javafx.util.Duration.millis(4000));
+                bouches.forEach(b->{var forme=(javafx.scene.transform.Scale)b.getTransforms().getFirst();assertEquals(1,forme.getY(),.001);});
+                expression.stop();
                 var yeux=mascottes.lookupAll(".mascotte-yeux");assertEquals(8,yeux.size());
                 var afficher=(ToggleButton)champ.getChildren().get(1);var afficherConfirmation=(ToggleButton)champConfirmation.getChildren().get(1);
                 yeux.forEach(o->assertEquals(1,o.getScaleY(),.001));
