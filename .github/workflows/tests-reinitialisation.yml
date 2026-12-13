@@ -60,6 +60,11 @@ jobs:
           done
       - name: Vérifier les contrats structurels Python
         run: python3 -m unittest discover -s outils/tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Tester le portail mobile sans dépendances externes
+        run: node --test outils/tests/mobile/portail.test.cjs
       - name: Tester les envois et la recuperation en base
         run: |
           set -o pipefail

@@ -1,0 +1,75 @@
+# Portail téléphone — première version
+
+## Ce qui est implémenté
+
+PC1 sert `/mobile/` sur **le même serveur HTTPS et le même port que les API**.
+Aucun second serveur, aucune base locale et aucun service tiers de QR ne sont nécessaires.
+Dans chaque login desktop, « Continuer sur téléphone · QR code » ouvre un QR et son adresse à copier.
+Le QR contient uniquement l’adresse HTTPS et le rôle attendu, **jamais un mot de passe ni une session**.
+
+Le téléphone doit se connecter avec son propre compte et le code envoyé par e-mail.
+Le rôle réel vient de PC1. Un rôle différent de celui du QR est refusé par l’interface et sa session est révoquée.
+Modifier le QR ne permet pas d’augmenter les permissions : les API continuent de contrôler chaque action.
+
+| Rôle | Fonctions mobiles de cette première version |
+|---|---|
+| Apprenant | Parcours Java/Python/C++, cours publiés, exercices, enregistrement des réponses sur PC1, point de reprise du niveau, consultation des copies et notes publiées |
+| Enseignant | Consultation de ses apprenants et copies, acceptation/refus des demandes d’accès à ses cours |
+| Administrateur | Consultation paginée des comptes, acceptation/refus des comptes en attente, consultation du catalogue pédagogique |
+
+**Ce n’est pas encore une parité complète avec JavaFX.** Les évaluations notées/soumissions,
+la correction/publication des notes, les éditeurs de cours, l’IA, la gestion avancée des comptes,
+l’inscription/activation et la récupération des mots de passe restent sur desktop.
+Le style est adapté au tactile, et non une reproduction pixel à pixel de la fenêtre JavaFX.
+Le manifeste permet l’ajout à l’écran d’accueil selon le navigateur ; pas de promesse d’installation sur tous les navigateurs.
+
+## Réseau local
+
+1. Démarrer PC1 avec sa base et son service d’authentification HTTPS à jour.
+2. Connecter le téléphone au même réseau.
+3. Sur le desktop, attendre la détection de PC1 puis ouvrir le QR.
+4. Le téléphone doit pouvoir joindre l’adresse réseau et le port HTTPS de PC1.
+5. Le certificat TLS doit être reconnu par le téléphone et correspondre au nom/adresse utilisés.
+   Installer la CA de l’établissement via une procédure administrateur approuvée, ou utiliser un certificat reconnu.
+   **Ne pas désactiver la validation TLS et ne jamais distribuer la clé privée de PC1.**
+
+Si le serveur est détecté comme localhost sur PC1, configurer une origine réseau explicite :
+
+```text
+IHM_MOBILE_URL=https://pc1.exemple.etablissement:8443
+```
+
+Cette variable est à définir **sur chacun des postes desktop affichant le QR**.
+Alternative Java : `-Dihm.mobile.url=https://pc1.exemple.etablissement:8443`.
+L’origine doit être sans chemin, identifiant, query string ni fragment. Sans configuration,
+le QR utilise l’hôte et le port détectés ; il faudra le rouvrir après un changement de port.
+
+## Depuis l’extérieur
+
+Le code ne publie pas PC1 sur Internet et n’ouvre aucun port du routeur automatiquement.
+Recommandation : VPN administré donnant accès au réseau de PC1, avec DNS et certificat adaptés.
+Autre possibilité : reverse proxy HTTPS administré, nom de domaine et certificat reconnu,
+acheminant **`/mobile/` et `/api/` vers le même PC1**. Définir cette origine publique dans `IHM_MOBILE_URL` sur les desktops.
+Le navigateur n’utilise jamais localhost pour atteindre PC1 ; toutes ses API sont relatives à l’origine du portail.
+Ne pas exposer PostgreSQL. PC1 doit rester allumé, hors veille, connecté et supervisé.
+La mise en production publique exige une revue de sécurité, des limites de trafic et la validation du proxy.
+
+## Sessions, synchronisation et limites
+
+- Le jeton mobile est gardé uniquement en mémoire, sans stockage navigateur ni cookie ; actualiser la page demande une reconnexion.
+- Déconnexion : suppression locale immédiate et tentative de révocation sur PC1. Échec réseau signalé.
+- Pas de service worker ni cache de données privées. Les réponses HTTP du portail sont `no-store`.
+- Sauvegarde d’exercice explicite : le message de succès n’apparaît qu’après réponse de PC1.
+- Le numéro de version existant est envoyé : une modification concurrente desktop/mobile n’est pas écrasée silencieusement.
+- Les réponses non enregistrées sont protégées par un avertissement lors de la navigation et de la fermeture (selon le navigateur).
+  Elles ne survivent pas à une fermeture forcée, au rechargement ou à la perte du processus navigateur : enregistrer avant de quitter.
+- Le point de reprise mémorise le niveau, pas encore la position exacte de lecture sur téléphone.
+- Une sauvegarde interrompue peut avoir atteint PC1 : copier sa saisie et recharger pour vérifier avant de réessayer.
+
+## Validation
+
+- Tests Python structurels : `python3 -m unittest discover -s outils/tests`.
+- Tests comportementaux JavaScript (Node 22, sans installation npm) : `node --test outils/tests/mobile/portail.test.cjs`.
+- Tests Java : `AccesMobileTest`, `PortailMobileHttpsTest`, via Maven/CI Java 25.
+- La recette réelle QR/caméra, iOS/Android, certificat de PC1, e-mail et VPN reste à exécuter sur l’installation cible.
+- Aucun nouveau MSI ni déploiement sur PC1 n’est produit par la seule modification des sources.

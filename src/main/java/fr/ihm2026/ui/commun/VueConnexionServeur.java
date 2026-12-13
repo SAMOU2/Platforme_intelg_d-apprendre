@@ -497,6 +497,13 @@ public class VueConnexionServeur extends StackPane {
         ligneActivation.managedProperty().bind(ligneActivation.visibleProperty());
         VBox actionsCompte = new VBox(6, ligneInscription, ligneActivation, motDePasseOublie);
         actionsCompte.getStyleClass().add("connexion-actions-compte");
+        Button telephone = new Button("Continuer sur téléphone · QR code");
+        telephone.setId("connexion-mobile");
+        telephone.getStyleClass().add("connexion-action-compte");
+        telephone.setOnAction(e -> AccesMobile.afficher(getScene()==null?null:getScene().getWindow(),
+                adresseServeur.getText(),portChoisi,role));
+        actionsCompte.getChildren().add(telephone);
+
 
         Label conseilConfiance = new Label("À éviter sur un ordinateur partagé.");
         conseilConfiance.getStyleClass().add("connexion-conseil-confiance");

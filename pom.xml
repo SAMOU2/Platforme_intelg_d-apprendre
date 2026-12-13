@@ -20,6 +20,12 @@
   </properties>
 
   <dependencies>
+    <!-- QR produit localement : aucune URL ni donnée envoyée à un service tiers. -->
+    <dependency>
+      <groupId>com.google.zxing</groupId>
+      <artifactId>core</artifactId>
+      <version>3.5.3</version>
+    </dependency>
     <!-- JavaFX : contrôles et fenêtres (IHM-JFX1) -->
     <dependency>
       <groupId>org.openjfx</groupId>
