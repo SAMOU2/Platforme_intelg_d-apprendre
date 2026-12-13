@@ -439,43 +439,6 @@ public class VueConnexionServeur extends StackPane {
         });
 
         // Panneau réseau superposé : les contrôles et leur logique de découverte restent inchangés.
-        javafx.stage.Popup menuReseau = new javafx.stage.Popup();
-        menuReseau.setAutoHide(true);
-        menuReseau.setHideOnEscape(true);
-        Label titreReseau = new Label("PARAMÈTRES RÉSEAU");
-        titreReseau.getStyleClass().add("connexion-menu-titre");
-        actualiserServeurs.getStyleClass().add("connexion-menu-action");
-        actualiserServeurs.setGraphic(icone("M20 7 V3 M20 3 H16 M20 3 L17 6 C13 2 6 4 4 9 M4 17 V21 M4 21 H8 M4 21 L7 18 C11 22 18 20 20 15"));
-        parametresWifi.getStyleClass().add("connexion-menu-action");
-        parametresWifi.setGraphic(icone("M5 3 V21 M12 3 V21 M19 3 V21 M2 8 H8 M9 15 H15 M16 9 H22"));
-        actualiserServeurs.setMaxWidth(Double.MAX_VALUE);
-        parametresWifi.setMaxWidth(Double.MAX_VALUE);
-        avance.getStyleClass().add("connexion-menu-avance");
-        Button appliquerAdresse = new Button("Appliquer");
-        appliquerAdresse.getStyleClass().add("connexion-menu-appliquer");
-        appliquerAdresse.setMaxWidth(Double.MAX_VALUE);
-        appliquerAdresse.setOnAction(e -> { prechaufferSiPossible(); menuReseau.hide(); });
-        VBox contenuAvance = (VBox) avance.getContent();
-        contenuAvance.getChildren().add(appliquerAdresse);
-        VBox panneauReseau = new VBox(6, titreReseau, actualiserServeurs, parametresWifi,
-                avance, serveurs, etatDecouverte);
-        panneauReseau.setPrefWidth(360);
-        panneauReseau.getStyleClass().add("connexion-menu-reseau");
-        menuReseau.getContent().add(panneauReseau);
-        Button ouvrirReseau = new Button("Paramètres réseau");
-        ouvrirReseau.setId("connexion-parametres-reseau");
-        ouvrirReseau.setAccessibleText("Ouvrir les paramètres réseau");
-        ouvrirReseau.getStyleClass().add("connexion-reseau-lien");
-        ouvrirReseau.disableProperty().bind(adresseServeur.disableProperty());
-        ouvrirReseau.setOnAction(e -> {
-            if (menuReseau.isShowing()) { menuReseau.hide(); return; }
-            var bounds = ouvrirReseau.localToScreen(ouvrirReseau.getBoundsInLocal());
-            if (bounds == null || getScene() == null) return;
-            menuReseau.getScene().getStylesheets().setAll(getScene().getStylesheets());
-            menuReseau.show(ouvrirReseau, Math.max(0, bounds.getMaxX() - 360), bounds.getMaxY() + 8);
-        });
-        sceneProperty().addListener((o, avant, apres) -> { if (apres == null) menuReseau.hide(); });
-
         Label statutReseau = new Label("●  Recherche de la plateforme…");
         statutReseau.getStyleClass().add("connexion-statut-reseau");
         statutReseau.setWrapText(true);
@@ -484,14 +447,13 @@ public class VueConnexionServeur extends StackPane {
             boolean trouve = texte.startsWith("Plateforme trouvée :") || texte.startsWith("Plateforme sélectionnée :");
             String resume = trouve ? "Plateforme détectée"
                     : texte.startsWith("Adresse manuelle conservée") ? "Adresse manuelle configurée"
-                    : texte.startsWith("Plusieurs plateformes") ? "Plusieurs plateformes : choisissez dans les paramètres réseau"
+                    : texte.startsWith("Plusieurs plateformes") ? "Plusieurs plateformes détectées"
                     : texte.contains("Recherche") ? "Recherche de la plateforme…" : "Vérifier le réseau";
             statutReseau.setText("●  " + resume);
             statutReseau.setAccessibleText(texte);
             statutReseau.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("pret"), trouve);
         });
 
-        ouvrirReseau.setTooltip(new javafx.scene.control.Tooltip("Paramètres réseau : adresse et port du serveur"));
         titreFormulaire.getStyleClass().add("connexion-titre");
         sousTitreFormulaire.getStyleClass().add("connexion-sous-titre");
         sousTitreFormulaire.setWrapText(true);
@@ -572,7 +534,7 @@ public class VueConnexionServeur extends StackPane {
         Label version = new Label("v" + fr.ihm2026.core.Config.VERSION + "  ·  " + IdentitePoste.nom());
         version.getStyleClass().add("connexion-version");
         javafx.scene.layout.FlowPane pied = new javafx.scene.layout.FlowPane(16, 8,
-                piedPoste, version, statutReseau, ouvrirReseau);
+                piedPoste, version, statutReseau);
         pied.setAlignment(Pos.CENTER_LEFT);
         statutReseau.setMaxWidth(Double.MAX_VALUE);
 
