@@ -61,3 +61,14 @@ class MainsConfidentialiteTest(unittest.TestCase):
             self.assertIn(propriete, source)
         self.assertIn('new KeyValue(forme,ouverte,Interpolator.EASE_BOTH)', source)
         self.assertIn('Duration.millis(2400)', source)
+
+    def test_mains_geometriques_pleines_sans_effet_squelette(self):
+        source = (ROOT / 'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
+        self.assertIn('new Rectangle(-4,0,8,24)', source)
+        self.assertIn('new Rectangle(base-2.1,-5-longueur,4.2,longueur+6)', source)
+        self.assertIn('phalange.setArcWidth(4.2)', source)
+        self.assertIn('(doigt-1.5)*.10', source)
+        css = (ROOT / 'src/main/resources/fr/ihm2026/css/app.css').read_text()
+        mains = css.split('.mascotte-main .mascotte-bras-contour,', 1)[1].split('}', 1)[0]
+        self.assertIn('-fx-stroke: transparent;', mains)
+        self.assertIn('-fx-stroke-width: 0;', mains)
