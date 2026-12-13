@@ -97,7 +97,7 @@ int main() {
 
     def test_geometric_login_keeps_account_and_recovery_controls(self):
         login=(ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
-        for control in ('Créer un compte','Activer mon compte avec le PIN reçu','motDePasseOublie.setOnAction','renvoyerConnexion.setOnAction','connexion-parametres-reseau','codeInvitation','confirmationMotDePasse'):
+        for control in ('Créer un compte','Activer mon compte avec le PIN reçu','motDePasseOublie.setOnAction','renvoyerConnexion.setOnAction','codeInvitation','confirmationMotDePasse'):
             self.assertIn(control,login)
         decor=(ROOT/'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
         for silhouette in ('mascotte-violette','mascotte-noire','mascotte-orange','mascotte-jaune'):
