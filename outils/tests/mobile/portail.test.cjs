@@ -6,14 +6,14 @@ const path = require('node:path');
 const source = fs.readFileSync(path.resolve(__dirname,'../../../src/main/resources/fr/ihm2026/mobile/app.js'),'utf8');
 function environnement(role='APPRENANT') {
   class Node {
-    constructor(tag='div'){this.tag=tag;this.children=[];this.handlers={};this.value='';this.hidden=false;this.textContent='';}
+    constructor(tag='div'){this.tag=tag;this.children=[];this.handlers={};this.value='';this.hidden=false;this.textContent='';this.attributes={};}
     append(n){this.children.push(n);} replaceChildren(...nodes){this.children=nodes;}
-    addEventListener(n,fn){this.handlers[n]=fn;} setAttribute(){} focus(){}
+    addEventListener(n,fn){this.handlers[n]=fn;} setAttribute(n,v){this.attributes[n]=v;} getAttribute(n){return this.attributes[n]??null;} removeAttribute(n){delete this.attributes[n];} focus(){}
     querySelector(tag){return this.children.find(n=>n.tag===tag) || new Node(tag);}
   }
   const nodes=new Map();const get=id=>{if(!nodes.has(id))nodes.set(id,new Node());return nodes.get(id);};
   const calls=[];let response=()=>({ok:true,status:200,json:async()=>({})});
-  const c=vm.createContext({document:{getElementById:get,createElement:t=>new Node(t)},location:{href:`https://pc1.test/mobile/?role=${role}`},URL,AbortSignal,confirm:()=>true,window:{addEventListener(){}},fetch:async(...args)=>{calls.push(args);return response(...args);}});
+  const c=vm.createContext({document:{getElementById:get,createElement:t=>new Node(t),createElementNS:(ns,t)=>new Node(t)},location:{href:`https://pc1.test/mobile/?role=${role}`},URL,AbortSignal,confirm:()=>true,window:{addEventListener(){}},fetch:async(...args)=>{calls.push(args);return response(...args);}});
   vm.runInContext(source,c);
   return {c,get,calls,setResponse:r=>{response=r;},run:s=>vm.runInContext(s,c)};
 }
@@ -56,4 +56,19 @@ test('sauvegarde confirmée : version PC1 réutilisée à la sauvegarde suivante
   const vue=await e.run("contenu('java',1)");const s=vue.children.find(n=>n.tag==='section'),champ=s.children.find(n=>n.tag==='textarea'),sauver=s.children.find(n=>n.tag==='button');
   champ.value='Nouvelle réponse';champ.handlers.input();e.setResponse(()=>({ok:true,status:200,json:async()=>({version:3})}));await sauver.handlers.click();assert.equal(e.run('modifications.size'),0);
   champ.value='Encore modifiée';champ.handlers.input();await sauver.handlers.click();const body=JSON.parse(e.calls.at(-1)[1].body);assert.equal(body.version,3);assert.equal(body.reponse,'Encore modifiée');
+});
+test('accueil apprenant : compteurs calculés depuis les bilans, pas des valeurs décoratives',async()=>{
+  const e=environnement();e.run("jeton='test';compte={nom:'Test',role:'APPRENANT'}");
+  e.setResponse((url,options)=>{const d=JSON.parse(options.body),java=d.langage==='java';return {ok:true,status:200,json:async()=>({total:java?4:2,valides:java?3:0,reprise:java?{niveau_id:4}:null})};});
+  const vue=await e.run('tableauDeBord()');const stats=vue.children.find(n=>n.className==='grille-stats');
+  assert.deepEqual(stats.children.map(n=>n.children.find(c=>c.className==='valeur').textContent),['3','8','1']);
+  assert.equal(e.calls.length,3);
+});
+test('navigation annulée avec réponse non sauvée : conserve la vue et l’onglet',async()=>{
+  const e=environnement();e.run("jeton='test';modifications.add({})");e.c.confirm=()=>false;
+  const resultat=await e.run("charger(async()=>element('div','Nouvelle vue'))");assert.equal(resultat,false);assert.equal(e.get('lecture').children.length,0);assert.equal(e.run('modifications.size'),1);
+});
+test('échec de chargement : état d’erreur accessible, aucune progression inventée',async()=>{
+  const e=environnement();e.run("jeton='test'");const resultat=await e.run("charger(async()=>{throw new Error('PC1 indisponible')})");
+  assert.equal(resultat,false);assert.equal(e.get('etat').attributes['data-type'],'erreur');assert.equal(e.get('lecture').attributes['aria-busy'],'false');
 });
