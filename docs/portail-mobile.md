@@ -112,3 +112,8 @@ Les dépendances de navigateur restent dans `.local/`, hors Git et hors applicat
 Résultats locaux de la refonte : **195 tests Python**, **12 tests JavaScript sur DOM simulé**
 et **1 scénario Chromium couvrant les trois rôles** réussis.
 L’ergonomie sur appareil iOS/Android réel, l’installation à l’écran d’accueil et l’accès réseau à PC1 restent à valider.
+
+Validation CI de la refonte (`baee8e4`) :
+https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/49180355605 — réussie.
+Les contrôles Python, Node et Chromium ainsi que les tests Java/PostgreSQL ont réussi.
+Surefire : 263 tests recensés, 0 échec, 0 erreur, 5 ignorés (ne pas les compter comme exécutés).
