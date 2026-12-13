@@ -73,3 +73,12 @@ La mise en production publique exige une revue de sécurité, des limites de tra
 - Tests Java : `AccesMobileTest`, `PortailMobileHttpsTest`, via Maven/CI Java 25.
 - La recette réelle QR/caméra, iOS/Android, certificat de PC1, e-mail et VPN reste à exécuter sur l’installation cible.
 - Aucun nouveau MSI ni déploiement sur PC1 n’est produit par la seule modification des sources.
+
+### Résultats de cette itération
+
+- 193 tests Python réussis localement.
+- 9 tests JavaScript comportementaux réussis (DOM simulé : pas une recette navigateur réel).
+- Compilation/tests Java et PostgreSQL réussis en CI sur le commit `7813455` :
+  https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/49178399832
+- Le premier essai CI a été bloqué par un HTTP 429 du dépôt Maven ; la relance a réussi.
+- Aucune recette téléphone, caméra QR, JavaFX Windows, VPN ou installation PC1 effectuée pour cette fonctionnalité.
