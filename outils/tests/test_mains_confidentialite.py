@@ -47,3 +47,10 @@ class MainsConfidentialiteTest(unittest.TestCase):
         source = (ROOT / 'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
         self.assertIn('"mascotte-bouche",couleur+"-bouche"', source)
         self.assertIn('"mascotte-fossette"', source)
+
+    def test_bouches_animees_sans_boucle_supplementaire(self):
+        source = (ROOT / 'src/main/java/fr/ihm2026/ui/commun/MascottesConnexion.java').read_text()
+        self.assertIn('bouche.getTransforms().add(expression)', source)
+        self.assertIn('danse.getKeyFrames().addAll(creerAnimationBouches(4000,false)', source)
+        self.assertIn('reaction.getKeyFrames().addAll(creerAnimationBouches(280,acceptee)', source)
+        self.assertIn('expressions.forEach(e->{e.setX(1);e.setY(1);})', source)

@@ -22,6 +22,7 @@ final class MascottesConnexion extends VBox {
     private final List<Circle> pupilles=new ArrayList<>();
     private final List<Group> personnages=new ArrayList<>();
     private final List<javafx.scene.transform.Rotate> inclinaisons=new ArrayList<>();
+    private final List<javafx.scene.transform.Scale> expressions=new ArrayList<>();
     private Timeline danse,reaction;
     private boolean secret;
     // La propriété conserve fortement la liaison, contrairement à un binding local
@@ -75,6 +76,9 @@ final class MascottesConnexion extends VBox {
             Arc sourire=new Arc(x,y+9,5,4,180,180);sourire.setType(ArcType.OPEN);bouche=sourire;
         }
         bouche.getStyleClass().addAll("mascotte-bouche",couleur+"-bouche");
+        // Pivot stable : seule la bouche se déforme, pas les yeux ni toute la tête.
+        var expression=new javafx.scene.transform.Scale(1,1,x,y+10);
+        bouche.getTransforms().add(expression);expressions.add(expression);
         personnage.getChildren().add(bouche);
         if("mascotte-orange".equals(couleur)){
             for(double joue:new double[]{x-10,x+10}){
@@ -124,6 +128,7 @@ final class MascottesConnexion extends VBox {
     }
     private void reinitialiserCorps(){
         personnages.forEach(p->{p.setTranslateY(0);p.setTranslateX(0);});inclinaisons.forEach(r->r.setAngle(0));
+        expressions.forEach(e->{e.setX(1);e.setY(1);});
     }
     private void danser(){
         if(!peutBouger())return;
@@ -140,6 +145,7 @@ final class MascottesConnexion extends VBox {
                 new KeyFrame(Duration.millis(depart+2100),new KeyValue(corps.translateYProperty(),-2,Interpolator.EASE_BOTH),new KeyValue(rotation.angleProperty(),-sens*1.5,Interpolator.EASE_BOTH)),
                 new KeyFrame(Duration.millis(4000),new KeyValue(corps.translateYProperty(),0,Interpolator.EASE_BOTH),new KeyValue(rotation.angleProperty(),0,Interpolator.EASE_BOTH)));
         }
+        danse.getKeyFrames().addAll(creerAnimationBouches(4000,false).getKeyFrames());
         danse.setOnFinished(e->{reinitialiserCorps();danser();});Animations.suivre(danse);danse.play();
     }
     /** Retour du serveur uniquement ; ne change ni les yeux ni la décision d’accès. */
@@ -156,7 +162,24 @@ final class MascottesConnexion extends VBox {
                 new KeyFrame(Duration.millis(210),new KeyValue(axe,acceptee?4:-4,Interpolator.EASE_BOTH)),
                 new KeyFrame(Duration.millis(280),new KeyValue(axe,0,Interpolator.EASE_BOTH)));
         }
+        reaction.getKeyFrames().addAll(creerAnimationBouches(280,acceptee).getKeyFrames());
         reaction.setOnFinished(e->{reinitialiserCorps();danser();});Animations.suivre(reaction);reaction.play();
+    }
+    /** Ouverture, étirement du sourire puis retour neutre, sans nouvelle boucle concurrente. */
+    Timeline creerAnimationBouches(double duree,boolean sourire){
+        Timeline animation=new Timeline();
+        for(int i=0;i<expressions.size();i++){
+            var bouche=expressions.get(i);
+            double pic=duree*(.32+i*.08);
+            animation.getKeyFrames().addAll(
+                new KeyFrame(Duration.ZERO,new KeyValue(bouche.xProperty(),1),new KeyValue(bouche.yProperty(),1)),
+                new KeyFrame(Duration.millis(pic),
+                    new KeyValue(bouche.xProperty(),sourire?1.3:(i%2==0?.85:1.15),Interpolator.EASE_BOTH),
+                    new KeyValue(bouche.yProperty(),sourire?.85:(i%2==0?1.5:.6),Interpolator.EASE_BOTH)),
+                new KeyFrame(Duration.millis(duree),new KeyValue(bouche.xProperty(),1,Interpolator.EASE_BOTH),
+                    new KeyValue(bouche.yProperty(),1,Interpolator.EASE_BOTH)));
+        }
+        return animation;
     }
     void protegerSaisie(boolean proteger){
         if(secret==proteger)return;
