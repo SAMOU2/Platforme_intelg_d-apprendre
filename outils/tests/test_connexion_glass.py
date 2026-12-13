@@ -36,7 +36,7 @@ class ConnexionGlassTest(unittest.TestCase):
         self.assertIn('new VBox(4, securite, statutReseau)', source)
         self.assertIn('new VBox(10, entetePage, zoneCentrale)', source)
         self.assertIn('StackPane.setAlignment(version, Pos.BOTTOM_LEFT)', source)
-        self.assertIn('StackPane.setMargin(version, new javafx.geometry.Insets(0, 0, 8, 24))', source)
+        self.assertIn('StackPane.setMargin(version, new javafx.geometry.Insets(0, 0, 0, 24))', source)
         self.assertIn('getChildren().add(version)', source)
         self.assertNotIn('VBox.setMargin(version', source)
         self.assertIn('new Label("v" + fr.ihm2026.core.Config.VERSION)', source)

@@ -536,7 +536,7 @@ public class VueConnexionServeur extends StackPane {
         version.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         version.setMouseTransparent(true);
         StackPane.setAlignment(version, Pos.BOTTOM_LEFT);
-        StackPane.setMargin(version, new javafx.geometry.Insets(0, 0, 8, 24));
+        StackPane.setMargin(version, new javafx.geometry.Insets(0, 0, 0, 24));
         statutReseau.setMaxWidth(Double.MAX_VALUE);
         statutReseau.setId("connexion-detection-plateforme");
 
