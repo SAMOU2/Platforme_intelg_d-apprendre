@@ -282,10 +282,10 @@ class DeploiementCentralTest(unittest.TestCase):
             self.assertIn('pause\n    exit /b 1', texte)
             self.assertTrue(texte.endswith('exit /b 0\n'))
 
-    def test_formulaire_defilant_et_actions_apres_les_champs(self):
+    def test_formulaire_ajuste_et_actions_apres_les_champs(self):
         texte = (ROOT / 'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
-        self.assertIn('new ScrollPane(contenu)', texte)
-        self.assertIn('defilement.setFitToWidth(true)', texte)
+        self.assertIn('new ConteneurConnexionAjuste(contenu)', texte)
+        self.assertNotIn('new ScrollPane(contenu)', texte)
         self.assertIn('confiance, ligne, bandeauEtat, actionsCompte', texte)
         self.assertIn('serveurs.setAccessibleText("Plateforme du réseau à rejoindre")', texte)
 

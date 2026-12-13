@@ -19,7 +19,7 @@ class AmeliorationUxTest(unittest.TestCase):
         for attendu in [
                 'connexion-bandeau-etat', 'ProgressIndicator', 'etat-formulaire',
                 'etat-symbole', 'indicateur-chargement', 'rendreEtatVisible',
-                'nature + " : " + texte', 'defilementConnexion = defilement']:
+                'nature + " : " + texte', 'new ConteneurConnexionAjuste(contenu)']:
             self.assertIn(attendu, source)
         for symbole in ['"↻"', '"✓"', '"⚠"', '"✕"', '"ℹ"']:
             self.assertIn(symbole, source)

@@ -49,3 +49,12 @@ class ConnexionGlassTest(unittest.TestCase):
         image = ROOT/'src/main/resources/fr/ihm2026/images/connexion-code.jpg'
         self.assertTrue(image.is_file())
         self.assertEqual(image.read_bytes()[:2], bytes.fromhex('ffd8'))
+
+    def test_connexion_sans_scroll_avec_ajustement(self):
+        source = (ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
+        self.assertNotIn('ScrollPane', source)
+        self.assertIn('new ConteneurConnexionAjuste(contenu)', source)
+        ajuste = (ROOT/'src/main/java/fr/ihm2026/ui/commun/ConteneurConnexionAjuste.java').read_text()
+        self.assertIn('contenu.prefHeight(largeurNaturelle)', ajuste)
+        self.assertIn('hauteur / hauteurNaturelle', ajuste)
+        self.assertIn('ajustement.setY(facteur)', ajuste)

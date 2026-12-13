@@ -59,8 +59,8 @@ class VisuelConnexionTest(unittest.TestCase):
         composant = COMPOSANT.read_text(encoding="utf-8")
         css = CSS.read_text(encoding="utf-8")
         # Audit : formulaire sans fond animé ni conseils flottants.
-        self.assertIn('getChildren().add(defilement)', vue)
-        self.assertIn('defilement.setFitToWidth(true)', vue)
+        self.assertIn('getChildren().add(new ConteneurConnexionAjuste(contenu))', vue)
+        self.assertNotIn('new ScrollPane(contenu)', vue)
         self.assertNotIn('new PanneauVisuelConnexion', vue)
         self.assertNotIn('new ConseilsFlottantsConnexion', vue)
         # Le panneau complet et son image restent décoratifs : aucun des deux
