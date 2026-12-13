@@ -533,9 +533,10 @@ public class VueConnexionServeur extends StackPane {
         Label version = new Label("v" + fr.ihm2026.core.Config.VERSION);
         version.setId("connexion-version");
         version.getStyleClass().add("connexion-version");
-        version.setMaxWidth(Double.MAX_VALUE);
-        version.setAlignment(Pos.TOP_LEFT);
-        VBox.setMargin(version, new javafx.geometry.Insets(40, 0, 0, 0));
+        version.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        version.setMouseTransparent(true);
+        StackPane.setAlignment(version, Pos.BOTTOM_LEFT);
+        StackPane.setMargin(version, new javafx.geometry.Insets(0, 0, 8, 24));
         statutReseau.setMaxWidth(Double.MAX_VALUE);
         statutReseau.setId("connexion-detection-plateforme");
 
@@ -584,12 +585,14 @@ public class VueConnexionServeur extends StackPane {
         StackPane zoneCentrale = new StackPane(accueil);
         zoneCentrale.setPadding(new javafx.geometry.Insets(28, 0, 24, 0));
         VBox.setVgrow(zoneCentrale, Priority.ALWAYS);
-        VBox contenu = new VBox(10, version, entetePage, zoneCentrale);
-        contenu.setPadding(new javafx.geometry.Insets(24));
+        VBox contenu = new VBox(10, entetePage, zoneCentrale);
+        contenu.setPadding(new javafx.geometry.Insets(24, 24, 40, 24));
         contenu.setAlignment(Pos.TOP_CENTER);
         // Ajuster le contenu entier plutôt que masquer une barre et couper les actions.
         getChildren().add(new DecorCodingConnexion(mascottes));
         getChildren().add(new ConteneurConnexionAjuste(contenu));
+        // Pied fixe, indépendant du formulaire et de son ajustement à la fenêtre.
+        getChildren().add(version);
         rechercher.run();
         setAlignment(Pos.CENTER);
 
