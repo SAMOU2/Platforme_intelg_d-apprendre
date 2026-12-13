@@ -36,3 +36,20 @@ class PortailMobileTest(unittest.TestCase):
         self.assertNotIn('Session.jeton',qr)
         login=(ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
         self.assertIn('telephone.setId("connexion-mobile")',login)
+
+    def test_navigation_mobile_accessible_et_reduction_mouvement(self):
+        css=(MOBILE/'style.css').read_text()
+        self.assertIn('env(safe-area-inset-bottom)',css)
+        self.assertIn('prefers-reduced-motion:reduce',css)
+        self.assertIn('aria-current=page',css)
+        html=(MOBILE/'index.html').read_text()
+        self.assertIn('id="avatar"',html)
+        self.assertIn('class="connexion-presentation"',html)
+        self.assertIn('tabindex="-1"',html)
+    def test_dashboard_depend_des_donnees_serveur(self):
+        js=(MOBILE/'app.js').read_text()
+        self.assertIn('async function tableauDeBord()',js)
+        self.assertIn('Promise.all(langues.map',js)
+        self.assertIn("pedagogie('bilan-parcours',{langage})",js)
+        self.assertIn("progression.setAttribute('aria-label'",js)
+        self.assertIn("$('lecture').setAttribute('aria-busy'",js)

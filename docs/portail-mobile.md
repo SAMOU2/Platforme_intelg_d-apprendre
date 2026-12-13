@@ -82,3 +82,38 @@ La mise en production publique exige une revue de sécurité, des limites de tra
   https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/49178399832
 - Le premier essai CI a été bloqué par un HTTP 429 du dépôt Maven ; la relance a réussi.
 - Aucune recette téléphone, caméra QR, JavaFX Windows, VPN ou installation PC1 effectuée pour cette fonctionnalité.
+
+## Refonte de l’interface mobile
+
+- Écran de connexion à deux volets sur tablette/ordinateur, compact sur téléphone ; formulaire explicite de vérification e-mail.
+- Accueil personnalisé selon le rôle, compteurs calculés depuis les réponses réelles de PC1, sans jeu de données de démonstration dans l’application.
+- Apprenant : cartes Java/Python/C++ et indicateurs de progression accessibles, reprise directe du niveau.
+- Enseignant : synthèse des apprenants, copies à corriger et demandes en attente.
+- Administrateur : synthèse des comptes et inscriptions en attente.
+- Navigation avec icônes vectorielles locales, onglet actif, barre fixe en bas sur mobile et prise en compte de la zone de sécurité du téléphone.
+- Profil (apprenant/admin), badges de statut, erreurs et chargement différenciés, focus clavier, réduction des mouvements.
+- Les limites fonctionnelles de la première version restent celles indiquées plus haut : la refonte ne crée pas de parité complète avec JavaFX.
+
+### Recette navigateur reproductible (Linux, données synthétiques seulement)
+
+```sh
+npm install --prefix .local/mobile-review --no-audit --no-fund playwright-core@1.66.0 @sparticuz/chromium@158.0.1
+NODE_PATH="$PWD/.local/mobile-review/node_modules" node --test outils/tests/mobile/recette-navigateur.cjs
+```
+
+Ce test démarre Chromium headless et intercepte les requêtes vers `https://pc1.test`.
+Il ne contacte ni PC1, ni un compte réel, ni un service SMTP.
+Il vérifie le login à 320/390/768/1280 px sans débordement horizontal, la connexion avec code,
+les accueils des trois rôles à 390 px, les quatre onglets et leur position en bas,
+la reprise d’un cours et une sauvegarde d’exercice avec réponses API simulées.
+Les captures optionnelles (`IHM_MOBILE_CAPTURES`) sont des preuves de recette sur données fictives, pas une installation réelle.
+Les dépendances de navigateur restent dans `.local/`, hors Git et hors application distribuée.
+
+Résultats locaux de la refonte : **195 tests Python**, **12 tests JavaScript sur DOM simulé**
+et **1 scénario Chromium couvrant les trois rôles** réussis.
+L’ergonomie sur appareil iOS/Android réel, l’installation à l’écran d’accueil et l’accès réseau à PC1 restent à valider.
+
+Validation CI de la refonte (`baee8e4`) :
+https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/49180355605 — réussie.
+Les contrôles Python, Node et Chromium ainsi que les tests Java/PostgreSQL ont réussi.
+Surefire : 263 tests recensés, 0 échec, 0 erreur, 5 ignorés (ne pas les compter comme exécutés).
