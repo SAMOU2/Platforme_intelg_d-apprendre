@@ -1801,3 +1801,26 @@
 }
 .mascotte-violette-bouche, .mascotte-fossette { -fx-fill: -color-mascotte-pupille; }
 .mascotte-noire-bouche { -fx-stroke: -color-mascotte-oeil; }
+
+/* Connexion verre : transparence des surfaces seulement, jamais celle du texte.
+   Pas de flou appliqué au formulaire ni d’effet recalculé pendant les animations. */
+.connexion-nuit.connexion-glass {
+    -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, -color-glass-fond-haut, -color-glass-fond-bas);
+}
+.connexion-nuit.connexion-glass .connexion-carte-nuit {
+    -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, -color-glass-reflet, -color-glass-surface);
+    -fx-background-radius: 24;
+    -fx-border-color: -color-glass-bord;
+    -fx-border-radius: 24;
+    -fx-border-width: 1;
+    -fx-effect: none;
+}
+.connexion-nuit.connexion-glass .connexion-carte-nuit .text-field,
+.connexion-nuit.connexion-glass .connexion-carte-nuit .password-field,
+.connexion-nuit.connexion-glass .connexion-champ-icone .champ-secret {
+    -fx-background-color: -color-glass-champ;
+}
+.connexion-nuit.connexion-glass .connexion-carte-nuit .text-field:focused,
+.connexion-nuit.connexion-glass .connexion-carte-nuit .password-field:focused {
+    -fx-border-color: -color-connexion-accent-clair;
+}

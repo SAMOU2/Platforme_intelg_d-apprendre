@@ -5,6 +5,13 @@
    syntaxique et fenêtre de connexion.
    ===================================================================== */
 .root {
+    /* Verre translucide : texte et commandes restent opaques. */
+    -color-glass-fond-haut: #422c70;
+    -color-glass-fond-bas: #14263d;
+    -color-glass-reflet: rgba(235, 222, 255, 0.22);
+    -color-glass-surface: rgba(82, 62, 118, 0.72);
+    -color-glass-bord: rgba(245, 235, 255, 0.48);
+    -color-glass-champ: rgba(17, 25, 48, 0.64);
     /* Palette de la connexion et de son menu : identique en clair et en sombre.
        Les nuances historiques restent distinctes pour conserver le rendu existant. */
     -color-connexion-nuance-101c30: #101c30;
