@@ -26,11 +26,19 @@ class MascottesConnexionFxTest {
                 mascottes.secretReveleProperty().bind(ChampSecret.reveleProperty(motDePasse).or(ChampSecret.reveleProperty(confirmation)));
                 var racine=new VBox(champ,champConfirmation,mascottes);new Scene(racine);
                 var bouches=mascottes.lookupAll(".mascotte-bouche");assertEquals(4,bouches.size());
+                java.util.function.Function<javafx.scene.Node,Double> geometrie=b-> {
+                    if(b instanceof javafx.scene.shape.Rectangle r)return r.getHeight();
+                    if(b instanceof javafx.scene.shape.Arc a)return a.getRadiusY();
+                    return ((javafx.scene.shape.QuadCurve)b).getControlY();
+                };
+                var repos=new java.util.HashMap<javafx.scene.Node,Double>();
+                bouches.forEach(b->repos.put(b,geometrie.apply(b)));
                 var expression=mascottes.creerAnimationBouches(4000,false);
                 expression.play();expression.pause();expression.jumpTo(javafx.util.Duration.millis(1800));
                 bouches.forEach(b->{
                     var forme=(javafx.scene.transform.Scale)b.getTransforms().getFirst();
                     assertNotEquals(1,forme.getY(),.01,"La bouche bouge indépendamment du corps");
+                    assertNotEquals(repos.get(b),geometrie.apply(b),.01,"La géométrie s’articule, pas seulement l’échelle");
                 });
                 expression.jumpTo(javafx.util.Duration.millis(4000));
                 bouches.forEach(b->{var forme=(javafx.scene.transform.Scale)b.getTransforms().getFirst();assertEquals(1,forme.getY(),.001);});
