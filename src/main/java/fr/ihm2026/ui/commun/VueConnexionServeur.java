@@ -18,7 +18,6 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.ProgressIndicator;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -59,7 +58,6 @@ public class VueConnexionServeur extends StackPane {
     private final Label symboleEtat = new Label("ℹ");
     private final ProgressIndicator indicateurChargement = new ProgressIndicator();
     private final HBox bandeauEtat = new HBox(8, symboleEtat, etat, indicateurChargement);
-    private ScrollPane defilementConnexion;
     private final Label titreFormulaire = new Label("Connexion");
     private final Label sousTitreFormulaire = new Label("Retrouvez votre espace d'apprentissage.");
     private VBox formulaireAnime;
@@ -581,16 +579,8 @@ public class VueConnexionServeur extends StackPane {
         VBox contenu = new VBox(10, version, entetePage, zoneCentrale);
         contenu.setPadding(new javafx.geometry.Insets(24));
         contenu.setAlignment(Pos.TOP_CENTER);
-        ScrollPane defilement = new ScrollPane(contenu);
-        defilementConnexion = defilement;
-        defilement.setId("connexion-defilement");
-        defilement.getStyleClass().add("connexion-scroll");
-        defilement.setFitToWidth(true);
-        defilement.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        contenu.minHeightProperty().bind(defilement.heightProperty().subtract(4));
-        // Les conseils restent derrière le formulaire, et ne capturent jamais la souris.
-        // La connexion reste centrée sur la tâche : aucun conseil flottant animé autour du formulaire.
-        getChildren().add(defilement);
+        // Ajuster le contenu entier plutôt que masquer une barre et couper les actions.
+        getChildren().add(new ConteneurConnexionAjuste(contenu));
         rechercher.run();
         setAlignment(Pos.CENTER);
 
@@ -737,22 +727,9 @@ public class VueConnexionServeur extends StackPane {
     }
 
     private void rendreEtatVisible() {
-        if (defilementConnexion == null || bandeauEtat.getScene() == null) {
-            return;
-        }
-        javafx.scene.Node contenu = defilementConnexion.getContent();
-        if (contenu == null || contenu.getScene() == null) {
-            return;
-        }
-        double hauteurContenu = contenu.getBoundsInLocal().getHeight();
-        double hauteurVisible = defilementConnexion.getViewportBounds().getHeight();
-        double defilable = hauteurContenu - hauteurVisible;
-        if (defilable <= 0) {
-            return;
-        }
-        double hautBandeau = bandeauEtat.localToScene(0, 0).getY()
-                - contenu.localToScene(0, 0).getY();
-        defilementConnexion.setVvalue(Math.max(0, Math.min(1, (hautBandeau - 16) / defilable)));
+        // Un nouveau message peut modifier la hauteur : recalculer l’ajustement.
+        requestLayout();
+        if (bandeauEtat.getParent() != null) bandeauEtat.getParent().requestLayout();
     }
 
     /** Écran d'accueil du rôle : c'est le seul endroit où le rôle choisit une destination. */
