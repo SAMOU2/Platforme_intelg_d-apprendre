@@ -13,6 +13,16 @@
 <body>
   <header class="marque"><a href="/mobile/" aria-label="Plateforme d’apprentissage, connexion"><img src="/mobile/icon.svg" alt="" width="36" height="36"><span>Apprendre<span class="marque-detail">Plateforme d’apprentissage</span></span></a><span class="securite"><span class="point"></span>Connexion HTTPS</span></header>
   <main>
+    <details class="apparence">
+      <summary>Apparence</summary>
+      <div class="reglages-apparence">
+        <label for="couleur-interface">Votre couleur</label>
+        <input id="couleur-interface" type="color" value="#78385f" aria-describedby="aide-couleur">
+        <button id="retablir-couleur" class="bouton-secondaire" type="button">Rétablir le prune</button>
+        <p id="aide-couleur">Choisissez une couleur. Les contrastes sont ajustés automatiquement. Ce choix reste sur ce navigateur.</p>
+        <p id="etat-couleur" role="status" aria-live="polite"></p>
+      </div>
+    </details>
     <div id="etat" class="notification" role="status" aria-live="polite" aria-atomic="true"></div>
     <section id="connexion" class="connexion-layout" aria-labelledby="titre-connexion">
       <aside class="connexion-presentation">

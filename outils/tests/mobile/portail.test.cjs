@@ -14,7 +14,7 @@ function environnement(role='APPRENANT') {
   const nodes=new Map();const get=id=>{if(!nodes.has(id))nodes.set(id,new Node());return nodes.get(id);};
   const temporisations=new Map();let timer=0;
   const calls=[];let response=()=>({ok:true,status:200,json:async()=>({})});
-  const c=vm.createContext({document:{getElementById:get,createElement:t=>new Node(t),createElementNS:(ns,t)=>new Node(t)},location:{href:`https://pc1.test/mobile/?role=${role}`},URL,AbortSignal,TextEncoder,setTimeout:fn=>{temporisations.set(++timer,fn);return timer;},clearTimeout:id=>temporisations.delete(id),setInterval:()=>++timer,clearInterval:()=>{},confirm:()=>true,window:{addEventListener(){}},fetch:async(...args)=>{calls.push(args);return response(...args);}});
+  const c=vm.createContext({document:{documentElement:{style:{setProperty(){}}},getElementById:get,createElement:t=>new Node(t),createElementNS:(ns,t)=>new Node(t)},location:{href:`https://pc1.test/mobile/?role=${role}`},URL,AbortSignal,TextEncoder,setTimeout:fn=>{temporisations.set(++timer,fn);return timer;},clearTimeout:id=>temporisations.delete(id),setInterval:()=>++timer,clearInterval:()=>{},confirm:()=>true,window:{addEventListener(){}},fetch:async(...args)=>{calls.push(args);return response(...args);}});
   vm.runInContext(source,c);
   return {c,get,calls,setResponse:r=>{response=r;},run:s=>vm.runInContext(s,c)};
 }
@@ -135,4 +135,10 @@ test('chargements concurrents et déconnexion : un résultat tardif ne retire pa
   e.run("fin1(element('div','Ancien'))");await e.run('p1');assert.equal(e.get('squelette').hidden,false);
   e.run('reinitialiser()');assert.equal(e.get('squelette').hidden,true);
   e.run("fin2(element('div','Tardif'))");assert.equal(await e.run('p2'),false);assert.equal(e.get('lecture').children.length,0);assert.equal(e.get('squelette').hidden,true);
+});
+
+test('personnalisation : hexadécimal strict uniquement et stockage facultatif',()=>{
+  const e=environnement();for(const valeur of ['red','#fff','url(x)','#123456;display:none',null])assert.equal(e.run(`couleurValide(${JSON.stringify(valeur)})`),false);
+  assert.equal(e.run("appliquerCouleur('#ffff00')"),true);assert.equal(e.get('couleur-interface').value,'#ffff00');
+  e.run("memoriserCouleur('#123456')");assert.match(e.get('etat-couleur').textContent,/ne permet pas/);
 });

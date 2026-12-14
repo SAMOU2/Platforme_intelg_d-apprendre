@@ -1,4 +1,41 @@
 const $ = id => document.getElementById(id);
+// Seule préférence persistée : une couleur hexadécimale, jamais des identifiants.
+const cleCouleur = 'ihm.mobile.couleur.v1', couleurOrigine = '#78385f';
+function couleurValide(couleur) { return typeof couleur === 'string' && /^#[0-9a-f]{6}$/i.test(couleur); }
+function appliquerCouleur(couleur, retablir = false) {
+  if (!couleurValide(couleur)) return false;
+  const [r,g,b]=[1,3,5].map(i=>parseInt(couleur.slice(i,i+2),16)/255);
+  const max=Math.max(r,g,b), min=Math.min(r,g,b), delta=max-min;
+  let h=0;
+  if(delta) h=60*(max===r?((g-b)/delta)%6:max===g?(b-r)/delta+2:(r-g)/delta+4);
+  h=(h+360)%360;
+  // Une luminosité plafonnée assure le contraste des libellés blancs, même pour du jaune.
+  const saturation=delta===0?0:Math.min(65,Math.max(25,delta*100));
+  const teinte=(s,l)=>`hsl(${h.toFixed(1)} ${s}% ${l}%)`;
+  const valeurs={'--accent':teinte(saturation,26),'--accent-pale':teinte(saturation*.45,95),
+    '--fond':teinte(saturation*.18,96),'--texte':teinte(saturation*.4,17),'--secondaire':teinte(saturation*.2,38),
+    '--ligne':teinte(saturation*.2,88),'--theme-doux':teinte(saturation*.3,90),'--theme-sombre':teinte(saturation*.6,20),
+    '--theme-moyen':teinte(saturation*.6,32),'--theme-clair':teinte(saturation*.25,91),
+    '--squelette-base':teinte(saturation*.2,88),'--squelette-reflet':teinte(saturation*.15,95)};
+  for(const [nom,valeur] of Object.entries(valeurs)) {
+    if(retablir) document.documentElement.style.removeProperty(nom);
+    else document.documentElement.style.setProperty(nom,valeur);
+  }
+  $('couleur-interface').value=couleur;
+  return true;
+}
+function memoriserCouleur(couleur,retablir=false) {
+  if(!appliquerCouleur(couleur,retablir))return;
+  try {
+    if(retablir) localStorage.removeItem(cleCouleur); else localStorage.setItem(cleCouleur,couleur);
+    $('etat-couleur').textContent=retablir?'Couleur d’origine rétablie.':'Couleur enregistrée sur ce navigateur.';
+  } catch { $('etat-couleur').textContent='Couleur appliquée pour cette page. Le navigateur ne permet pas de mémoriser ce choix.'; }
+}
+try { const couleur=localStorage.getItem(cleCouleur); if(couleurValide(couleur))appliquerCouleur(couleur); } catch { /* Stockage facultatif. */ }
+$('couleur-interface').addEventListener('input',()=>appliquerCouleur($('couleur-interface').value));
+$('couleur-interface').addEventListener('change',()=>memoriserCouleur($('couleur-interface').value));
+$('retablir-couleur').addEventListener('click',()=>memoriserCouleur(couleurOrigine,true));
+
 const roles = {APPRENANT: 'Apprenant', ENSEIGNANT: 'Enseignant', ADMINISTRATEUR: 'Administrateur'};
 const demandeRole = new URL(location.href).searchParams.get('role');
 const roleAttendu = Object.hasOwn(roles, demandeRole) ? demandeRole : null;

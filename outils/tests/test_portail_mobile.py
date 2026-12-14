@@ -15,7 +15,7 @@ class PortailMobileTest(unittest.TestCase):
         self.assertNotIn('https://',html)
     def test_pas_de_secret_persistant_ni_html_injecte(self):
         js=(MOBILE/'app.js').read_text()
-        for interdit in ('localStorage','sessionStorage','innerHTML','document.cookie','eval('):
+        for interdit in ('sessionStorage','innerHTML','document.cookie','eval('):
             self.assertNotIn(interdit,js)
         self.assertIn('version, reponse: texte',js)
         self.assertIn('modifications.size',js)
@@ -61,7 +61,8 @@ class PortailMobileTest(unittest.TestCase):
         for route in ('activation','mot-de-passe/demande','mot-de-passe/confirmer'):
             self.assertIn('/api/auth/'+route,js)
         self.assertIn("new TextEncoder().encode(secret).length > 72",js)
-        self.assertNotIn('localStorage',js)
+        self.assertIn("const cleCouleur = 'ihm.mobile.couleur.v1'",js)
+        self.assertIn('localStorage.setItem(cleCouleur,couleur)',js)
     def test_evaluation_reprise_timer_et_sauvegarde_protegee(self):
         js=(MOBILE/'app.js').read_text()
         self.assertIn("pedagogie('preparation-test'",js)

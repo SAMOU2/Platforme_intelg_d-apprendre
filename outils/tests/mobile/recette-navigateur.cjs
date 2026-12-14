@@ -79,6 +79,18 @@ test('navigation mobile, vrais rendus Chromium, MFA et sauvegarde — fixtures s
         await fs.mkdir(process.env.IHM_MOBILE_CAPTURES,{recursive:true});
         await page.screenshot({path:path.join(process.env.IHM_MOBILE_CAPTURES,'connexion.png'),fullPage:true});
       }
+      await page.locator('.apparence summary').click();
+      await page.locator('#couleur-interface').fill('#ffff00');
+      await page.locator('#couleur-interface').dispatchEvent('change');
+      assert.equal(await page.evaluate(()=>localStorage.getItem('ihm.mobile.couleur.v1')),'#ffff00');
+      assert.match(await page.locator('html').evaluate(n=>n.style.getPropertyValue('--accent')),/hsl/);
+      await page.reload();
+      assert.equal(await page.locator('#couleur-interface').inputValue(),'#ffff00');
+      await page.locator('.apparence summary').click();
+      await page.getByRole('button',{name:'Rétablir le prune',exact:true}).click();
+      assert.equal(await page.evaluate(()=>localStorage.getItem('ihm.mobile.couleur.v1')),null);
+      assert.equal(await page.locator('#couleur-interface').inputValue(),'#78385f');
+      await page.locator('.apparence summary').click();
       await connecter(page);
       let terminerChargement;const attenteChargement=new Promise(r=>{terminerChargement=r});
       const ralentir=async route=>{await attenteChargement;await route.fallback()};
