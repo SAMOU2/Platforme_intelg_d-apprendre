@@ -74,6 +74,22 @@ test('navigation mobile, vrais rendus Chromium, MFA et sauvegarde — fixtures s
         await page.screenshot({path:path.join(process.env.IHM_MOBILE_CAPTURES,'connexion.png'),fullPage:true});
       }
       await connecter(page);
+      let terminerChargement;const attenteChargement=new Promise(r=>{terminerChargement=r});
+      const ralentir=async route=>{await attenteChargement;await route.fallback()};
+      await page.route('https://pc1.test/api/**',ralentir);
+      await page.getByRole('navigation').getByRole('button',{name:'Accueil',exact:true}).click();
+      await page.locator('#squelette').waitFor({state:'visible'});
+      assert.equal(await page.locator('#lecture').isVisible(),false);
+      assert.equal(await page.locator('#squelette').getAttribute('aria-hidden'),'true');
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      await page.emulateMedia({reducedMotion:'reduce'});
+      assert.equal(await page.locator('.squelette-bloc').first().evaluate(n=>getComputedStyle(n).animationName),'none');
+      terminerChargement();
+      await page.locator('#squelette').waitFor({state:'hidden'});
+      assert.equal(await page.locator('#lecture').isVisible(),true);
+      await page.unroute('https://pc1.test/api/**',ralentir);
+      await page.emulateMedia({reducedMotion:'no-preference'});
+
       if(process.env.IHM_MOBILE_CAPTURES && role==='APPRENANT') await page.screenshot({path:path.join(process.env.IHM_MOBILE_CAPTURES,'tableau-de-bord.png'),fullPage:true});
       await page.locator('[aria-current="page"]').waitFor();
       assert.equal(await page.getByRole('navigation').getByRole('button').count(),4);

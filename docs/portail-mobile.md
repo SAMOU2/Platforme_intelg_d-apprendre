@@ -172,3 +172,10 @@ Aucun déploiement PC1, nouveau MSI ou essai sur téléphone réel n’est inclu
 
 ### Mise à jour mobile : confiance et palette
 La palette mobile utilise maintenant le prune et des tons chauds, y compris la navigation, les cartes, le focus, le manifeste et l’icône. Les API historiques d’inscription restent disponibles pour les autres clients ; aucune inscription n’est proposée sur mobile. Le cookie de confiance n’est ni un mot de passe ni un jeton de session et n’est jamais lu par le JavaScript. Déconnexion et oubli du téléphone sont distincts.
+
+### Chargement squelette des écrans mobiles
+Chaque transition de contenu (accueil, parcours, cours, évaluations, copies, listes et profil, selon les droits) passe par le même squelette prune : en-tête, indicateurs et lignes de contenu. Il apparaît pendant la préparation de la vue, sans durée minimale artificielle, puis disparaît dès que celle-ci est prête. Les formulaires de connexion restent utilisables avec leur indicateur de requête habituel ; leur structure locale n’attend pas les données PC1.
+
+Le squelette est décoratif (`aria-hidden`) ; le message de chargement existant reste annoncé et la zone de lecture est marquée occupée. L’ancienne vue est masquée, pas détruite : un échec restaure ses champs et brouillons. Un chargement périmé ne masque pas celui d’une navigation plus récente. Déconnexion/annulation nettoient cet état. L’animation respecte la préférence système de réduction des mouvements.
+
+Vérifications locales : 198 tests Python, 22 tests Node, scénario Chromium sur données synthétiques incluant chargement réseau retenu pour les trois rôles, visibilité du squelette et réduction des mouvements. Pas de test sur téléphone réel ni de déploiement PC1.
