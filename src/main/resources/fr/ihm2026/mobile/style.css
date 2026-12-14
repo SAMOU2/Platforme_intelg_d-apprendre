@@ -71,3 +71,14 @@ footer{color:var(--secondaire);padding-bottom:calc(24px + env(safe-area-inset-bo
 }
 @media(prefers-reduced-motion:reduce){button,.confiance-mobile input,.confiance-mobile input::before{transition:none}}
 @media(forced-colors:active){.confiance-mobile input{appearance:auto;-webkit-appearance:auto}.confiance-mobile input::before{display:none}.navigation button[aria-current=page],.selecteur-langue button[aria-pressed=true]{outline:2px solid Highlight}}
+
+/* Les couleurs sémantiques d’erreur, d’avertissement et de succès restent distinctes. */
+:root{--theme-doux:#ede2eb;--theme-sombre:#4b243e;--theme-moyen:#82506f;--theme-clair:#f6eaf2;--squelette-base:#eadce5;--squelette-reflet:#f7eff4}
+.apparence{margin:0 0 18px;color:var(--secondaire);font-size:.85rem}.apparence summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:flex-end;color:var(--accent);font-weight:650}.apparence summary::after{content:'＋';margin-left:10px}.apparence[open] summary::after{content:'−'}.reglages-apparence{background:var(--surface);border:1px solid var(--ligne);border-radius:22px;padding:20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}.reglages-apparence label{margin:0}.reglages-apparence input[type=color]{width:64px;height:48px;min-height:48px;padding:5px;cursor:pointer}.reglages-apparence p{width:100%;font-size:.8rem}.reglages-apparence p:empty{display:none}
+input,textarea,select,.choix-evaluation{background:var(--fond);border-color:var(--ligne)}input::placeholder{color:var(--secondaire)}
+.navigation{border-color:var(--ligne)}.navigation button[aria-current=page],.avatar,.bouton-secondaire{background:var(--theme-doux);color:var(--accent)}
+.heros{background:linear-gradient(120deg,var(--theme-sombre),var(--theme-moyen))!important}.heros p,.heros .surtitre,.heros .icone{color:var(--theme-clair)!important}
+.connexion-presentation{background:linear-gradient(140deg,var(--theme-sombre),var(--theme-moyen))}.connexion-presentation>p,.connexion-presentation .surtitre,.connexion-promesse,.illustration-code{color:var(--theme-clair)}.code-feuille i{background:var(--theme-clair)}
+.notification,.horloge-evaluation{background:var(--accent-pale);color:var(--accent);border-color:var(--ligne)}.stat .libelle{color:var(--secondaire)}.selecteur-langue{background:var(--theme-doux)}.langage-logo,.langage-python{background:var(--accent-pale);color:var(--accent)}.squelette-bloc{background-image:linear-gradient(100deg,var(--squelette-base) 20%,var(--squelette-reflet) 45%,var(--squelette-base) 70%)}
+.notification[data-type=erreur]{color:#95352e;background:#fff1f0;border-color:#f8d6d2}
+@media(max-width:600px){.connexion-presentation{background:transparent}.connexion-presentation>p{color:var(--secondaire)}.connexion-presentation .surtitre{color:var(--accent)}.navigation{border-color:var(--ligne)}.apparence{margin-bottom:8px}}
