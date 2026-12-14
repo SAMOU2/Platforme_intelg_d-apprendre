@@ -162,3 +162,10 @@ Aucune nouvelle migration SQL n’est nécessaire pour ce contrôle ; les migrat
   reprise de sujet, expiration sans envoi automatique, retour à une réponse manquante, sauvegarde puis soumission.
 - Le test PostgreSQL existant couvre aussi le refus d’une sauvegarde/soumission obsolète et la conservation de la réponse mobile.
 - La recette réelle téléphone/PC1, les courriels SMTP, les pertes réseau et JavaFX Windows restent à effectuer sur l’installation cible.
+
+Résultats vérifiés de l’extension (`a5ea1e5`) : **198 tests Python**, **18 tests JavaScript**
+et scénario Chromium étendu réussis localement et en CI.
+Compilation et tests Java/PostgreSQL réussis :
+https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/49182417239
+Surefire : 263 tests recensés, 0 échec, 0 erreur, 5 ignorés.
+Aucun déploiement PC1, nouveau MSI ou essai sur téléphone réel n’est inclus dans ce résultat.
