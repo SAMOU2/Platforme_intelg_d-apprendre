@@ -935,22 +935,29 @@ public final class PostgresPedagogieRepository {
     private static ObjectNode contexteTemps(Connection c, long copie) throws SQLException {
         try (var p = c.prepareStatement("""
                 SELECT x.duree_minutes,
-                  greatest(0, ceil(x.duree_minutes * 60 - extract(epoch FROM (clock_timestamp() - t.commencee_le))))::bigint AS restant
+                  greatest(0, ceil(x.duree_minutes * 60 - extract(epoch FROM (clock_timestamp() - t.commencee_le))))::bigint AS restant,
+                  md5(coalesce(t.reponses_snapshot::text,'{}') || chr(31) || coalesce(t.code_source,'')) AS revision
                 FROM tentatives t JOIN tests x ON x.id=t.test_id WHERE t.id=?
                 """)) {
             p.setLong(1, copie);
             try (var r = p.executeQuery()) {
                 if (!r.next()) throw new IllegalStateException("Copie introuvable.");
                 return JSON.createObjectNode().put("id", copie).put("dureeMinutes", r.getInt(1))
-                        .put("secondesRestantes", r.getLong(2));
+                        .put("secondesRestantes", r.getLong(2)).put("revision", r.getString(3));
             }
         }
     }
 
     private static JsonNode soumettre(Connection c,long acteur,JsonNode d) throws Exception {
         long copie=id(d,"id"); String sujet;
-        try(var p=c.prepareStatement("SELECT sujet_snapshot::text FROM tentatives WHERE id=? AND apprenant_id=? AND enseignant_id IS NOT NULL AND statut='EN_COURS' FOR UPDATE")) {
-            p.setLong(1,copie);p.setLong(2,acteur);try(var r=p.executeQuery()){exiger(r.next());sujet=r.getString(1);}
+        try(var p=c.prepareStatement("SELECT sujet_snapshot::text,md5(coalesce(reponses_snapshot::text,'{}') || chr(31) || coalesce(code_source,'')) FROM tentatives WHERE id=? AND apprenant_id=? AND enseignant_id IS NOT NULL AND statut='EN_COURS' FOR UPDATE")) {
+            p.setLong(1,copie);p.setLong(2,acteur);try(var r=p.executeQuery()){
+                exiger(r.next());sujet=r.getString(1);
+                // Empreinte de concurrence uniquement (pas un secret). Les anciens clients
+                // sans ce champ restent compatibles ; desktop et mobile actuels l’envoient.
+                if(d.has("revision") && (!d.path("revision").isTextual() || !r.getString(2).equals(d.path("revision").asText())))
+                    throw new IllegalStateException("Cette tentative a été modifiée sur un autre appareil. Copiez vos réponses puis reprenez la tentative avant de réessayer.");
+            }
         }
         boolean abandon="abandonner".equals(d.path("action").asText());
         boolean brouillon="sauvegarder-tentative".equals(d.path("action").asText());
@@ -985,7 +992,7 @@ public final class PostgresPedagogieRepository {
                 p.setString(1, d.path("reponses").toString()); p.setString(2, d.path("code").asText());
                 p.setLong(3, copie); p.executeUpdate();
             }
-            return JSON.createObjectNode().put("ok", true);
+            return contexteTemps(c,copie).put("ok", true);
         }
         try(var p=c.prepareStatement("UPDATE tentatives SET statut=?::statut_tentative,reponses_snapshot=?::jsonb,code_source=?,soumise_le=now() WHERE id=?")) {
             p.setString(1,abandon?"ANNULEE":"SOUMISE");p.setString(2,abandon?"{}":d.path("reponses").toString());p.setString(3,abandon?"":d.path("code").asText());p.setLong(4,copie);p.executeUpdate();

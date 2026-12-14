@@ -8,12 +8,13 @@ function environnement(role='APPRENANT') {
   class Node {
     constructor(tag='div'){this.tag=tag;this.children=[];this.handlers={};this.value='';this.hidden=false;this.textContent='';this.attributes={};}
     append(n){this.children.push(n);} replaceChildren(...nodes){this.children=nodes;}
-    addEventListener(n,fn){this.handlers[n]=fn;} setAttribute(n,v){this.attributes[n]=v;} getAttribute(n){return this.attributes[n]??null;} removeAttribute(n){delete this.attributes[n];} focus(){}
+    addEventListener(n,fn){this.handlers[n]=fn;} setAttribute(n,v){this.attributes[n]=v;} getAttribute(n){return this.attributes[n]??null;} removeAttribute(n){delete this.attributes[n];} focus(){} scrollIntoView(){}
     querySelector(tag){return this.children.find(n=>n.tag===tag) || new Node(tag);}
   }
   const nodes=new Map();const get=id=>{if(!nodes.has(id))nodes.set(id,new Node());return nodes.get(id);};
+  const temporisations=new Map();let timer=0;
   const calls=[];let response=()=>({ok:true,status:200,json:async()=>({})});
-  const c=vm.createContext({document:{getElementById:get,createElement:t=>new Node(t),createElementNS:(ns,t)=>new Node(t)},location:{href:`https://pc1.test/mobile/?role=${role}`},URL,AbortSignal,confirm:()=>true,window:{addEventListener(){}},fetch:async(...args)=>{calls.push(args);return response(...args);}});
+  const c=vm.createContext({document:{getElementById:get,createElement:t=>new Node(t),createElementNS:(ns,t)=>new Node(t)},location:{href:`https://pc1.test/mobile/?role=${role}`},URL,AbortSignal,TextEncoder,setTimeout:fn=>{temporisations.set(++timer,fn);return timer;},clearTimeout:id=>temporisations.delete(id),setInterval:()=>++timer,clearInterval:()=>{},confirm:()=>true,window:{addEventListener(){}},fetch:async(...args)=>{calls.push(args);return response(...args);}});
   vm.runInContext(source,c);
   return {c,get,calls,setResponse:r=>{response=r;},run:s=>vm.runInContext(s,c)};
 }
@@ -71,4 +72,38 @@ test('navigation annulée avec réponse non sauvée : conserve la vue et l’ong
 test('échec de chargement : état d’erreur accessible, aucune progression inventée',async()=>{
   const e=environnement();e.run("jeton='test'");const resultat=await e.run("charger(async()=>{throw new Error('PC1 indisponible')})");
   assert.equal(resultat,false);assert.equal(e.get('etat').attributes['data-type'],'erreur');assert.equal(e.get('lecture').attributes['aria-busy'],'false');
+});
+test('mot de passe nouveau : confirmation, longueur et limite UTF-8',()=>{
+  const e=environnement();assert.throws(()=>e.run("verifierNouveauSecret('trop-court','trop-court')"),/12 caractères/);
+  assert.throws(()=>e.run("verifierNouveauSecret('secret-long-123','autre-secret-123')"),/correspondent/);
+  assert.throws(()=>e.run("verifierNouveauSecret('é'.repeat(40),'é'.repeat(40))"),/72 octets/);
+  assert.doesNotThrow(()=>e.run("verifierNouveauSecret('secret-long-123','secret-long-123')"));
+});
+test('inscription mobile transmet le rôle attendu sans ouvrir une session',async()=>{
+  const e=environnement();e.run("afficherGestion('inscrire')");
+  for(const [id,value] of Object.entries({'inscription-nom':'Élève Test','inscription-email':'test@example.test','inscription-secret':'secret-long-123','inscription-confirmation':'secret-long-123'}))e.get(id).value=value;
+  e.setResponse(()=>({ok:true,status:201,json:async()=>({message:'Demande reçue'})}));
+  await e.get('inscrire').handlers.submit({preventDefault(){},currentTarget:e.get('inscrire')});
+  assert.equal(e.calls[0][0],'/api/auth/inscription');assert.equal(JSON.parse(e.calls[0][1].body).role,'APPRENANT');assert.equal(e.run('jeton'),null);assert.equal(e.get('inscription-secret').value,'');
+});
+test('récupération de compte : réponse neutre, étape code, aucun accès automatique',async()=>{
+  const e=environnement();e.run("afficherGestion('recuperer')");e.get('recuperation-email').value='inconnu@example.test';
+  e.setResponse(()=>({ok:true,status:202,json:async()=>({message:'Si le compte est éligible, un code a été transmis.'})}));
+  await e.get('recuperer').handlers.submit({preventDefault(){},currentTarget:e.get('recuperer')});
+  assert.equal(e.calls[0][0],'/api/auth/mot-de-passe/demande');assert.equal(e.get('reinitialiser').hidden,false);assert.match(e.get('etat').textContent,/Si le compte/);assert.equal(e.run('jeton'),null);
+});
+test('consulter les consignes ne démarre aucune tentative',async()=>{
+  const e=environnement();e.run("jeton='test'");e.setResponse(()=>({ok:true,status:200,json:async()=>({niveau:{titre:'Niveau',rang:1,cours_pret:true,exercice_pret:true,test_pret:true,periode_ouverte:true},regles:[{duree_minutes:45,tentatives_max:3}],historique:[]})}));
+  await e.run("preparerEvaluation('java',1)");assert.equal(e.calls.length,1);assert.equal(JSON.parse(e.calls[0][1].body).action,'preparation-test');
+});
+test('durée expirée : avertissement seulement et questions manquantes numérotées',()=>{
+  const e=environnement();assert.equal(e.run('secondesEvaluation(60,1000,121000)'),0);
+  const manquantes=e.run("questionsManquantes([{id:1},{id:2},{id:3}],{1:' ',2:34})");assert.equal(JSON.stringify(manquantes),'[1,3]');
+});
+test('évaluation incomplète : pas de soumission, retour à la première question vide',async()=>{
+  const e=environnement();e.run("jeton='test'");e.setResponse(()=>({ok:true,status:200,json:async()=>({id:1,revision:'r1',secondesRestantes:0,questions:[{id:10,type:'REPONSE_COURTE',enonce:'Une question'},{id:11,type:'REPONSE_COURTE',enonce:'Autre question'}],reponses:{10:'Déjà répondu'}})}));
+  const vue=await e.run("ouvrirEvaluation('java',1,1)");const stop=vue.activer();const commandes=vue.children.find(n=>n.className==='commandes-evaluation');
+  await commandes.children.find(n=>n.textContent==='Soumettre à mon enseignant').handlers.click();
+  assert.equal(e.calls.length,1);assert.match(e.get('etat').textContent,/Questions à compléter : 2/);
+  const cartes=vue.children.find(n=>n.className==='questions-evaluation').children.filter(n=>n.tag==='section');assert.equal(cartes[0].hidden,true);assert.equal(cartes[1].hidden,false);stop();
 });

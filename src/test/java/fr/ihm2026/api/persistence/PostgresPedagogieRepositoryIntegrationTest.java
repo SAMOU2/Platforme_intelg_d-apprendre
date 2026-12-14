@@ -311,6 +311,18 @@ class PostgresPedagogieRepositoryIntegrationTest {
                         .put("niveau", niveau).put("langage", "python").put("rang", 1));
                 assertEquals("Brouillon à reprendre", reprise.path("reponses").path(copie.path("questions").path(0).path("id").asText()).asText());
                 assertEquals("x = 1", reprise.path("code").asText());
+                assertTrue(reprise.path("revision").asText().matches("[0-9a-f]{32}"));
+                var mobile=sauvegarde.deepCopy().put("revision",reprise.path("revision").asText());
+                mobile.withObject("reponses").put(copie.path("questions").path(0).path("id").asText(),"Réponse mobile récente");
+                var revisionMobile=repo.traiter(e,Session.Role.APPRENANT,mobile);
+                assertNotEquals(reprise.path("revision").asText(),revisionMobile.path("revision").asText());
+                var desktopObsolete=sauvegarde.deepCopy().put("revision",reprise.path("revision").asText());
+                assertThrows(IllegalStateException.class,()->repo.traiter(e,Session.Role.APPRENANT,desktopObsolete));
+                // Ni une sauvegarde ni une soumission obsolète ne doivent écraser le mobile.
+                assertThrows(IllegalStateException.class,()->repo.traiter(e,Session.Role.APPRENANT,desktopObsolete.deepCopy().put("action","soumettre")));
+                JsonNode relu=repo.traiter(e,Session.Role.APPRENANT,d("commencer").put("niveau",niveau).put("langage","python").put("rang",1));
+                assertEquals("Réponse mobile récente",relu.path("reponses").path(copie.path("questions").path(0).path("id").asText()).asText());
+
                 var invalide = sauvegarde.deepCopy();
                 invalide.withObject("reponses").put("question-inconnue", "Réponse");
                 assertThrows(IllegalArgumentException.class, () -> repo.traiter(e, Session.Role.APPRENANT, invalide));

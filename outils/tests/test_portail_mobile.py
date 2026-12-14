@@ -53,3 +53,29 @@ class PortailMobileTest(unittest.TestCase):
         self.assertIn("pedagogie('bilan-parcours',{langage})",js)
         self.assertIn("progression.setAttribute('aria-label'",js)
         self.assertIn("$('lecture').setAttribute('aria-busy'",js)
+
+    def test_compte_mobile_sans_delegation_des_droits(self):
+        html=(MOBILE/'index.html').read_text();js=(MOBILE/'app.js').read_text()
+        for formulaire in ('inscrire','activer','recuperer','reinitialiser'):
+            self.assertIn('id="'+formulaire+'"',html)
+        for route in ('inscription','activation','mot-de-passe/demande','mot-de-passe/confirmer'):
+            self.assertIn('/api/auth/'+route,js)
+        self.assertIn("new TextEncoder().encode(secret).length > 72",js)
+        self.assertNotIn('localStorage',js)
+    def test_evaluation_reprise_timer_et_sauvegarde_protegee(self):
+        js=(MOBILE/'app.js').read_text()
+        self.assertIn("pedagogie('preparation-test'",js)
+        self.assertIn("pedagogie('commencer'",js)
+        self.assertIn("pedagogie('sauvegarder-tentative'",js)
+        self.assertIn("pedagogie('soumettre'",js)
+        self.assertIn('if(manquantes.length){afficherQuestion(manquantes[0]-1)',js)
+        self.assertIn('secondesInitiales-Math.max(0,Math.floor((maintenant-depart)/1000))',js)
+        self.assertIn('revision,reponses:{...reponses}',js)
+        self.assertIn('clearInterval(horloge)',js)
+    def test_desktop_et_mobile_partagent_la_revision(self):
+        repo=(ROOT/'src/main/java/fr/ihm2026/api/persistence/PostgresPedagogieRepository.java').read_text()
+        desktop=(ROOT/'src/main/java/fr/ihm2026/ui/apprenant/TestServeurView.java').read_text()
+        self.assertIn('if(d.has("revision")',repo)
+        self.assertIn('return contexteTemps(c,copie).put("ok", true)',repo)
+        self.assertIn('revisionServeur=ok.path("revision")',desktop)
+        self.assertIn('demande.put("revision",revisionServeur)',desktop)

@@ -1,4 +1,4 @@
-# Portail téléphone — première version
+# Portail téléphone — espace mobile
 
 ## Ce qui est implémenté
 
@@ -11,15 +11,17 @@ Le téléphone doit se connecter avec son propre compte et le code envoyé par e
 Le rôle réel vient de PC1. Un rôle différent de celui du QR est refusé par l’interface et sa session est révoquée.
 Modifier le QR ne permet pas d’augmenter les permissions : les API continuent de contrôler chaque action.
 
-| Rôle | Fonctions mobiles de cette première version |
+| Rôle | Fonctions mobiles implémentées |
 |---|---|
-| Apprenant | Parcours Java/Python/C++, cours publiés, exercices, enregistrement des réponses sur PC1, point de reprise du niveau, consultation des copies et notes publiées |
+| Apprenant | Parcours et recherche de niveaux, offres des enseignants et demandes d’accès, cours, exercices, évaluations avec reprise/sauvegarde/soumission, copies et notes publiées |
 | Enseignant | Consultation de ses apprenants et copies, acceptation/refus des demandes d’accès à ses cours |
 | Administrateur | Consultation paginée des comptes, acceptation/refus des comptes en attente, consultation du catalogue pédagogique |
 
-**Ce n’est pas encore une parité complète avec JavaFX.** Les évaluations notées/soumissions,
-la correction/publication des notes, les éditeurs de cours, l’IA, la gestion avancée des comptes,
-l’inscription/activation et la récupération des mots de passe restent sur desktop.
+Inscription (apprenant/enseignant), activation par PIN et récupération du mot de passe sont accessibles sur téléphone.
+L’inscription mobile ne crée pas de session et ne contourne pas la décision d’acceptation du serveur.
+
+**Ce n’est pas encore une parité complète avec JavaFX.** La correction/publication des notes,
+les éditeurs de cours, l’IA et la gestion avancée des comptes restent sur desktop.
 Le style est adapté au tactile, et non une reproduction pixel à pixel de la fenêtre JavaFX.
 Le manifeste permet l’ajout à l’écran d’accueil selon le navigateur ; pas de promesse d’installation sur tous les navigateurs.
 
@@ -117,3 +119,46 @@ Validation CI de la refonte (`baee8e4`) :
 https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/49180355605 — réussie.
 Les contrôles Python, Node et Chromium ainsi que les tests Java/PostgreSQL ont réussi.
 Surefire : 263 tests recensés, 0 échec, 0 erreur, 5 ignorés (ne pas les compter comme exécutés).
+
+
+## Extension du parcours apprenant
+
+### Compte et formations
+
+- Création d’une demande de compte apprenant/enseignant, après validation du nom, e-mail et mot de passe par PC1.
+- Mot de passe : confirmation, minimum 12 caractères et maximum 72 octets UTF-8 ; aucun secret persisté dans le navigateur.
+- Activation avec le PIN à **8 chiffres** reçu après acceptation (distinct du code de connexion à **6 chiffres**).
+- Récupération via code à **8 chiffres**, réponse neutre à la demande, confirmation du nouveau mot de passe et retour à la connexion.
+- Liste des formations du langage, demande d’accès nominative, consultation des décisions et retrait d’une demande en attente.
+- Recherche locale dans les niveaux du parcours sélectionné.
+
+### Évaluations sur téléphone
+
+- « Consulter les consignes du test » ne démarre pas de tentative. Démarrage explicite avec confirmation ; reprise de la tentative en cours via PC1.
+- Une seule question active, compteur, boutons précédent/suivant et accès numéroté ; réponse courte/code et QCM à choix unique conformément au contrat actuel des évaluations notées.
+- Durée et temps restant fournis par PC1 ; l’expiration ne fait qu’afficher un avertissement. Aucun arrêt ni envoi automatique.
+- Sauvegarde automatique après 1,2 seconde d’inactivité et bouton d’enregistrement immédiat. Une saisie plus récente pendant une sauvegarde reste marquée non enregistrée et déclenche une nouvelle sauvegarde après succès.
+- Envoi bloqué si une question est vide, numéros manquants annoncés et retour avec focus à la première question manquante.
+- Confirmation explicite, attente des sauvegardes en cours et verrouillage des champs pendant l’envoi final ; pas de note calculée sur le téléphone.
+- Perte réseau : conserver la page, copier les réponses si nécessaire et réessayer. Une fermeture forcée peut toujours perdre les saisies non confirmées par PC1.
+- Les horloges et sauvegardes différées sont arrêtées à la sortie de la vue. Les réponses non enregistrées déclenchent l’avertissement existant avant navigation/fermeture.
+
+### Concurrence desktop/téléphone et déploiement
+
+Le serveur renvoie une empreinte de révision du contenu courant de la tentative. Desktop et mobile la renvoient
+lors des sauvegardes et soumissions. La comparaison se fait sous le verrou PostgreSQL de la tentative :
+une copie modifiée sur un autre appareil est refusée sans écrasement ; les saisies restent sur l’appareil.
+« Reprendre la version de PC1 » recharge explicitement après l’avertissement de perte des modifications locales.
+L’empreinte est un contrôle de concurrence, **pas** un jeton d’authentification ou un mécanisme cryptographique de permission.
+
+Mettre à jour PC1 **et les postes desktop** pour bénéficier de la protection dans les deux sens.
+Les requêtes des anciens clients dépourvues de révision restent compatibles et ne bénéficient pas de ce contrôle.
+Le mobile refuse d’ouvrir un sujet sans révision : il faut d’abord mettre à jour PC1.
+Aucune nouvelle migration SQL n’est nécessaire pour ce contrôle ; les migrations pédagogiques existantes restent requises.
+
+### Vérifications de cette extension
+
+- Les tests de navigateur sur données synthétiques couvrent désormais inscription, activation, récupération,
+  reprise de sujet, expiration sans envoi automatique, retour à une réponse manquante, sauvegarde puis soumission.
+- Le test PostgreSQL existant couvre aussi le refus d’une sauvegarde/soumission obsolète et la conservation de la réponse mobile.
+- La recette réelle téléphone/PC1, les courriels SMTP, les pertes réseau et JavaFX Windows restent à effectuer sur l’installation cible.

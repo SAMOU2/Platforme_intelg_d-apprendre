@@ -39,7 +39,44 @@
           <button class="bouton-principal" type="submit">Confirmer ma connexion <span aria-hidden="true">→</span></button>
           <button id="annuler" class="bouton-texte" type="button">Revenir à la connexion</button>
         </form>
-        <div class="aide-compte"><strong>Besoin d’aide pour votre compte ?</strong><p>Pour créer ou activer un compte, ou réinitialiser votre mot de passe, utilisez pour le moment l’application sur votre poste.</p></div>
+        <div class="actions-auth" id="actions-auth">
+          <button id="ouvrir-inscription" class="bouton-texte" type="button">Créer un compte</button>
+          <button id="ouvrir-activation" class="bouton-texte" type="button">Activer avec mon PIN</button>
+          <button id="ouvrir-recuperation" class="bouton-texte" type="button">Mot de passe oublié ?</button>
+        </div>
+        <section id="gestion-compte" hidden aria-label="Gestion du compte">
+          <form id="inscrire" hidden>
+            <h3>Demander un compte</h3><p class="aide-champ">Une demande ne donne pas immédiatement accès aux formations. PC1 applique la politique d’acceptation de l’établissement.</p>
+            <label for="inscription-nom">Nom et prénom</label><input id="inscription-nom" autocomplete="name" maxlength="120" required>
+            <label for="inscription-email">E-mail du nouveau compte</label><input id="inscription-email" type="email" autocomplete="email" maxlength="254" required>
+            <label for="inscription-role">Rôle demandé</label><select id="inscription-role"><option value="APPRENANT">Apprenant</option><option value="ENSEIGNANT">Enseignant</option></select>
+            <label for="inscription-secret">Choisir un mot de passe</label><input id="inscription-secret" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+            <label for="inscription-confirmation">Confirmer ce mot de passe</label><input id="inscription-confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+            <p class="aide-champ">Au moins 12 caractères, au plus 72 octets UTF-8.</p><button class="bouton-principal">Envoyer ma demande</button>
+          </form>
+          <form id="activer" hidden>
+            <h3>Activer mon compte</h3><p class="aide-champ">Après acceptation, utilisez le dernier PIN à 8 chiffres reçu par e-mail. PIN absent ou expiré : demandez son renvoi à l’administration.</p>
+            <label for="activation-email">E-mail du compte à activer</label><input id="activation-email" type="email" autocomplete="email" maxlength="254" required>
+            <label for="activation-role">Rôle du compte</label><select id="activation-role"><option value="APPRENANT">Apprenant</option><option value="ENSEIGNANT">Enseignant</option><option value="ADMINISTRATEUR">Administrateur</option></select>
+            <label for="activation-pin">PIN d’activation</label><input id="activation-pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required>
+            <button class="bouton-principal">Activer mon compte</button>
+          </form>
+          <form id="recuperer" hidden>
+            <h3>Retrouver mon accès</h3><p class="aide-champ">Si votre compte est éligible, un code de récupération sera envoyé par e-mail.</p>
+            <label for="recuperation-email">E-mail du compte à récupérer</label><input id="recuperation-email" type="email" autocomplete="email" maxlength="254" required>
+            <button class="bouton-principal">Demander un code de récupération</button>
+          </form>
+          <button id="code-deja-recu" type="button" class="bouton-texte" hidden>J’ai déjà mon code de récupération</button>
+          <form id="reinitialiser" hidden>
+            <h3>Définir un nouveau mot de passe</h3>
+            <label for="reset-email">E-mail du compte</label><input id="reset-email" type="email" autocomplete="email" maxlength="254" required>
+            <label for="reset-code">Code de récupération à 8 chiffres</label><input id="reset-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required>
+            <label for="reset-secret">Nouveau mot de passe</label><input id="reset-secret" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+            <label for="reset-confirmation">Confirmer le nouveau mot de passe</label><input id="reset-confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+            <button class="bouton-principal">Enregistrer mon nouveau mot de passe</button>
+          </form>
+          <button id="retour-auth" class="bouton-texte" type="button">Retour à la connexion</button>
+        </section>
       </div>
     </section>
     <section id="espace" class="application" hidden>
