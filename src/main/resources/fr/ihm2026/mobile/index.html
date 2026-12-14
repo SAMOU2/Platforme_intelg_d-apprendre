@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f5f7fb">
+  <meta name="theme-color" content="#faf6f9">
   <title>Mon espace · Plateforme d’apprentissage</title>
   <link rel="manifest" href="/mobile/manifest.webmanifest">
   <link rel="icon" href="/mobile/icon.svg">
@@ -40,20 +40,13 @@
           <button id="annuler" class="bouton-texte" type="button">Revenir à la connexion</button>
         </form>
         <div class="actions-auth" id="actions-auth">
-          <button id="ouvrir-inscription" class="bouton-texte" type="button">Créer un compte</button>
+          <label class="confiance-mobile"><input id="faire-confiance" type="checkbox" aria-describedby="aide-confiance"><span>Faire confiance à ce téléphone pendant 2 jours</span></label>
+          <p id="aide-confiance" class="aide-champ">Sur votre téléphone personnel uniquement. Le mot de passe reste demandé ; le code e-mail peut être évité pendant 48 h.</p>
+          <button id="oublier-telephone" class="bouton-texte" type="button">Oublier ce téléphone</button>
           <button id="ouvrir-activation" class="bouton-texte" type="button">Activer avec mon PIN</button>
           <button id="ouvrir-recuperation" class="bouton-texte" type="button">Mot de passe oublié ?</button>
         </div>
         <section id="gestion-compte" hidden aria-label="Gestion du compte">
-          <form id="inscrire" hidden>
-            <h3>Demander un compte</h3><p class="aide-champ">Une demande ne donne pas immédiatement accès aux formations. PC1 applique la politique d’acceptation de l’établissement.</p>
-            <label for="inscription-nom">Nom et prénom</label><input id="inscription-nom" autocomplete="name" maxlength="120" required>
-            <label for="inscription-email">E-mail du nouveau compte</label><input id="inscription-email" type="email" autocomplete="email" maxlength="254" required>
-            <label for="inscription-role">Rôle demandé</label><select id="inscription-role"><option value="APPRENANT">Apprenant</option><option value="ENSEIGNANT">Enseignant</option></select>
-            <label for="inscription-secret">Choisir un mot de passe</label><input id="inscription-secret" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
-            <label for="inscription-confirmation">Confirmer ce mot de passe</label><input id="inscription-confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
-            <p class="aide-champ">Au moins 12 caractères, au plus 72 octets UTF-8.</p><button class="bouton-principal">Envoyer ma demande</button>
-          </form>
           <form id="activer" hidden>
             <h3>Activer mon compte</h3><p class="aide-champ">Après acceptation, utilisez le dernier PIN à 8 chiffres reçu par e-mail. PIN absent ou expiré : demandez son renvoi à l’administration.</p>
             <label for="activation-email">E-mail du compte à activer</label><input id="activation-email" type="email" autocomplete="email" maxlength="254" required>

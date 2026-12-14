@@ -79,12 +79,13 @@ test('mot de passe nouveau : confirmation, longueur et limite UTF-8',()=>{
   assert.throws(()=>e.run("verifierNouveauSecret('é'.repeat(40),'é'.repeat(40))"),/72 octets/);
   assert.doesNotThrow(()=>e.run("verifierNouveauSecret('secret-long-123','secret-long-123')"));
 });
-test('inscription mobile transmet le rôle attendu sans ouvrir une session',async()=>{
-  const e=environnement();e.run("afficherGestion('inscrire')");
-  for(const [id,value] of Object.entries({'inscription-nom':'Élève Test','inscription-email':'test@example.test','inscription-secret':'secret-long-123','inscription-confirmation':'secret-long-123'}))e.get(id).value=value;
-  e.setResponse(()=>({ok:true,status:201,json:async()=>({message:'Demande reçue'})}));
-  await e.get('inscrire').handlers.submit({preventDefault(){},currentTarget:e.get('inscrire')});
-  assert.equal(e.calls[0][0],'/api/auth/inscription');assert.equal(JSON.parse(e.calls[0][1].body).role,'APPRENANT');assert.equal(e.run('jeton'),null);assert.equal(e.get('inscription-secret').value,'');
+test('confiance explicite : cookie même origine, aucun jeton dans le corps et oubli serveur',async()=>{
+  const e=environnement();e.get('faire-confiance').checked=true;e.get('secret').value='secret-long-123';
+  e.setResponse(()=>({ok:true,status:200,json:async()=>({identifiant:'challenge',message:'Code envoyé'})}));
+  await e.get('identifiants').handlers.submit({preventDefault(){},currentTarget:e.get('identifiants')});
+  const body=JSON.parse(e.calls[0][1].body);assert.equal(body.utiliserConfianceNavigateur,true);assert.equal(body.jetonConfiance,undefined);assert.equal(e.calls[0][1].credentials,'same-origin');
+  e.setResponse(()=>({ok:true,status:200,json:async()=>({message:'Téléphone oublié'})}));
+  await e.get('oublier-telephone').handlers.click();assert.equal(e.get('faire-confiance').checked,false);assert.equal(JSON.parse(e.calls[1][1].body).navigateur,true);
 });
 test('récupération de compte : réponse neutre, étape code, aucun accès automatique',async()=>{
   const e=environnement();e.run("afficherGestion('recuperer')");e.get('recuperation-email').value='inconnu@example.test';
@@ -106,4 +107,13 @@ test('évaluation incomplète : pas de soumission, retour à la première questi
   await commandes.children.find(n=>n.textContent==='Soumettre à mon enseignant').handlers.click();
   assert.equal(e.calls.length,1);assert.match(e.get('etat').textContent,/Questions à compléter : 2/);
   const cartes=vue.children.find(n=>n.className==='questions-evaluation').children.filter(n=>n.tag==='section');assert.equal(cartes[0].hidden,true);assert.equal(cartes[1].hidden,false);stop();
+});
+
+test('sans consentement : confiance désactivée et échec oubli signalé sans confirmation trompeuse',async()=>{
+  const e=environnement();e.get('faire-confiance').checked=false;e.get('secret').value='secret-long-123';
+  e.setResponse(()=>({ok:true,status:200,json:async()=>({identifiant:'challenge',message:'Code envoyé'})}));
+  await e.get('identifiants').handlers.submit({preventDefault(){},currentTarget:e.get('identifiants')});
+  assert.equal(JSON.parse(e.calls[0][1].body).utiliserConfianceNavigateur,false);
+  e.get('faire-confiance').checked=true;e.setResponse(()=>{throw new Error('Réseau indisponible')});
+  await e.get('oublier-telephone').handlers.click();assert.equal(e.get('faire-confiance').checked,true);assert.equal(e.get('etat').attributes['data-type'],'erreur');assert.equal(e.get('oublier-telephone').disabled,false);
 });

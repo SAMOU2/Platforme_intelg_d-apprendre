@@ -54,7 +54,7 @@ async function api(route, corps, methode = corps === undefined ? 'GET' : 'POST',
   if (corps !== undefined) headers['Content-Type'] = 'application/json';
   if (authentifie) headers.Authorization = `Bearer ${courant}`;
   let reponse;
-  try { reponse = await fetch(route, {method: methode, headers, body: corps === undefined ? undefined : JSON.stringify(corps), cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(30000)}); }
+  try { reponse = await fetch(route, {method: methode, headers, body: corps === undefined ? undefined : JSON.stringify(corps), cache: 'no-store', credentials: route.startsWith('/api/auth/') ? 'same-origin' : 'omit', signal: AbortSignal.timeout(30000)}); }
   catch { throw new Error('PC1 ne répond pas. Vérifiez votre connexion/VPN. Une sauvegarde interrompue doit être vérifiée avant de réessayer.'); }
   if (authentifie && courant !== jeton) throw new Error('Session changée.');
   let donnees;
@@ -172,9 +172,9 @@ function afficherGestion(mode) {
   ++generation; challenge = null;
   $('identifiants').hidden = Boolean(mode); $('verification').hidden = true;
   $('actions-auth').hidden = Boolean(mode); $('gestion-compte').hidden = !mode;
-  for (const nom of ['inscrire','activer','recuperer','reinitialiser']) $(nom).hidden = nom !== mode;
+  for (const nom of ['activer','recuperer','reinitialiser']) $(nom).hidden = nom !== mode;
   $('code-deja-recu').hidden = mode !== 'recuperer';
-  for (const id of ['secret','code','inscription-secret','inscription-confirmation','reset-secret','reset-confirmation','reset-code','activation-pin']) $(id).value = '';
+  for (const id of ['secret','code','reset-secret','reset-confirmation','reset-code','activation-pin']) $(id).value = '';
   message('');
 }
 function verifierNouveauSecret(secret, confirmation) {
@@ -182,24 +182,13 @@ function verifierNouveauSecret(secret, confirmation) {
   if (Array.from(secret).length < 12 || new TextEncoder().encode(secret).length > 72)
     throw new Error('Utilisez au moins 12 caractères et au plus 72 octets UTF-8.');
 }
-for (const [id, mode] of [['ouvrir-inscription','inscrire'],['ouvrir-activation','activer'],['ouvrir-recuperation','recuperer']])
+for (const [id, mode] of [['ouvrir-activation','activer'],['ouvrir-recuperation','recuperer']])
   $(id).addEventListener('click', () => afficherGestion(mode));
 $('retour-auth').addEventListener('click', () => afficherGestion(null));
 $('code-deja-recu').addEventListener('click', () => { const adresse=$('recuperation-email').value; afficherGestion('reinitialiser'); $('reset-email').value=adresse; });
-for (const id of ['inscription-role','activation-role']) {
+for (const id of ['activation-role']) {
   if (roleAttendu) { $(id).value=roleAttendu; $(id).disabled=true; }
 }
-if (roleAttendu === 'ADMINISTRATEUR') $('ouvrir-inscription').hidden=true;
-$('inscrire').addEventListener('submit', e => {
-  e.preventDefault(); return soumission(e.currentTarget, async () => {
-    verifierNouveauSecret($('inscription-secret').value,$('inscription-confirmation').value);
-    const essai=generation, adresse=$('inscription-email').value.trim();
-    const corps={nom:$('inscription-nom').value.trim(),email:adresse,motDePasse:$('inscription-secret').value,role:roleAttendu || $('inscription-role').value};
-    $('inscription-secret').value='';$('inscription-confirmation').value='';
-    const r=await api('/api/auth/inscription',corps,'POST',false);if(essai!==generation)return;
-    afficherGestion(null);$('email').value=adresse;message(r.message || 'Demande enregistrée. Attendez la décision de l’établissement.');
-  });
-});
 $('activer').addEventListener('submit', e => {
   e.preventDefault(); return soumission(e.currentTarget, async () => {
     const essai=generation,adresse=$('activation-email').value.trim();
@@ -229,7 +218,7 @@ $('identifiants').addEventListener('submit', e => {
     message('Vérification auprès de PC1…');
     const essai = generation;
     const secret = $('secret').value; $('secret').value = '';
-    const r = await api('/api/auth/connexion', {email: $('email').value.trim(), motDePasse: secret}, 'POST', false);
+    const r = await api('/api/auth/connexion', {email: $('email').value.trim(), motDePasse: secret, utiliserConfianceNavigateur: Boolean($('faire-confiance').checked)}, 'POST', false);
     if (essai !== generation) { await revoquerTardive(r); return; }
     if (r.identifiant) { challenge = r.identifiant; $('identifiants').hidden = true; $('verification').hidden = false; message(r.message); $('code').focus(); }
     else await ouvrirSession(r);
@@ -238,9 +227,10 @@ $('identifiants').addEventListener('submit', e => {
 $('verification').addEventListener('submit', e => {
   e.preventDefault(); return soumission(e.currentTarget, async () => {
     const essai = generation;
-    const r = await api('/api/auth/code', {identifiant: challenge, code: $('code').value, memoriserAppareil: false}, 'POST', false);
+    const r = await api('/api/auth/code', {identifiant: challenge, code: $('code').value, memoriserNavigateur: Boolean($('faire-confiance').checked), libelleAppareil: 'Téléphone · navigateur web'}, 'POST', false);
     if (essai !== generation) { await revoquerTardive(r); return; }
     $('code').value = ''; await ouvrirSession(r);
+    if ($('faire-confiance').checked && !r.confianceNavigateur) message('Connexion réussie, mais la confiance n’a pas pu être enregistrée. Un code pourra être redemandé.');
   });
 });
 async function revoquerTardive(r) {
@@ -253,6 +243,11 @@ function reinitialiser() {
   $('identifiants').hidden = false; $('code').value = ''; $('secret').value = '';
   afficherGestion(null);
 }
+$('oublier-telephone').addEventListener('click', async () => {
+  const b=$('oublier-telephone');b.disabled=true;
+  try{const r=await api('/api/auth/appareil-confiance/oublier',{navigateur:true},'POST',false);$('faire-confiance').checked=false;message(r.message);}
+  catch(e){message(e.message,'erreur');}finally{b.disabled=false;}
+});
 $('annuler').addEventListener('click', () => { reinitialiser(); message('Connexion annulée.'); });
 $('sortir').addEventListener('click', async () => {
   if (!peutQuitter()) return;
