@@ -69,6 +69,12 @@ test('navigation mobile, vrais rendus Chromium, MFA et sauvegarde — fixtures s
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`Login déborde à ${largeur}px`);
       }
       await page.setViewportSize({width:390,height:844});
+      assert.equal(await page.locator('#email').evaluate(n=>getComputedStyle(n).fontSize),'16px');
+      const interrupteur=await page.locator('#faire-confiance').boundingBox();assert.ok(interrupteur.width>=44 && interrupteur.height>=28);
+      await page.locator('#faire-confiance').focus();await page.keyboard.press('Space');
+      assert.equal(await page.locator('#faire-confiance').isChecked(),true);
+      await page.keyboard.press('Space');assert.equal(await page.locator('#faire-confiance').isChecked(),false);
+
       if(process.env.IHM_MOBILE_CAPTURES && role==='APPRENANT'){
         await fs.mkdir(process.env.IHM_MOBILE_CAPTURES,{recursive:true});
         await page.screenshot({path:path.join(process.env.IHM_MOBILE_CAPTURES,'connexion.png'),fullPage:true});

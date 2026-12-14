@@ -179,3 +179,8 @@ Chaque transition de contenu (accueil, parcours, cours, évaluations, copies, li
 Le squelette est décoratif (`aria-hidden`) ; le message de chargement existant reste annoncé et la zone de lecture est marquée occupée. L’ancienne vue est masquée, pas détruite : un échec restaure ses champs et brouillons. Un chargement périmé ne masque pas celui d’une navigation plus récente. Déconnexion/annulation nettoient cet état. L’animation respecte la préférence système de réduction des mouvements.
 
 Vérifications locales : 198 tests Python, 22 tests Node, scénario Chromium sur données synthétiques incluant chargement réseau retenu pour les trois rôles, visibilité du squelette et réduction des mouvements. Pas de test sur téléphone réel ni de déploiement PC1.
+
+### Présentation inspirée d’iOS
+Police système (`-apple-system` sur iPhone, sans téléchargement), grands titres, fond chaud à cartes blanches arrondies, barre d’onglets flottante translucide avec repli opaque si le flou n’est pas disponible, sélecteur de langue segmenté et interrupteur de confiance natif sémantiquement (case à cocher accessible au clavier). La palette prune est conservée, sans réintroduire le bleu. Les marges respectent les zones de sécurité du téléphone ; les champs utilisent une police de 16 px pour limiter le zoom automatique à la saisie sur iOS. Il n’y a pas de fausse barre d’état ni de faux bouton système.
+
+Recette Chromium réussie : largeurs de connexion 320/390/768/1280 px, navigation des trois rôles, clavier de l’interrupteur, champs 16 px, squelette et réduction des mouvements. Captures locales synthétiques contrôlées visuellement. Cela ne remplace pas une validation Safari sur iPhone réel, qui reste à faire.
