@@ -117,3 +117,22 @@ test('sans consentement : confiance désactivée et échec oubli signalé sans c
   e.get('faire-confiance').checked=true;e.setResponse(()=>{throw new Error('Réseau indisponible')});
   await e.get('oublier-telephone').handlers.click();assert.equal(e.get('faire-confiance').checked,true);assert.equal(e.get('etat').attributes['data-type'],'erreur');assert.equal(e.get('oublier-telephone').disabled,false);
 });
+
+test('squelette pendant le chargement, puis contenu réel sans délai artificiel',async()=>{
+  const e=environnement();e.run("jeton='test';globalThis.attente=charger(()=>new Promise(resolve=>globalThis.fin=resolve))");
+  assert.equal(e.get('squelette').hidden,false);assert.equal(e.get('lecture').hidden,true);assert.equal(e.get('lecture').attributes['aria-busy'],'true');
+  e.run("fin(element('div','Contenu PC1'))");assert.equal(await e.run('attente'),true);
+  assert.equal(e.get('squelette').hidden,true);assert.equal(e.get('lecture').hidden,false);assert.equal(e.get('lecture').children[0].textContent,'Contenu PC1');
+});
+test('échec : masque le squelette sans détruire le brouillon précédent',async()=>{
+  const e=environnement();e.run("jeton='test';element('textarea','Brouillon', $('lecture'))");
+  const ancien=e.get('lecture').children[0];
+  await e.run("charger(async()=>{throw new Error('PC1 indisponible')})");
+  assert.equal(e.get('squelette').hidden,true);assert.equal(e.get('lecture').hidden,false);assert.equal(e.get('lecture').children[0],ancien);
+});
+test('chargements concurrents et déconnexion : un résultat tardif ne retire pas le squelette courant',async()=>{
+  const e=environnement();e.run("jeton='test';globalThis.p1=charger(()=>new Promise(r=>globalThis.fin1=r));globalThis.p2=charger(()=>new Promise(r=>globalThis.fin2=r))");
+  e.run("fin1(element('div','Ancien'))");await e.run('p1');assert.equal(e.get('squelette').hidden,false);
+  e.run('reinitialiser()');assert.equal(e.get('squelette').hidden,true);
+  e.run("fin2(element('div','Tardif'))");assert.equal(await e.run('p2'),false);assert.equal(e.get('lecture').children.length,0);assert.equal(e.get('squelette').hidden,true);
+});

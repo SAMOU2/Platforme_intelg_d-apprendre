@@ -65,10 +65,15 @@ async function api(route, corps, methode = corps === undefined ? 'GET' : 'POST',
 }
 const pedagogie = (action, donnees = {}) => api('/api/pedagogie', {action, ...donnees});
 function peutQuitter() { return !modifications.size || confirm('Des réponses ne sont pas enregistrées sur PC1. Quitter cette lecture et abandonner ces modifications ?'); }
+function afficherSquelette(actif) {
+  $('squelette').hidden = !actif;
+  $('lecture').hidden = actif;
+  $('lecture').setAttribute('aria-busy', String(actif));
+}
 async function charger(produire) {
   if (!peutQuitter()) return false;
   const numero = ++generation; message('Chargement depuis PC1…', 'chargement');
-  $('lecture').setAttribute('aria-busy', 'true');
+  afficherSquelette(true);
   try {
     const vue = await produire(); if (numero !== generation || !jeton) return false;
     arreterVue(); arreterVue = () => {};
@@ -81,7 +86,7 @@ async function charger(produire) {
     }
     message(''); return true;
   } catch (e) { if (numero === generation) message(e.message, 'erreur'); return false; }
-  finally { if (numero === generation) $('lecture').setAttribute('aria-busy', 'false'); }
+  finally { if (numero === generation) afficherSquelette(false); }
 }
 function section(titre, parent) { const s = element('section', undefined, parent); if (titre) element('h3', titre, s); return s; }
 function listeVide(liste, parent) { if (!liste.length) element('p', 'Aucun élément disponible pour le moment.', parent).className = 'vide'; }
@@ -237,7 +242,7 @@ async function revoquerTardive(r) {
   if (r.jeton) await fetch('/api/auth/deconnexion', {method:'POST', headers:{Authorization:`Bearer ${r.jeton}`}, credentials:'omit', signal:AbortSignal.timeout(10000)}).catch(() => {});
 }
 function reinitialiser() {
-  ++generation; arreterVue(); arreterVue=()=>{}; jeton = null; compte = null; challenge = null; modifications.clear();
+  ++generation; afficherSquelette(false); arreterVue(); arreterVue=()=>{}; jeton = null; compte = null; challenge = null; modifications.clear();
   $('lecture').replaceChildren(); $('navigation').replaceChildren(); $('bienvenue').textContent = '';
   $('connexion').hidden = false; $('espace').hidden = true; $('verification').hidden = true;
   $('identifiants').hidden = false; $('code').value = ''; $('secret').value = '';
