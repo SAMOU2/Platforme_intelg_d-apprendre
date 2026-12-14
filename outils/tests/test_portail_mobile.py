@@ -36,6 +36,11 @@ class PortailMobileTest(unittest.TestCase):
         self.assertNotIn('Session.jeton',qr)
         login=(ROOT/'src/main/java/fr/ihm2026/ui/commun/VueConnexionServeur.java').read_text()
         self.assertIn('telephone.setId("connexion-mobile")',login)
+        debut=login.index('if (role == Session.Role.APPRENANT) {', login.index('VBox actionsCompte'))
+        fin=login.index('actionsCompte.getChildren().add(telephone);',debut)
+        self.assertIn('Button telephone = new Button(',login[debut:fin])
+        self.assertNotIn('}',login[debut:fin])
+
 
     def test_navigation_mobile_accessible_et_reduction_mouvement(self):
         css=(MOBILE/'style.css').read_text()
