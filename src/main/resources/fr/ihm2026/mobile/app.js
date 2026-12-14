@@ -4,6 +4,7 @@ const demandeRole = new URL(location.href).searchParams.get('role');
 const roleAttendu = Object.hasOwn(roles, demandeRole) ? demandeRole : null;
 let jeton = null, compte = null, challenge = null, generation = 0;
 const modifications = new Set();
+let arreterVue = () => {};
 $('role').textContent = roleAttendu ? `Poste ${roles[roleAttendu]} — vos droits seront vérifiés par PC1.` : 'Connectez-vous pour retrouver votre espace.';
 function message(texte, type = 'information') { $('etat').textContent = texte; $('etat').setAttribute('data-type', type); }
 const dessins = {
@@ -70,7 +71,9 @@ async function charger(produire) {
   $('lecture').setAttribute('aria-busy', 'true');
   try {
     const vue = await produire(); if (numero !== generation || !jeton) return false;
+    arreterVue(); arreterVue = () => {};
     modifications.clear(); $('lecture').replaceChildren(vue);
+    if (vue.activer) arreterVue = vue.activer();
     const onglet = vue.getAttribute('data-navigation');
     for (const n of $('navigation').children) {
       if (n.getAttribute('data-navigation') === onglet) n.setAttribute('aria-current','page');
@@ -89,7 +92,7 @@ async function ouvrirSession(session) {
     throw new Error(`Ce QR correspond au rôle ${roles[roleAttendu]}. Utilisez le compte correspondant.`);
   }
   jeton = session.jeton; compte = session; challenge = null;
-  $('connexion').hidden = true; $('espace').hidden = false;
+  $('connexion').hidden = true; $('espace').hidden = false; $('actions-auth').hidden = false;
   $('bienvenue').textContent = `${compte.nom} · ${roles[compte.role]}`;
   $('avatar').textContent = compte.nom.split(/\s+/).filter(Boolean).slice(0,2).map(n=>n[0]).join('').toUpperCase();
   const nav = $('navigation'); nav.replaceChildren();
@@ -164,6 +167,63 @@ async function soumission(form, action) {
   const b = form.querySelector('button'); b.disabled = true;
   try { await action(); } catch (e) { message(e.message, 'erreur'); } finally { b.disabled = false; }
 }
+// Les demandes et les règles de compte sont toujours traitées par PC1.
+function afficherGestion(mode) {
+  ++generation; challenge = null;
+  $('identifiants').hidden = Boolean(mode); $('verification').hidden = true;
+  $('actions-auth').hidden = Boolean(mode); $('gestion-compte').hidden = !mode;
+  for (const nom of ['inscrire','activer','recuperer','reinitialiser']) $(nom).hidden = nom !== mode;
+  $('code-deja-recu').hidden = mode !== 'recuperer';
+  for (const id of ['secret','code','inscription-secret','inscription-confirmation','reset-secret','reset-confirmation','reset-code','activation-pin']) $(id).value = '';
+  message('');
+}
+function verifierNouveauSecret(secret, confirmation) {
+  if (secret !== confirmation) throw new Error('Les mots de passe ne correspondent pas.');
+  if (Array.from(secret).length < 12 || new TextEncoder().encode(secret).length > 72)
+    throw new Error('Utilisez au moins 12 caractères et au plus 72 octets UTF-8.');
+}
+for (const [id, mode] of [['ouvrir-inscription','inscrire'],['ouvrir-activation','activer'],['ouvrir-recuperation','recuperer']])
+  $(id).addEventListener('click', () => afficherGestion(mode));
+$('retour-auth').addEventListener('click', () => afficherGestion(null));
+$('code-deja-recu').addEventListener('click', () => { const adresse=$('recuperation-email').value; afficherGestion('reinitialiser'); $('reset-email').value=adresse; });
+for (const id of ['inscription-role','activation-role']) {
+  if (roleAttendu) { $(id).value=roleAttendu; $(id).disabled=true; }
+}
+if (roleAttendu === 'ADMINISTRATEUR') $('ouvrir-inscription').hidden=true;
+$('inscrire').addEventListener('submit', e => {
+  e.preventDefault(); return soumission(e.currentTarget, async () => {
+    verifierNouveauSecret($('inscription-secret').value,$('inscription-confirmation').value);
+    const essai=generation, adresse=$('inscription-email').value.trim();
+    const corps={nom:$('inscription-nom').value.trim(),email:adresse,motDePasse:$('inscription-secret').value,role:roleAttendu || $('inscription-role').value};
+    $('inscription-secret').value='';$('inscription-confirmation').value='';
+    const r=await api('/api/auth/inscription',corps,'POST',false);if(essai!==generation)return;
+    afficherGestion(null);$('email').value=adresse;message(r.message || 'Demande enregistrée. Attendez la décision de l’établissement.');
+  });
+});
+$('activer').addEventListener('submit', e => {
+  e.preventDefault(); return soumission(e.currentTarget, async () => {
+    const essai=generation,adresse=$('activation-email').value.trim();
+    const r=await api('/api/auth/activation',{email:adresse,pin:$('activation-pin').value,role:roleAttendu || $('activation-role').value},'POST',false);
+    if(essai!==generation)return;afficherGestion(null);$('email').value=adresse;message(r.message || 'Compte activé. Connectez-vous.');
+  });
+});
+$('recuperer').addEventListener('submit', e => {
+  e.preventDefault(); return soumission(e.currentTarget, async () => {
+    const essai=generation,adresse=$('recuperation-email').value.trim();
+    const r=await api('/api/auth/mot-de-passe/demande',{email:adresse},'POST',false);
+    if(essai!==generation)return;afficherGestion('reinitialiser');$('reset-email').value=adresse;message(r.message);
+  });
+});
+$('reinitialiser').addEventListener('submit', e => {
+  e.preventDefault(); return soumission(e.currentTarget, async () => {
+    verifierNouveauSecret($('reset-secret').value,$('reset-confirmation').value);
+    const essai=generation,adresse=$('reset-email').value.trim();
+    const corps={email:adresse,code:$('reset-code').value,motDePasse:$('reset-secret').value};
+    $('reset-secret').value='';$('reset-confirmation').value='';
+    const r=await api('/api/auth/mot-de-passe/confirmer',corps,'POST',false);
+    if(essai!==generation)return;afficherGestion(null);$('email').value=adresse;message(r.message);
+  });
+});
 $('identifiants').addEventListener('submit', e => {
   e.preventDefault(); return soumission(e.currentTarget, async () => {
     message('Vérification auprès de PC1…');
@@ -187,10 +247,11 @@ async function revoquerTardive(r) {
   if (r.jeton) await fetch('/api/auth/deconnexion', {method:'POST', headers:{Authorization:`Bearer ${r.jeton}`}, credentials:'omit', signal:AbortSignal.timeout(10000)}).catch(() => {});
 }
 function reinitialiser() {
-  ++generation; jeton = null; compte = null; challenge = null; modifications.clear();
+  ++generation; arreterVue(); arreterVue=()=>{}; jeton = null; compte = null; challenge = null; modifications.clear();
   $('lecture').replaceChildren(); $('navigation').replaceChildren(); $('bienvenue').textContent = '';
   $('connexion').hidden = false; $('espace').hidden = true; $('verification').hidden = true;
   $('identifiants').hidden = false; $('code').value = ''; $('secret').value = '';
+  afficherGestion(null);
 }
 $('annuler').addEventListener('click', () => { reinitialiser(); message('Connexion annulée.'); });
 $('sortir').addEventListener('click', async () => {
@@ -209,9 +270,14 @@ async function parcours(langage) {
   for(const [code,nom] of [['java','Java'],['python','Python'],['cpp','C++']]){const b=bouton(selecteur,nom,()=>charger(()=>parcours(code)));b.setAttribute('aria-pressed',String(code===langage));}
   element('h2', `Parcours ${langage.toUpperCase()} · ${r.valides}/${r.total} niveaux validés`, vue);
   if (r.reprise) bouton(vue, 'Reprendre ma dernière lecture', () => charger(() => contenu(langage, r.reprise.niveau_id)));
+  bouton(vue,'Trouver un enseignant',()=>charger(()=>offresFormation(langage)));
+  bouton(vue,'Mes demandes d’accès',()=>charger(mesDemandesFormation));
+  const recherche=element('input',undefined,vue);recherche.type='search';recherche.placeholder='Rechercher un niveau…';recherche.setAttribute('aria-label','Rechercher dans ce parcours');
+  const cartesRecherche=[];
+  recherche.addEventListener('input',()=>{const texte=recherche.value.trim().toLocaleLowerCase('fr');for(const [carte,titre] of cartesRecherche)carte.hidden=!titre.includes(texte);});
   listeVide(r.niveaux || [], vue);
   for (const n of r.niveaux || []) {
-    const s = section(`Niveau ${n.rang} · ${n.titre}`, vue); pastille(n.etat,s);
+    const s = section(`Niveau ${n.rang} · ${n.titre}`, vue); pastille(n.etat,s);cartesRecherche.push([s,`${n.rang} ${n.titre}`.toLocaleLowerCase('fr')]);
     if (n.etat !== 'VERROUILLE') bouton(s, 'Ouvrir le cours et les exercices', () => charger(() => contenu(langage, n.id)));
   }
   vue.setAttribute('data-navigation', 'Parcours'); return vue;
@@ -239,8 +305,143 @@ async function contenu(langage, niveau) {
     await pedagogie('marquer-lecture', {langage, niveau, etape: 'COURS', positionCours: 0, positionExercices: 0});
     message('Point de reprise enregistré sur PC1.');
   });
-  element('p','Les évaluations notées et leur soumission restent sur desktop dans cette première version mobile.',vue);
+  const evaluation=section('Évaluation du niveau',vue);
+  element('p','Consultez les consignes avant de commencer. Ouvrir les consignes ne consomme aucune tentative.',evaluation);
+  bouton(evaluation,'Consulter les consignes du test',()=>charger(()=>preparerEvaluation(langage,niveau)));
   vue.setAttribute('data-navigation', 'Parcours'); return vue;
+}
+async function offresFormation(langage) {
+  const r=await pedagogie('offres',{langage}),vue=element('div');vue.setAttribute('data-navigation','Parcours');
+  element('h2',`Formations ${langage.toUpperCase()}`,vue);element('p','Une demande d’accès à une formation est distincte de l’acceptation de votre compte.',vue);
+  listeVide(r,vue);
+  for(const offre of r){
+    const s=section(offre.titre,vue);element('p',`Enseignant : ${offre.enseignant}`,s);element('p',offre.presentation,s);
+    element('p',`${offre.niveaux_publies} niveaux publiés`,s);
+    if(offre.inscrit)pastille('Déjà inscrit',s);
+    else if(offre.statut_demande==='EN_ATTENTE')pastille('EN_ATTENTE',s);
+    else if(!offre.ouverte)element('p','Demandes fermées actuellement.',s);
+    else bouton(s,'Demander l’accès à cette formation',async()=>{
+      if(!confirm(`Envoyer une demande à ${offre.enseignant} pour ${offre.titre} ? Un changement d’enseignant reste soumis aux règles de PC1.`))return;
+      const resultat=await pedagogie('inscrire-offre',{enseignant:offre.enseignant_id,langage,nom:compte.nom,message:''});
+      await charger(()=>offresFormation(langage));message(resultat.message || 'Demande transmise à PC1. Consultez son état dans Mes demandes.');
+    });
+  }return vue;
+}
+async function mesDemandesFormation(){
+  const r=await pedagogie('mes-demandes'),vue=element('div');vue.setAttribute('data-navigation','Parcours');element('h2','Mes demandes d’accès',vue);listeVide(r,vue);
+  for(const d of r){const s=section(d.enseignant,vue);element('p',d.langage,s);pastille(d.statut,s);if(d.motif)element('p',d.motif,s);
+    if(d.statut==='EN_ATTENTE')bouton(s,'Retirer ma demande',async()=>{if(!confirm('Retirer cette demande en attente ?'))return;await pedagogie('annuler-demande',{demande:d.id});await charger(mesDemandesFormation);});
+  }return vue;
+}
+function questionsManquantes(questions,reponses) {
+  return questions.map((q,i)=>({q,i})).filter(({q})=>reponses[q.id]===undefined || reponses[q.id]===null || (typeof reponses[q.id]==='string' && !reponses[q.id].trim())).map(({i})=>i+1);
+}
+function secondesEvaluation(secondesInitiales,depart,maintenant=Date.now()) {
+  return Math.max(0,secondesInitiales-Math.max(0,Math.floor((maintenant-depart)/1000)));
+}
+async function preparerEvaluation(langage,niveau) {
+  const r=await pedagogie('preparation-test',{langage,niveau});const vue=element('div');
+  vue.setAttribute('data-navigation','Parcours');element('h2',`Évaluation · ${r.niveau.titre}`,vue);
+  const regles=r.regles?.[0],historique=r.historique || [];
+  if(!regles){element('p','Le test est en préparation. Revenez plus tard.',vue);return vue;}
+  const utilisees=historique.filter(t=>t.statut!=='ANNULEE').length,ouverte=historique.some(t=>t.statut==='EN_COURS'),attente=historique.some(t=>t.statut==='SOUMISE');
+  const s=section('Avant de commencer',vue);
+  element('p',`Durée conseillée par l’enseignant : ${regles.duree_minutes} minutes. Tentatives utilisées : ${utilisees} / ${regles.tentatives_max}.`,s);
+  element('p','Le temps écoulé déclenche uniquement un avertissement. Vous pouvez continuer à répondre ; aucun arrêt ni envoi automatique.',s);
+  element('p','Toutes les questions doivent être renseignées avant l’envoi à votre enseignant. L’IA n’est pas accessible pendant l’évaluation. Lire ces consignes ne démarre pas de tentative.',s);
+  const pret=r.niveau.cours_pret && r.niveau.exercice_pret && r.niveau.test_pret && r.niveau.periode_ouverte;
+  if(attente)element('p','Une copie attend déjà une correction. Consultez Mes copies.',s);
+  else if(!pret)element('p','Ce test n’est pas disponible actuellement : contenu en préparation ou période fermée.',s);
+  else if(!ouverte && utilisees>=regles.tentatives_max)element('p','Nombre maximal de tentatives atteint.',s);
+  else bouton(s,ouverte?'Reprendre ma tentative':'Commencer ma tentative',async()=>{
+    if(!ouverte && !confirm('Commencer cette évaluation ? Le compteur est géré par PC1 et ne sera pas réinitialisé en changeant d’appareil.'))return;
+    await charger(()=>ouvrirEvaluation(langage,niveau,r.niveau.rang));
+  });
+  return vue;
+}
+async function ouvrirEvaluation(langage,niveau,rang) {
+  const sujet=await pedagogie('commencer',{langage,niveau,rang});
+  if(!Array.isArray(sujet.questions)||!sujet.questions.length||!sujet.revision)
+    throw new Error('PC1 doit être mis à jour pour ouvrir les évaluations mobiles avec sauvegarde protégée.');
+  const vue=element('div');vue.setAttribute('data-navigation','Parcours');
+  element('h2','Mon évaluation',vue);
+  const temps=element('p',undefined,vue);temps.className='horloge-evaluation';temps.setAttribute('role','timer');temps.setAttribute('aria-live','off');
+  const avertissement=element('p',undefined,vue);avertissement.className='notification';avertissement.hidden=true;avertissement.setAttribute('role','status');
+  const etatSauvegarde=element('p','Réponses chargées depuis PC1. Sauvegarde automatique après modification.',vue);etatSauvegarde.className='etat-sauvegarde';etatSauvegarde.setAttribute('role','status');
+  const progression=element('p',undefined,vue);progression.className='progression-evaluation';
+  const reponses={...(sujet.reponses || {})},questions=sujet.questions;
+  const navigationQuestions=element('nav',undefined,vue);navigationQuestions.className='navigation-questions';navigationQuestions.setAttribute('aria-label','Choisir une question');
+  const champs=element('fieldset',undefined,vue);champs.className='questions-evaluation';element('legend','Réponses à l’évaluation',champs).className='texte-masque';
+  const cartes=[],boutonsQuestions=[],controles=[];
+  let courante=0,revision=sujet.revision,sequence=0,temporisation=null,horloge=null,actif=false,enregistrement=null,terminee=false,finalisation=false,conflit=false;
+  const depart=Date.now(),secondesInitiales=Number(sujet.secondesRestantes)||0;
+  function afficherQuestion(i){courante=i;cartes.forEach((c,j)=>{c.hidden=j!==i;boutonsQuestions[j].setAttribute('aria-pressed',String(j===i));});precedent.disabled=i===0;suivant.disabled=i===questions.length-1;compteur.textContent=`Question ${i+1} sur ${questions.length}`;
+    if(actif){cartes[i].setAttribute('tabindex','-1');cartes[i].scrollIntoView({block:'start',behavior:'auto'});cartes[i].focus({preventScroll:true});}}
+  function actualiserProgression(){const manquantes=questionsManquantes(questions,reponses);progression.textContent=`${questions.length-manquantes.length} / ${questions.length} réponses renseignées`;
+    boutonsQuestions.forEach((b,i)=>b.setAttribute('aria-label',`Question ${i+1}${manquantes.includes(i+1)?', à compléter':', renseignée'}`));}
+  function modifier(){sequence++;modifications.add(vue);etatSauvegarde.textContent='Modifications non enregistrées — sauvegarde en attente…';actualiserProgression();
+    clearTimeout(temporisation);if(actif&&!conflit)temporisation=setTimeout(()=>sauver().catch(e=>{if(actif)message(e.message,'erreur');}),1200);}
+  questions.forEach((q,i)=>{
+    const b=bouton(navigationQuestions,String(i+1),()=>afficherQuestion(i));boutonsQuestions.push(b);
+    const carte=section(`Question ${i+1}`,champs);cartes.push(carte);element('p',q.enonce,carte);
+    if(q.type==='QCM'){
+      element('p','Choisissez une proposition.',carte).className='aide-champ';
+      for(const p of q.propositions || []){
+        const label=element('label',undefined,carte);label.className='choix-evaluation';
+        const radio=element('input',undefined,label);radio.type='radio';radio.name=`question-${sujet.id}-${q.id}`;radio.value=String(p.id);radio.checked=reponses[q.id]===p.id;
+        element('span',p.texte,label);controles.push(radio);
+        radio.addEventListener('change',()=>{if(radio.checked){reponses[q.id]=p.id;modifier();}});
+      }
+    }else{
+      const champ=element('textarea',undefined,carte);champ.maxLength=8000;champ.value=typeof reponses[q.id]==='string'?reponses[q.id]:'';
+      champ.setAttribute('aria-label',`Votre réponse à la question ${i+1}`);controles.push(champ);
+      champ.addEventListener('input',()=>{reponses[q.id]=champ.value;modifier();});
+    }
+  });
+  const commandesQuestions=element('div',undefined,vue);commandesQuestions.className='commandes-questions';
+  const precedent=bouton(commandesQuestions,'Précédente',()=>afficherQuestion(Math.max(0,courante-1)));
+  const compteur=element('span',undefined,commandesQuestions);
+  const suivant=bouton(commandesQuestions,'Suivante',()=>afficherQuestion(Math.min(questions.length-1,courante+1)));
+  const complement=element('details',undefined,vue);element('summary','Code complémentaire (facultatif)',complement);
+  const code=element('textarea',undefined,complement);code.maxLength=16000;code.value=sujet.code || '';code.setAttribute('aria-label','Code complémentaire de la copie');code.addEventListener('input',modifier);controles.push(code);
+  const commandes=element('div',undefined,vue);commandes.className='commandes-evaluation';
+  const enregistrer=bouton(commandes,'Enregistrer maintenant',()=>sauver());
+  const soumettre=bouton(commandes,'Soumettre à mon enseignant',async()=>{
+    const manquantes=questionsManquantes(questions,reponses);
+    if(manquantes.length){afficherQuestion(manquantes[0]-1);message(`Questions à compléter : ${manquantes.join(', ')}. Vous êtes revenu à la première question manquante.`,'erreur');return;}
+    if(!confirm('Soumettre cette copie complète à votre enseignant ? Vous ne pourrez plus modifier vos réponses après confirmation de PC1.'))return;
+    finalisation=true;champs.disabled=true;controles.forEach(c=>c.disabled=true);enregistrer.disabled=true;clearTimeout(temporisation);
+    try{
+      if(enregistrement)await enregistrement;
+      if(modifications.has(vue))await sauver();
+      await pedagogie('soumettre',{id:sujet.id,revision,reponses:{...reponses},code:code.value});
+      terminee=true;modifications.delete(vue);await charger(()=>copies(1));message('Copie transmise à votre enseignant. Aucune note n’est calculée sur ce téléphone.');
+    }finally{if(!terminee){finalisation=false;champs.disabled=false;controles.forEach(c=>c.disabled=false);enregistrer.disabled=false;}}
+  });
+  bouton(commandes,'Reprendre la version de PC1',()=>charger(()=>ouvrirEvaluation(langage,niveau,rang)));
+  async function sauver(){
+    if(terminee||!actif)return;
+    if(conflit)throw new Error('Conflit entre appareils : copiez vos réponses puis reprenez la tentative. Aucun écrasement automatique.');
+    if(enregistrement)return enregistrement;
+    if(!modifications.has(vue))return;
+    const versionLocale=sequence,instantane={id:sujet.id,revision,reponses:{...reponses},code:code.value};
+    enregistrer.disabled=true;etatSauvegarde.textContent='Enregistrement sur PC1…';
+    enregistrement=(async()=>{
+      let reussi=false;
+      try{
+        const r=await pedagogie('sauvegarder-tentative',instantane);if(!r.revision)throw new Error('PC1 doit être mis à jour pour protéger la sauvegarde.');revision=r.revision;reussi=true;
+        if(versionLocale===sequence)modifications.delete(vue);
+        if(actif)etatSauvegarde.textContent=versionLocale===sequence?'Enregistré sur PC1. Vous pouvez reprendre sur un autre appareil.':'Saisie plus récente à enregistrer…';
+      }catch(e){conflit=/autre appareil|autre fenêtre/.test(e.message);if(actif)etatSauvegarde.textContent=`Échec : ${e.message} Vos réponses restent dans cette page. Ne fermez pas le navigateur.`;throw e;}
+      finally{enregistrement=null;if(actif&&!finalisation){enregistrer.disabled=false;if(reussi&&modifications.has(vue)){clearTimeout(temporisation);temporisation=setTimeout(()=>sauver().catch(e=>{if(actif)message(e.message,'erreur');}),1200);}}}
+    })();
+    return enregistrement;
+  }
+  function actualiserTemps(){const restant=secondesEvaluation(secondesInitiales,depart);temps.textContent=restant>0?`Temps conseillé restant : ${Math.floor(restant/60)} min ${String(restant%60).padStart(2,'0')} s`:'Temps conseillé écoulé';
+    if(!restant && avertissement.hidden){avertissement.hidden=false;avertissement.textContent='Le temps conseillé est écoulé. Vous pouvez continuer : aucun arrêt ni envoi automatique.';}}
+  actualiserProgression();afficherQuestion(0);actualiserTemps();
+  vue.activer=()=>{actif=true;horloge=setInterval(actualiserTemps,1000);return()=>{actif=false;clearInterval(horloge);clearTimeout(temporisation);};};
+  return vue;
 }
 async function copies(page) {
   const r = await pedagogie('copies-page', {page, taille: 10}); const vue = element('div');

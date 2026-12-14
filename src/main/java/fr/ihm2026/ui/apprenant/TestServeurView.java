@@ -33,6 +33,7 @@ final class TestServeurView extends BorderPane {
     private long departHorloge;
     private int indexQuestion;
     private long copie;
+    private String revisionServeur;
     private boolean occupe;
     private boolean restauration = true, sauvegardeEnCours, modifie;
     private final Label etatSauvegarde = new Label("Chargement des réponses enregistrées…");
@@ -124,7 +125,7 @@ final class TestServeurView extends BorderPane {
         occupe=true;
         TaskRunner.run(() -> client.pedagogie(SuiviPedagogique.demande("commencer")
                 .put("niveau",niveauSelectionne).put("langage",langueSelectionnee).put("rang",rangSelectionne)),sujet -> {
-            copie=sujet.path("id").asLong();Session.demarrerEvaluation();
+            copie=sujet.path("id").asLong();revisionServeur=sujet.path("revision").asText(null);Session.demarrerEvaluation();
             demarrerHorloge(sujet);
             sujet.path("questions").forEach(q -> {
                 int numero = cartes.size() + 1;
@@ -190,6 +191,7 @@ final class TestServeurView extends BorderPane {
     }
     private ObjectNode instantane() {
         ObjectNode demande = SuiviPedagogique.demande("sauvegarder-tentative").put("id", copie).put("code", code.getText());
+        if(revisionServeur!=null)demande.put("revision",revisionServeur);
         ObjectNode valeurs = demande.putObject("reponses");
         reponses.forEach((id, lire) -> valeurs.set(id, lire.get()));
         return demande;
@@ -209,6 +211,7 @@ final class TestServeurView extends BorderPane {
         abandonner.setDisable(true);
         etatSauvegarde.setText("Enregistrement sur le serveur…");
         TaskRunner.run(() -> client.pedagogie(demande), ok -> {
+            revisionServeur=ok.path("revision").asText(revisionServeur);
             sauvegardeEnCours = false;
             sauvegarder.setDisable(false);
             abandonner.setDisable(false);
@@ -314,6 +317,7 @@ final class TestServeurView extends BorderPane {
                 abandon?"Vos réponses non soumises seront perdues.":(manquantes > 0 ? "Attention : " + manquantes + " question(s) sans réponse.\n" : "")
                         + "Après envoi, vous ne pourrez plus modifier les réponses. Aucune note ne sera calculée automatiquement.",abandon?"Abandonner":"Soumettre"))return;
         ObjectNode d=SuiviPedagogique.demande(abandon?"abandonner":"soumettre").put("id",copie).put("code",code.getText());
+        if(revisionServeur!=null)d.put("revision",revisionServeur);
         ObjectNode choix=d.putObject("reponses");reponses.forEach((id,lire) -> choix.set(id,lire.get()));
         occupe=true;soumettre.setDisable(true);abandonner.setDisable(true);liste.setDisable(true);
         TaskRunner.run(() -> client.pedagogie(d),ok -> {
