@@ -17,8 +17,8 @@ Modifier le QR ne permet pas d’augmenter les permissions : les API continuent 
 | Enseignant | Consultation de ses apprenants et copies, acceptation/refus des demandes d’accès à ses cours |
 | Administrateur | Consultation paginée des comptes, acceptation/refus des comptes en attente, consultation du catalogue pédagogique |
 
-Inscription (apprenant/enseignant), activation par PIN et récupération du mot de passe sont accessibles sur téléphone.
-L’inscription mobile ne crée pas de session et ne contourne pas la décision d’acceptation du serveur.
+Les comptes existants peuvent se connecter, activer leur accès par PIN et récupérer leur mot de passe sur téléphone. La création de compte n’est plus proposée dans le portail mobile.
+L’option « Faire confiance à ce téléphone pendant 2 jours » est décochée par défaut. Elle conserve seulement un jeton opaque dans un cookie Secure, HttpOnly, SameSite=Strict limité à 48 h ; le mot de passe reste nécessaire. « Oublier ce téléphone » révoque ce jeton sur PC1 et supprime le cookie. Si les cookies sont bloqués, un code sera de nouveau demandé.
 
 **Ce n’est pas encore une parité complète avec JavaFX.** La correction/publication des notes,
 les éditeurs de cours, l’IA et la gestion avancée des comptes restent sur desktop.
@@ -58,7 +58,7 @@ La mise en production publique exige une revue de sécurité, des limites de tra
 
 ## Sessions, synchronisation et limites
 
-- Le jeton mobile est gardé uniquement en mémoire, sans stockage navigateur ni cookie ; actualiser la page demande une reconnexion.
+- Le jeton mobile est gardé uniquement en mémoire, sans stockage navigateur ni cookie de session ; actualiser la page demande une reconnexion.
 - Déconnexion : suppression locale immédiate et tentative de révocation sur PC1. Échec réseau signalé.
 - Pas de service worker ni cache de données privées. Les réponses HTTP du portail sont `no-store`.
 - Sauvegarde d’exercice explicite : le message de succès n’apparaît qu’après réponse de PC1.
@@ -158,7 +158,7 @@ Aucune nouvelle migration SQL n’est nécessaire pour ce contrôle ; les migrat
 
 ### Vérifications de cette extension
 
-- Les tests de navigateur sur données synthétiques couvrent désormais inscription, activation, récupération,
+- Les tests de navigateur sur données synthétiques couvrent désormais option de confiance, activation, récupération,
   reprise de sujet, expiration sans envoi automatique, retour à une réponse manquante, sauvegarde puis soumission.
 - Le test PostgreSQL existant couvre aussi le refus d’une sauvegarde/soumission obsolète et la conservation de la réponse mobile.
 - La recette réelle téléphone/PC1, les courriels SMTP, les pertes réseau et JavaFX Windows restent à effectuer sur l’installation cible.
@@ -169,3 +169,6 @@ Compilation et tests Java/PostgreSQL réussis :
 https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/49182417239
 Surefire : 263 tests recensés, 0 échec, 0 erreur, 5 ignorés.
 Aucun déploiement PC1, nouveau MSI ou essai sur téléphone réel n’est inclus dans ce résultat.
+
+### Mise à jour mobile : confiance et palette
+La palette mobile utilise maintenant le prune et des tons chauds, y compris la navigation, les cartes, le focus, le manifeste et l’icône. Les API historiques d’inscription restent disponibles pour les autres clients ; aucune inscription n’est proposée sur mobile. Le cookie de confiance n’est ni un mot de passe ni un jeton de session et n’est jamais lu par le JavaScript. Déconnexion et oubli du téléphone sont distincts.

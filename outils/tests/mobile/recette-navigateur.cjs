@@ -109,14 +109,9 @@ test('navigation mobile, vrais rendus Chromium, MFA et sauvegarde — fixtures s
       assert.deepEqual(erreurs,[]);await context.close();
     }
     const {page,context,erreurs,requetes}=await ouvrir(browser,'APPRENANT',390);
-    await page.getByRole('button',{name:'Créer un compte',exact:true}).click();
-    await page.getByLabel('Nom et prénom',{exact:true}).fill('Camille Test');
-    await page.getByLabel('E-mail du nouveau compte',{exact:true}).fill('test@example.test');
-    await page.getByLabel('Choisir un mot de passe',{exact:true}).fill('nouveau-secret-test');
-    await page.getByLabel('Confirmer ce mot de passe',{exact:true}).fill('nouveau-secret-test');
-    await page.getByRole('button',{name:'Envoyer ma demande',exact:true}).click();
-    await page.getByText('Demande de compte enregistrée sur PC1.',{exact:true}).waitFor();
-    assert.equal(requetes.find(r=>r.url==='/api/auth/inscription').body.role,'APPRENANT');
+    assert.equal(await page.getByRole('button',{name:'Créer un compte',exact:true}).count(),0);
+    await page.getByLabel('Faire confiance à ce téléphone pendant 2 jours',{exact:true}).check();
+    assert.equal(await page.getByLabel('Faire confiance à ce téléphone pendant 2 jours',{exact:true}).isChecked(),true);
     await page.getByRole('button',{name:'Activer avec mon PIN',exact:true}).click();
     await page.getByLabel('E-mail du compte à activer',{exact:true}).fill('test@example.test');
     await page.getByLabel('PIN d’activation',{exact:true}).fill('12345678');

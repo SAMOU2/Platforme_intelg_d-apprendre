@@ -56,9 +56,9 @@ class PortailMobileTest(unittest.TestCase):
 
     def test_compte_mobile_sans_delegation_des_droits(self):
         html=(MOBILE/'index.html').read_text();js=(MOBILE/'app.js').read_text()
-        for formulaire in ('inscrire','activer','recuperer','reinitialiser'):
+        for formulaire in ('activer','recuperer','reinitialiser'):
             self.assertIn('id="'+formulaire+'"',html)
-        for route in ('inscription','activation','mot-de-passe/demande','mot-de-passe/confirmer'):
+        for route in ('activation','mot-de-passe/demande','mot-de-passe/confirmer'):
             self.assertIn('/api/auth/'+route,js)
         self.assertIn("new TextEncoder().encode(secret).length > 72",js)
         self.assertNotIn('localStorage',js)

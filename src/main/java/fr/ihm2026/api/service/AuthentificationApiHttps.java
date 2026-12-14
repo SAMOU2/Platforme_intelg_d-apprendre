@@ -368,11 +368,21 @@ public final class AuthentificationApiHttps implements HttpHandler {
         String jetonConfiance = jetonConfianceNode == null || jetonConfianceNode.isNull()
                 ? null : jetonConfianceNode.textValue();
 
+        boolean navigateur=corps.has("utiliserConfianceNavigateur");
+        if(navigateur && !corps.path("utiliserConfianceNavigateur").isBoolean()){
+            envoyerJson(exchange,400,erreur("Choix de confiance invalide."));return;
+        }
+        if(navigateur){
+            if(!autoriserNavigateur(exchange))return;
+            jetonConfiance=corps.path("utiliserConfianceNavigateur").asBoolean()
+                    ? ConfianceNavigateur.lire(exchange.getRequestHeaders()) : null;
+        }
+
         var debut = authentification.commencerConnexion(email.textValue(),
                 motDePasse.textValue().toCharArray(),
                 exchange.getRemoteAddress().getAddress().getHostAddress(), jetonConfiance);
         if (!debut.codeRequis()) {
-            envoyerJson(exchange, 200, versReponseConnexion(debut.session()));
+            envoyerJson(exchange, 200, navigateur ? reponseNavigateur(debut.session(),true) : versReponseConnexion(debut.session()));
             return;
         }
         var challenge = debut.challenge();
@@ -535,16 +545,39 @@ public final class AuthentificationApiHttps implements HttpHandler {
         JsonNode corps = lireCorps(exchange);
         if (corps == null || !corps.isObject()
                 || !texte(corps, "identifiant") || !texte(corps, "code")
+                || (corps.has("memoriserNavigateur") && !corps.path("memoriserNavigateur").isBoolean())
                 || (corps.has("memoriserAppareil") && !corps.path("memoriserAppareil").isBoolean())
                 || (corps.hasNonNull("libelleAppareil") && !texte(corps, "libelleAppareil"))) {
             envoyerJson(exchange, 400, erreur("Requête invalide."));
             return;
         }
+        boolean navigateur=corps.has("memoriserNavigateur");
+        if(navigateur && !autoriserNavigateur(exchange))return;
         ResultatConnexion resultat = authentification.confirmerCodeConnexion(
                 corps.path("identifiant").asText(), corps.path("code").asText(),
-                corps.path("memoriserAppareil").asBoolean(false),
+                navigateur ? corps.path("memoriserNavigateur").asBoolean() : corps.path("memoriserAppareil").asBoolean(false),
                 corps.path("libelleAppareil").asText(null));
-        envoyerJson(exchange, 200, versReponseConnexion(resultat));
+        if(navigateur){
+            var appareil=resultat.appareilConfiance();
+            if(appareil!=null)ConfianceNavigateur.definir(exchange.getResponseHeaders(),appareil.jeton(),appareil.expireLe());
+            envoyerJson(exchange,200,reponseNavigateur(resultat,appareil!=null));
+        }else envoyerJson(exchange, 200, versReponseConnexion(resultat));
+    }
+
+    private static boolean autoriserNavigateur(HttpExchange exchange) throws IOException {
+        String origine=exchange.getRequestHeaders().getFirst("Origin");
+        String hote=exchange.getRequestHeaders().getFirst("Host");
+        if("cross-site".equalsIgnoreCase(exchange.getRequestHeaders().getFirst("Sec-Fetch-Site"))
+                || (origine!=null && (hote==null || !("https://"+hote).equalsIgnoreCase(origine)))){
+            envoyerJson(exchange,403,erreur("La confiance doit être gérée depuis la plateforme elle-même."));return false;
+        }
+        return true;
+    }
+
+    private ObjectNode reponseNavigateur(ResultatConnexion resultat,boolean confiance){
+        ObjectNode reponse=MAPPER.valueToTree(versReponseConnexion(resultat));
+        reponse.remove(List.of("jetonConfiance","confianceExpireLe"));
+        return reponse.put("confianceNavigateur",confiance);
     }
 
     private ReponseConnexion versReponseConnexion(ResultatConnexion resultat) {
@@ -566,6 +599,13 @@ public final class AuthentificationApiHttps implements HttpHandler {
             return;
         }
         JsonNode corps = lireCorps(exchange);
+        if(corps!=null && corps.isObject() && corps.path("navigateur").isBoolean() && corps.path("navigateur").asBoolean()){
+            if(!autoriserNavigateur(exchange))return;
+            String jeton=ConfianceNavigateur.lire(exchange.getRequestHeaders());
+            if(jeton!=null)authentification.revoquerAppareilConfiance(jeton);
+            ConfianceNavigateur.oublier(exchange.getResponseHeaders());
+            envoyerJson(exchange,200,Map.of("message","Ce téléphone n’est plus un appareil de confiance."));return;
+        }
         if (corps == null || !corps.isObject() || !texte(corps, "jetonConfiance")) {
             envoyerJson(exchange, 400, erreur("Requête invalide."));
             return;
