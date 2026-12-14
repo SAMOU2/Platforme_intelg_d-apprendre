@@ -108,3 +108,12 @@ test('évaluation incomplète : pas de soumission, retour à la première questi
   assert.equal(e.calls.length,1);assert.match(e.get('etat').textContent,/Questions à compléter : 2/);
   const cartes=vue.children.find(n=>n.className==='questions-evaluation').children.filter(n=>n.tag==='section');assert.equal(cartes[0].hidden,true);assert.equal(cartes[1].hidden,false);stop();
 });
+
+test('sans consentement : confiance désactivée et échec oubli signalé sans confirmation trompeuse',async()=>{
+  const e=environnement();e.get('faire-confiance').checked=false;e.get('secret').value='secret-long-123';
+  e.setResponse(()=>({ok:true,status:200,json:async()=>({identifiant:'challenge',message:'Code envoyé'})}));
+  await e.get('identifiants').handlers.submit({preventDefault(){},currentTarget:e.get('identifiants')});
+  assert.equal(JSON.parse(e.calls[0][1].body).utiliserConfianceNavigateur,false);
+  e.get('faire-confiance').checked=true;e.setResponse(()=>{throw new Error('Réseau indisponible')});
+  await e.get('oublier-telephone').handlers.click();assert.equal(e.get('faire-confiance').checked,true);assert.equal(e.get('etat').attributes['data-type'],'erreur');assert.equal(e.get('oublier-telephone').disabled,false);
+});
