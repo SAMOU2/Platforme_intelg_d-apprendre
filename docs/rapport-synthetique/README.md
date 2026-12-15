@@ -1,5 +1,18 @@
 # Rapport synthétique avec diagrammes
 
+## Page de garde personnalisée et modifications manuelles
+
+Le DOCX inclut les modifications manuelles du commit `83a74f4`, puis une page de garde
+« Université Abderrahmane Mira de Béjaïa », le titre du projet et quatre emplacements
+`Membre 1` à `Membre 4 : [Nom et prénom]` à compléter. Seul le contenu avant le premier
+saut de page a été remplacé ; le reste du document et ses autres composants sont conservés.
+
+**Attention :** le PDF, les aperçus, la source JSON et `validation.json` ci-dessous concernent
+l’édition générée initialement, pas cette révision manuelle du DOCX. La pagination Word de
+cette révision n’a pas été rendue ni vérifiée. Ne pas relancer le générateur sur ce DOCX sans
+sauvegarde : cela écraserait les modifications manuelles. Exporter le DOCX final depuis Word
+pour obtenir le PDF et les captures conformes.
+
 ## Livrables
 
 - **[Rapport Word modifiable (.docx)](Rapport-synthetique-avec-diagrammes.docx)**
