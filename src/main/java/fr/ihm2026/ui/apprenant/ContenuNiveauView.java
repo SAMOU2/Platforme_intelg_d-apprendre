@@ -9,6 +9,7 @@ import javafx.scene.layout.*;
 /** Contenus publiés du niveau sélectionné ; aucun cours de démonstration en mode connecté. */
 final class ContenuNiveauView extends BorderPane {
     ContenuNiveauView(Router router,boolean entrainement) {
+        getProperties().put("chargement-en-cours", true);
         Label etat=new Label();etat.setWrapText(true);setCenter(new Label("Chargement du niveau…"));
         Button parcours=new Button("Revenir au parcours");parcours.setOnAction(e -> router.go(Router.PARCOURS));
         Button suivant=new Button(entrainement?"Passer au test final — sans IA":"Continuer vers l'entraînement avec IA");

@@ -131,6 +131,10 @@ public class OffresEnseignantsView extends BorderPane {
                             + message(erreur) + " Nouvelle tentative automatique dans quelques secondes." +
                             " Vérifiez que le service PC1 est ouvert et que le réseau répond.");
                 });
+        suivi.surLectureReussie(() -> {
+            derniereLecture = java.time.Instant.now();
+            finChargement();
+        });
         actualiser.setOnAction(e -> marquerChargement());
     }
 
@@ -196,7 +200,7 @@ public class OffresEnseignantsView extends BorderPane {
         int attente = 0;
         for (JsonNode offre : offres) {
             cartes.getChildren().add(carte(offre));
-            if (offre.path("inscrit").asBoolean() || "ACCEPTEE".equals(offre.path("statut_demande").asText(""))) {
+            if (offre.path("inscrit").asBoolean()) {
                 acces++;
             } else if ("EN_ATTENTE".equals(offre.path("statut_demande").asText(""))) {
                 attente++;
@@ -254,14 +258,12 @@ public class OffresEnseignantsView extends BorderPane {
         retirer.setOnAction(e -> annulerDemande(offre));
 
         FlowPane actions = new FlowPane(8, 8);
-        if (inscrit || "ACCEPTEE".equals(statut)) {
+        if (inscrit) {
             actions.getChildren().add(ouvrir);
-            if (!inscrit) {
-                Label enAttenteAcces = new Label("Accès accepté : ouvrez votre parcours pour voir les niveaux.");
-                enAttenteAcces.setWrapText(true);
-                enAttenteAcces.getStyleClass().add("texte-secondaire");
-                actions.getChildren().add(enAttenteAcces);
-            }
+        } else if ("ACCEPTEE".equals(statut)) {
+            demande.setText("Ancienne inscription acceptée — cet enseignant n’est plus votre enseignant actuel.");
+            inscrire.setText("Demander à rejoindre cet enseignant");
+            actions.getChildren().add(inscrire);
         } else if ("EN_ATTENTE".equals(statut)) {
             actions.getChildren().add(retirer);
         } else {

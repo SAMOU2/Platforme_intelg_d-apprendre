@@ -66,7 +66,7 @@ public final class PostgresCompteRepository {
             String sql = """
                     SELECT id, nom, email, role::text AS role, actif, statut_inscription, cree_le
                     FROM utilisateurs
-                    """ + clausePage.sql() + """
+                    """ + clausePage.sql() + "\n" + """
                     ORDER BY CASE statut_inscription WHEN 'EN_ATTENTE' THEN 0 ELSE 1 END,
                              cree_le ASC, id ASC
                     LIMIT ? OFFSET ?
@@ -150,7 +150,7 @@ public final class PostgresCompteRepository {
         try (PreparedStatement requete = connexion.prepareStatement("""
                 SELECT statut_inscription, count(*)
                 FROM utilisateurs
-                """ + clause.sql() + """
+                """ + clause.sql() + "\n" + """
                 GROUP BY statut_inscription
                 """)) {
             remplir(requete, clause.parametres(), 1);
@@ -219,6 +219,9 @@ public final class PostgresCompteRepository {
                     if (compte.role() != role || compte.actif() || !"ACCEPTE".equals(compte.statutInscription())) {
                         throw new IllegalArgumentException("Le renvoi exige un compte accepté en attente d'activation.");
                     }
+                    try(var archive=connexion.prepareStatement("SELECT archive_le FROM utilisateurs WHERE id=?")) {
+                        archive.setLong(1,compte.id());try(var a=archive.executeQuery()){a.next();if(a.getObject(1)!=null)throw new IllegalStateException("Restaurez l’archive avant de renvoyer un PIN.");}
+                    }
                     Invitation invitation = creerPinActivation(connexion, compte, acteurId);
                     connexion.commit();
                     return invitation;
@@ -274,7 +277,7 @@ public final class PostgresCompteRepository {
                     FROM utilisateurs u JOIN invitations_inscription i
                       ON lower(i.email_cible) = lower(u.email) AND i.role_cible = u.role::text
                     WHERE lower(u.email) = ? AND u.role::text = ?
-                      AND u.statut_inscription = 'ACCEPTE' AND NOT u.actif
+                      AND u.statut_inscription = 'ACCEPTE' AND NOT u.actif AND u.archive_le IS NULL
                       AND i.utilise_le IS NULL AND i.expire_le > now() AND i.echecs < 5
                     FOR UPDATE OF u, i
                     """)) {
@@ -430,6 +433,47 @@ public final class PostgresCompteRepository {
     }
 
     /** Suppression atomique et irréversible ; les dépendances pédagogiques sont supprimées aussi. */
+    /** Aperçu en lecture seule, réservé par l'API à l'administrateur authentifié. */
+    public List<java.util.Map<String,Object>> apercuSuppression(List<String> emails) throws SQLException {
+        if (emails == null || emails.isEmpty() || emails.size()>50) throw new IllegalArgumentException("Sélection invalide.");
+        List<java.util.Map<String,Object>> resultat = new ArrayList<>();
+        try (Connection c=ouvrir()) {
+            for (String email:emails) try (PreparedStatement q=c.prepareStatement("""
+                    SELECT u.id,u.nom,u.email,u.role::text,u.archive_le,u.motif_archive,
+                     (SELECT count(*) FROM tentatives t WHERE t.apprenant_id=u.id OR t.enseignant_id=u.id) AS copies,
+                     (SELECT count(*) FROM niveaux n WHERE n.cree_par=u.id) AS niveaux,
+                     (SELECT count(*) FROM progressions p WHERE p.apprenant_id=u.id) AS progressions,
+                     (SELECT count(*) FROM affectations_pedagogiques a WHERE a.apprenant_id=u.id OR a.enseignant_id=u.id) AS affectations,
+                     (SELECT count(*) FROM parcours_enseignants pe WHERE pe.enseignant_id=u.id) AS parcours,
+                     ((SELECT count(*) FROM reponses_entrainement r JOIN entrainements_niveaux e ON e.id=r.exercice_id WHERE r.apprenant_id=u.id OR e.cree_par=u.id)
+                     +(SELECT count(*) FROM lectures_niveaux r JOIN niveaux n ON n.id=r.niveau_id WHERE r.apprenant_id=u.id OR n.cree_par=u.id)) AS reponses_exercices
+                    FROM utilisateurs u WHERE lower(u.email)=?
+                    """)) {
+                q.setString(1,normaliserEmail(email));
+                try(ResultSet r=q.executeQuery()) {
+                    if(!r.next()) throw new IllegalStateException("Compte introuvable : "+email);
+                    java.util.Map<String,Object> ligne=new java.util.LinkedHashMap<>();
+                    for(String champ:List.of("nom","email","role")) ligne.put(champ,r.getString(champ));
+                    long liens=0;
+                    for(String champ:List.of("copies","niveaux","progressions","affectations","parcours","reponses_exercices")) {long valeur=r.getLong(champ);ligne.put(champ,valeur);liens+=valeur;}
+                    ligne.put("archiveLe",r.getString("archive_le"));ligne.put("motifArchive",r.getString("motif_archive"));
+                    ligne.put("suppressionPossible",liens==0 && r.getString("archive_le")==null);
+                    List<String> personnes=new ArrayList<>();
+                    try(var p=c.prepareStatement("""
+                            SELECT DISTINCT u.nom,u.email FROM utilisateurs u WHERE u.id IN (
+                              SELECT apprenant_id FROM affectations_pedagogiques WHERE enseignant_id=?
+                              UNION SELECT apprenant_id FROM tentatives WHERE enseignant_id=?) ORDER BY u.email LIMIT 50
+                            """)) {
+                        p.setLong(1,r.getLong("id"));p.setLong(2,r.getLong("id"));
+                        try(var apprenants=p.executeQuery()){while(apprenants.next())personnes.add(apprenants.getString(1)+" <"+apprenants.getString(2)+">");}
+                    }
+                    ligne.put("apprenantsAffectes",personnes);resultat.add(ligne);
+                }
+            }
+        }
+        return resultat;
+    }
+
     public int supprimerComptes(List<String> emails, long acteurId) throws SQLException {
         if (emails == null || emails.isEmpty() || emails.size() > 50) {
             throw new IllegalArgumentException("Sélectionner entre 1 et 50 comptes.");
@@ -453,11 +497,14 @@ public final class PostgresCompteRepository {
                 java.sql.Array adresses = c.createArrayOf("text", normalises.toArray());
                 List<Compte> selection = new ArrayList<>();
                 try (PreparedStatement q = c.prepareStatement("""
-                        SELECT id, nom, email, role::text AS role, actif, statut_inscription, cree_le
+                        SELECT id, nom, email, role::text AS role, actif, statut_inscription, cree_le, archive_le
                         FROM utilisateurs WHERE lower(email) = ANY (?) ORDER BY id FOR UPDATE
                         """)) {
                     q.setArray(1, adresses);
-                    try (ResultSet r = q.executeQuery()) { while (r.next()) selection.add(lireCompte(r)); }
+                    try (ResultSet r = q.executeQuery()) { while (r.next()) {
+                        if(r.getObject("archive_le")!=null)throw new IllegalStateException("Un compte archivé ne peut pas être supprimé. Aucune suppression effectuée.");
+                        selection.add(lireCompte(r));
+                    } }
                 }
                 if (selection.size() != normalises.size()) throw new IllegalStateException("Un compte sélectionné n'existe plus : aucune suppression effectuée.");
                 if (selection.stream().anyMatch(compte -> compte.id() == acteurId)) {
@@ -469,6 +516,31 @@ public final class PostgresCompteRepository {
                     throw new IllegalStateException("Le dernier administrateur actif ne peut pas être supprimé.");
                 }
                 java.sql.Array ids = c.createArrayOf("int8", selection.stream().map(Compte::id).toArray());
+                // Refuser la destruction d'un historique pédagogique, même via un client ancien/modifié.
+                for (Compte compte : selection) {
+                    try (PreparedStatement q = c.prepareStatement("""
+                            SELECT
+                             (SELECT count(*) FROM tentatives WHERE apprenant_id=? OR enseignant_id=?) AS copies,
+                             (SELECT count(*) FROM niveaux WHERE cree_par=?) AS niveaux,
+                             (SELECT count(*) FROM progressions WHERE apprenant_id=?) AS progressions,
+                             (SELECT count(*) FROM affectations_pedagogiques WHERE apprenant_id=? OR enseignant_id=?) AS affectations,
+                             (SELECT count(*) FROM parcours_enseignants WHERE enseignant_id=?) AS parcours,
+                             ((SELECT count(*) FROM reponses_entrainement r JOIN entrainements_niveaux e ON e.id=r.exercice_id WHERE r.apprenant_id=? OR e.cree_par=?)
+                             +(SELECT count(*) FROM lectures_niveaux r JOIN niveaux n ON n.id=r.niveau_id WHERE r.apprenant_id=? OR n.cree_par=?)) AS reponses_exercices
+                            """)) {
+                        for (int i=1; i<=11; i++) q.setLong(i, compte.id());
+                        try (ResultSet r = q.executeQuery()) {
+                            r.next();
+                            if (r.getLong("copies") + r.getLong("niveaux") + r.getLong("progressions")
+                                    + r.getLong("affectations") + r.getLong("parcours") + r.getLong("reponses_exercices") > 0)
+                                throw new IllegalStateException("Suppression refusée pour " + compte.email()
+                                        + " : " + r.getLong("copies") + " copie(s), " + r.getLong("niveaux") + " niveau(x), "
+                                        + r.getLong("progressions") + " progression(s), " + r.getLong("affectations")
+                                        + " affectation(s), " + r.getLong("reponses_exercices") + " réponse(s) d’exercice, " + r.getLong("parcours") + " parcours. Aucun compte du lot n’a été supprimé. "
+                                        + "Désactivez ce compte pour préserver les données ; un transfert/archivage doit être traité séparément.");
+                        }
+                    }
+                }
                 // Les parcours des enseignants et les copies liées peuvent concerner d'autres apprenants.
                 String[] suppressions = {
                     "DELETE FROM affectations_pedagogiques WHERE apprenant_id = ANY (?) OR enseignant_id = ANY (?) OR affecte_par = ANY (?)",
@@ -496,6 +568,94 @@ public final class PostgresCompteRepository {
                 c.commit();
                 return selection.size();
             } catch (SQLException | RuntimeException ex) { c.rollback(); throw ex; }
+        }
+    }
+
+    public void archiverCompte(String email, String motif, boolean restaurer, long acteurId) throws SQLException {
+        if (motif == null || motif.strip().length()<5 || motif.length()>1000) throw new IllegalArgumentException("Un motif de 5 à 1000 caractères est requis.");
+        try(Connection c=ouvrir()) {
+            c.setAutoCommit(false);
+            try {
+                try(var q=c.prepareStatement("SELECT pg_advisory_xact_lock(20261029, 1)")){q.execute();}
+                try(var q=c.prepareStatement("SELECT id,role::text,actif FROM utilisateurs WHERE lower(email)=? FOR UPDATE")) {
+                    q.setString(1,normaliserEmail(email));
+                    try(var r=q.executeQuery()) {
+                        if(!r.next())throw new IllegalArgumentException("Compte introuvable.");
+                        long id=r.getLong("id");
+                        if(!restaurer && r.getBoolean("actif") && "ADMINISTRATEUR".equals(r.getString("role")) && nombreAdministrateursActifs(c)<=1)
+                            throw new IllegalStateException("Le dernier administrateur actif ne peut pas être archivé.");
+                        try(var m=c.prepareStatement(restaurer
+                                ? "UPDATE utilisateurs SET archive_le=NULL,archive_par=NULL,motif_archive=NULL WHERE id=? AND archive_le IS NOT NULL"
+                                : "UPDATE utilisateurs SET actif=false,archive_le=now(),archive_par=?,motif_archive=? WHERE id=? AND archive_le IS NULL")) {
+                            if(restaurer)m.setLong(1,id);else {m.setLong(1,acteurId);m.setString(2,motif.strip());m.setLong(3,id);}
+                            if(m.executeUpdate()!=1)throw new IllegalStateException("Compte déjà archivé ou introuvable.");
+                        }
+                        if(!restaurer) {
+                            revoquerAppareilsConfiance(c,id);
+                            for(String table:List.of("sessions","codes_connexion"))try(var suppression=c.prepareStatement("DELETE FROM "+table+" WHERE utilisateur_id=?")){suppression.setLong(1,id);suppression.executeUpdate();}
+                        }
+                        journaliser(c,acteurId,restaurer?"RESTAURATION_ARCHIVE":"ARCHIVAGE_COMPTE",normaliserEmail(email),r.getString("role"),false);
+                        // Le motif reste également dans le journal, après une éventuelle restauration.
+                        try(var j=c.prepareStatement("INSERT INTO journal_audit(acteur_id,action,cible,details) VALUES (?, ?, ?, jsonb_build_object('motif',?))")) {
+                            j.setLong(1,acteurId);j.setString(2,restaurer?"MOTIF_RESTAURATION":"MOTIF_ARCHIVAGE");j.setString(3,normaliserEmail(email));j.setString(4,motif.strip());j.executeUpdate();
+                        }
+                    }
+                }
+                c.commit();
+            }catch(SQLException|RuntimeException e){c.rollback();throw e;}
+        }
+    }
+
+    /** Transfert intégral et atomique : aucun écrasement d'un parcours existant chez le destinataire. */
+    public java.util.Map<String,Integer> transfererEnseignant(String source, String destination, long acteurId, boolean apercu) throws SQLException {
+        String depart=normaliserEmail(source),arrivee=normaliserEmail(destination);
+        if(depart.equals(arrivee))throw new IllegalArgumentException("Choisissez deux professeurs différents.");
+        try(Connection c=ouvrir()) {
+            c.setTransactionIsolation(Connection.TRANSACTION_SERIALIZABLE);
+            c.setAutoCommit(false);
+            try {
+                long de=0,vers=0;
+                try(var q=c.prepareStatement("SELECT id,email,actif,archive_le FROM utilisateurs WHERE lower(email) IN (?,?) AND role='ENSEIGNANT' ORDER BY id FOR UPDATE")) {
+                    q.setString(1,depart);q.setString(2,arrivee);
+                    try(var r=q.executeQuery()){while(r.next()){
+                        if(arrivee.equals(r.getString("email").toLowerCase(Locale.ROOT))){
+                            if(!r.getBoolean("actif") || r.getObject("archive_le")!=null)throw new IllegalStateException("Le professeur destinataire doit être actif et non archivé.");
+                            vers=r.getLong("id");
+                        }else de=r.getLong("id");
+                    }}
+                }
+                if(de==0 || vers==0)throw new IllegalArgumentException("Deux comptes enseignants existants sont requis.");
+                try(var q=c.prepareStatement("SELECT 1 FROM parcours_enseignants a JOIN parcours_enseignants b USING(langage_id) WHERE a.enseignant_id=? AND b.enseignant_id=? UNION ALL SELECT 1 FROM offres_enseignants a JOIN offres_enseignants b USING(langage_id) WHERE a.enseignant_id=? AND b.enseignant_id=? LIMIT 1")) {
+                    q.setLong(1,de);q.setLong(2,vers);q.setLong(3,de);q.setLong(4,vers);
+                    try(var r=q.executeQuery()){if(r.next())throw new IllegalStateException("Conflit : le destinataire possède déjà un parcours ou une offre du même langage. Aucun transfert effectué.");}
+                }
+                // Les demandes historiques sont préservées ; un doublon en attente doit être traité avant le transfert.
+                try(var q=c.prepareStatement("SELECT 1 FROM demandes_inscription a JOIN demandes_inscription b USING(apprenant_id) WHERE a.enseignant_id=? AND b.enseignant_id=? AND a.statut='EN_ATTENTE' AND b.statut='EN_ATTENTE' LIMIT 1")) {
+                    q.setLong(1,de);q.setLong(2,vers);try(var r=q.executeQuery()){if(r.next())throw new IllegalStateException("Demandes en attente concurrentes : traitez-les avant le transfert.");}
+                }
+                java.util.Map<String,Integer> bilan=new java.util.LinkedHashMap<>();
+                for(String table:List.of("affectations_pedagogiques","parcours_enseignants","offres_enseignants","demandes_inscription","tentatives")) {
+                    String condition=table.equals("tentatives")?" AND publie_le IS NULL":"";
+                    try(var q=c.prepareStatement("SELECT count(*) FROM "+table+" WHERE enseignant_id=?"+condition)) {
+                        q.setLong(1,de);try(var r=q.executeQuery()){r.next();bilan.put(table,r.getInt(1));}
+                    }
+
+                }
+                try(var q=c.prepareStatement("SELECT count(*) FROM niveaux WHERE cree_par=?")) {
+                    q.setLong(1,de);try(var r=q.executeQuery()){r.next();bilan.put("niveaux",r.getInt(1));}
+                }
+                if(!apercu){
+                    try(var q=c.prepareStatement("UPDATE niveaux SET cree_par=?,revision_edition=revision_edition+1 WHERE cree_par=?")) {q.setLong(1,vers);q.setLong(2,de);q.executeUpdate();}
+                    for(String table:bilan.keySet()) if(!table.equals("niveaux"))try(var q=c.prepareStatement("UPDATE "+table+" SET enseignant_id=? WHERE enseignant_id=?"+(table.equals("tentatives")?" AND publie_le IS NULL":""))) {
+                        q.setLong(1,vers);q.setLong(2,de);q.executeUpdate();
+                    }
+                    // Les notes publiées restent attribuées au correcteur initial ; la reprise de propriété est journalisée.
+                    try(var q=c.prepareStatement("INSERT INTO journal_audit(acteur_id,action,cible,details) VALUES (?,'TRANSFERT_PEDAGOGIQUE',?,jsonb_build_object('destination',?,'perimetre',?))")) {
+                        q.setLong(1,acteurId);q.setString(2,depart);q.setString(3,arrivee);q.setString(4,bilan.toString());q.executeUpdate();
+                    }
+                }
+                c.commit();return bilan;
+            }catch(SQLException|RuntimeException e){c.rollback();throw e;}
         }
     }
 
@@ -527,6 +687,9 @@ public final class PostgresCompteRepository {
                 }
 
                 if (actif) {
+                    try(var q=connexion.prepareStatement("SELECT archive_le FROM utilisateurs WHERE id=?")) {
+                        q.setLong(1,existant.id());try(var r=q.executeQuery()){r.next();if(r.getObject(1)!=null)throw new IllegalStateException("Restaurez l’archive avant toute réactivation.");}
+                    }
                     if (!"ACCEPTE".equals(existant.statutInscription())) {
                         throw new IllegalStateException("Acceptez d'abord la demande d'inscription.");
                     }

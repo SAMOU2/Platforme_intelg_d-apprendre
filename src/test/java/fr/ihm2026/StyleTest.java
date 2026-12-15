@@ -68,6 +68,19 @@ class StyleTest {
     }
 
     @Test
+    @DisplayName("Les panneaux internes des dialogues restent plats sans retirer l’ombre de fenêtre")
+    void panneauxDialoguesSansOmbre() throws Exception {
+        String css = lire(APP);
+        Matcher panneau = Pattern.compile("\\.dialogue\\s*>\\s*\\.content\\s*\\{([^}]*)}", Pattern.DOTALL).matcher(css);
+        assertTrue(panneau.find(), "Style commun aux contenus des dialogues absent");
+        assertTrue(panneau.group(1).contains("-fx-effect: none;"));
+        assertFalse(panneau.group(1).contains("dropshadow"));
+        Matcher fenetre = Pattern.compile("\\.fenetre\\s*\\{([^}]*)}", Pattern.DOTALL).matcher(css);
+        assertTrue(fenetre.find());
+        assertTrue(fenetre.group(1).contains("dropshadow"), "Conserver l’ombre de la fenêtre");
+    }
+
+    @Test
     @DisplayName("Tous les jetons utilisés par les composants sont déclarés dans app.css")
     void jetonsTousDeclares() throws Exception {
         String app = lire(APP);

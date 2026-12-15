@@ -71,8 +71,10 @@ public final class Animations {
     /** Largeur réduite : assez pour des cibles d'icônes lisibles, sans faire disparaître la navigation. */
     public static final double LATERALE_LARGEUR_REDUITE = 76;
 
+    private static final java.util.prefs.Preferences PREFERENCES = java.util.prefs.Preferences.userNodeForPackage(Animations.class);
     private static boolean actives =
-            !"off".equalsIgnoreCase(System.getProperty("ihm.animations", "on"));
+            !"off".equalsIgnoreCase(System.getProperty("ihm.animations", "on"))
+                    && !PREFERENCES.getBoolean("mouvement-reduit", false);
 
     private static final List<Animation> EN_COURS = new ArrayList<>();
     /** Actions à exécuter pour amener un état animé à son état final (texte à moitié écrit…). */
@@ -92,6 +94,12 @@ public final class Animations {
 
     public static void activer() {
         actives = true;
+    }
+
+    /** Préférence utilisateur modifiable sans relancer ni changer les scripts du poste. */
+    public static void mouvementReduit(boolean reduit) {
+        PREFERENCES.putBoolean("mouvement-reduit", reduit);
+        if (reduit) desactiver(); else activer();
     }
 
     // ------------------------------------------------------------------ primitives
@@ -214,6 +222,15 @@ public final class Animations {
      * Ouverture de fenêtre : fondu de 0,98 à 1 en 220 ms. Assez court pour ne pas retarder le
      * travail, assez pour que l'œil comprenne que la fenêtre vient d'apparaître.
      */
+    /** Retour bref par bonne réponse, sans clignotement ; immobile en mouvement réduit. */
+    public static void confirmerReponse(Node option) {
+        if (!actives()) return;
+        ScaleTransition animation=new ScaleTransition(RAPIDE,option);
+        animation.setFromX(1);animation.setFromY(1);animation.setToX(1.025);animation.setToY(1.025);
+        animation.setAutoReverse(true);animation.setCycleCount(2);
+        lancer(animation,()->{option.setScaleX(1);option.setScaleY(1);});
+    }
+
     public static void ouvrirFenetre(Node fenetre) {
         if (!actives) {
             return;

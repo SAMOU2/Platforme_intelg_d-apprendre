@@ -84,5 +84,6 @@ try {
     }
 } catch {
     Write-Host "[ERREUR] $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host ("::error::" + ($_.Exception.Message -replace "`r?`n", '%0A'))
     exit 1
 }

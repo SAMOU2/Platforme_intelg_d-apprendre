@@ -12,11 +12,12 @@ import fr.ihm2026.reseau.MemoireAppareilConfiance;
 import fr.ihm2026.reseau.Reseau;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.ProgressIndicator;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -37,12 +38,16 @@ import javafx.scene.layout.VBox;
 public class VueConnexionServeur extends StackPane {
 
     private final Router router;
+    private MascottesConnexion mascottes;
     private final Session.Role role;
     private final TextField adresseServeur = new TextField();
     private final TextField codeInvitation = new TextField();
     private final TextField nom = new TextField();
     private final TextField email = new TextField();
     private final TextField codeConnexion = new TextField();
+    private final Button renvoyerConnexion = new Button("Renvoyer le code de connexion");
+    private java.time.Instant prochainCodeConnexion = java.time.Instant.EPOCH;
+    private final javafx.animation.Timeline delaiCodeConnexion = new javafx.animation.Timeline();
     private final PasswordField motDePasse = new PasswordField();
     private final PasswordField confirmationMotDePasse = new PasswordField();
     private final Label etiquetteNom = new Label("Nom et prénom");
@@ -53,7 +58,6 @@ public class VueConnexionServeur extends StackPane {
     private final Label symboleEtat = new Label("ℹ");
     private final ProgressIndicator indicateurChargement = new ProgressIndicator();
     private final HBox bandeauEtat = new HBox(8, symboleEtat, etat, indicateurChargement);
-    private ScrollPane defilementConnexion;
     private final Label titreFormulaire = new Label("Connexion");
     private final Label sousTitreFormulaire = new Label("Retrouvez votre espace d'apprentissage.");
     private VBox formulaireAnime;
@@ -139,7 +143,7 @@ public class VueConnexionServeur extends StackPane {
             if (!miseAJourPortAutomatique) portSaisiManuellement = true;
         });
         getStyleClass().add("login-view");
-        getStyleClass().add("connexion-nuit");
+        getStyleClass().addAll("connexion-nuit", "connexion-glass");
         etat.textProperty().addListener((o, ancien, message) -> actualiserPresentationEtat(message));
 
         javafx.scene.control.ComboBox<fr.ihm2026.reseau.DecouverteServeurs.Serveur> serveurs =
@@ -311,6 +315,16 @@ public class VueConnexionServeur extends StackPane {
         confirmationMotDePasse.setAccessibleText("Confirmation du mot de passe");
         codeInvitation.setAccessibleText("PIN d’activation, reçu après acceptation du compte");
         codeConnexion.setAccessibleText("Code de connexion reçu par e-mail, six chiffres");
+        renvoyerConnexion.setVisible(false); renvoyerConnexion.setManaged(false);
+        renvoyerConnexion.setAccessibleText("Demander un nouveau code de connexion à six chiffres pour cette adresse");
+        renvoyerConnexion.setOnAction(e -> renvoyerCodeConnexion());
+        delaiCodeConnexion.getKeyFrames().add(new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1), e -> {
+            long secondes=Math.max(0, java.time.Duration.between(java.time.Instant.now(),prochainCodeConnexion).getSeconds());
+            renvoyerConnexion.setText(secondes>0?"Renvoyer dans "+secondes+" s":"Renvoyer le code de connexion");
+            renvoyerConnexion.setDisable(secondes>0 || connecter.isDisabled());
+        }));
+        delaiCodeConnexion.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        sceneProperty().addListener((o,a,b) -> { if(b==null)delaiCodeConnexion.stop();else if(attenteCodeConnexion)delaiCodeConnexion.play(); });
         memoriserAppareil.setAccessibleText("Faire confiance à ce poste pendant deux jours. "
                 + "Le mot de passe restera demandé, mais le code e-mail ne sera pas redemandé "
                 + "avant quarante-huit heures. Ne cochez pas cette case sur un poste partagé.");
@@ -319,10 +333,8 @@ public class VueConnexionServeur extends StackPane {
         motDePasseOublie.setOnAction(e -> commencerReinitialisation());
         motDePasseOublie.setAccessibleText("Réinitialiser le mot de passe par e-mail");
         email.textProperty().addListener((observable, ancien, nouveau) -> {
-            if (!modeActivation && !modeInscription
-                    && MemoireAppareilConfiance.lire(nouveau, role).isPresent()) {
-                memoriserAppareil.setSelected(true);
-            }
+            memoriserAppareil.setSelected(!modeActivation && !modeInscription
+                    && MemoireAppareilConfiance.lire(nouveau, role).isPresent());
         });
         etat.setFocusTraversable(true);
         etat.setAccessibleHelp("État de la connexion ou erreur. Utilisez les commandes de lecture du lecteur d’écran.");
@@ -425,44 +437,6 @@ public class VueConnexionServeur extends StackPane {
         });
 
         // Panneau réseau superposé : les contrôles et leur logique de découverte restent inchangés.
-        javafx.stage.Popup menuReseau = new javafx.stage.Popup();
-        menuReseau.setAutoHide(true);
-        menuReseau.setHideOnEscape(true);
-        Label titreReseau = new Label("PARAMÈTRES RÉSEAU");
-        titreReseau.getStyleClass().add("connexion-menu-titre");
-        actualiserServeurs.getStyleClass().add("connexion-menu-action");
-        actualiserServeurs.setGraphic(icone("M20 7 V3 M20 3 H16 M20 3 L17 6 C13 2 6 4 4 9 M4 17 V21 M4 21 H8 M4 21 L7 18 C11 22 18 20 20 15"));
-        parametresWifi.getStyleClass().add("connexion-menu-action");
-        parametresWifi.setGraphic(icone("M5 3 V21 M12 3 V21 M19 3 V21 M2 8 H8 M9 15 H15 M16 9 H22"));
-        actualiserServeurs.setMaxWidth(Double.MAX_VALUE);
-        parametresWifi.setMaxWidth(Double.MAX_VALUE);
-        avance.getStyleClass().add("connexion-menu-avance");
-        Button appliquerAdresse = new Button("Appliquer");
-        appliquerAdresse.getStyleClass().add("connexion-menu-appliquer");
-        appliquerAdresse.setMaxWidth(Double.MAX_VALUE);
-        appliquerAdresse.setOnAction(e -> { prechaufferSiPossible(); menuReseau.hide(); });
-        VBox contenuAvance = (VBox) avance.getContent();
-        contenuAvance.getChildren().add(appliquerAdresse);
-        VBox panneauReseau = new VBox(6, titreReseau, actualiserServeurs, parametresWifi,
-                avance, serveurs, etatDecouverte);
-        panneauReseau.setPrefWidth(360);
-        panneauReseau.getStyleClass().add("connexion-menu-reseau");
-        menuReseau.getContent().add(panneauReseau);
-        Button ouvrirReseau = new Button();
-        ouvrirReseau.setId("connexion-parametres-reseau");
-        ouvrirReseau.setAccessibleText("Ouvrir les paramètres réseau");
-        ouvrirReseau.setGraphic(icone("M2 9 C8 3 16 3 22 9 M5 12 C9 8 15 8 19 12 M8 15 C10 13 14 13 16 15 M12 19 L12 19.1"));
-        ouvrirReseau.getStyleClass().add("connexion-reseau-bouton");
-        ouvrirReseau.disableProperty().bind(adresseServeur.disableProperty());
-        ouvrirReseau.setOnAction(e -> {
-            if (menuReseau.isShowing()) { menuReseau.hide(); return; }
-            var bounds = ouvrirReseau.localToScreen(ouvrirReseau.getBoundsInLocal());
-            if (bounds == null || getScene() == null) return;
-            menuReseau.getScene().getStylesheets().setAll(getScene().getStylesheets());
-            menuReseau.show(ouvrirReseau, Math.max(0, bounds.getMaxX() - 360), bounds.getMaxY() + 8);
-        });
-        sceneProperty().addListener((o, avant, apres) -> { if (apres == null) menuReseau.hide(); });
-
         Label statutReseau = new Label("●  Recherche de la plateforme…");
         statutReseau.getStyleClass().add("connexion-statut-reseau");
         statutReseau.setWrapText(true);
@@ -471,18 +445,13 @@ public class VueConnexionServeur extends StackPane {
             boolean trouve = texte.startsWith("Plateforme trouvée :") || texte.startsWith("Plateforme sélectionnée :");
             String resume = trouve ? "Plateforme détectée"
                     : texte.startsWith("Adresse manuelle conservée") ? "Adresse manuelle configurée"
-                    : texte.startsWith("Plusieurs plateformes") ? "Plusieurs plateformes : choisissez dans les paramètres réseau"
+                    : texte.startsWith("Plusieurs plateformes") ? "Plusieurs plateformes détectées"
                     : texte.contains("Recherche") ? "Recherche de la plateforme…" : "Vérifier le réseau";
             statutReseau.setText("●  " + resume);
             statutReseau.setAccessibleText(texte);
             statutReseau.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("pret"), trouve);
         });
 
-        Region espaceTitre = new Region();
-        HBox.setHgrow(espaceTitre, Priority.ALWAYS);
-        HBox ligneTitre = new HBox(10, espaceTitre, ouvrirReseau);
-        ligneTitre.setAlignment(Pos.CENTER_LEFT);
-        ouvrirReseau.setTooltip(new javafx.scene.control.Tooltip("Paramètres réseau : adresse et port du serveur"));
         titreFormulaire.getStyleClass().add("connexion-titre");
         sousTitreFormulaire.getStyleClass().add("connexion-sous-titre");
         sousTitreFormulaire.setWrapText(true);
@@ -528,6 +497,16 @@ public class VueConnexionServeur extends StackPane {
         ligneActivation.managedProperty().bind(ligneActivation.visibleProperty());
         VBox actionsCompte = new VBox(6, ligneInscription, ligneActivation, motDePasseOublie);
         actionsCompte.getStyleClass().add("connexion-actions-compte");
+        // Le transfert vers le téléphone est proposé uniquement aux apprenants.
+        if (role == Session.Role.APPRENANT) {
+            Button telephone = new Button("Continuer sur téléphone · QR code");
+            telephone.setId("connexion-mobile");
+            telephone.getStyleClass().add("connexion-action-compte");
+            telephone.setOnAction(e -> AccesMobile.afficher(getScene()==null?null:getScene().getWindow(),
+                    adresseServeur.getText(),portChoisi,role));
+            actionsCompte.getChildren().add(telephone);
+        }
+
 
         Label conseilConfiance = new Label("À éviter sur un ordinateur partagé.");
         conseilConfiance.getStyleClass().add("connexion-conseil-confiance");
@@ -539,40 +518,15 @@ public class VueConnexionServeur extends StackPane {
         etat.getStyleClass().add("etat-texte");
         etat.setWrapText(true);
 
-        Label aide = new Label("Envoyez votre demande sans PIN. Après acceptation, un PIN d'activation "
-                + "vous sera envoyé par e-mail. Sur un poste de confiance, le code e-mail de connexion "
-                + "n'est redemandé qu'après 2 jours ; le mot de passe reste demandé à chaque ouverture.");
-        aide.getStyleClass().add("connexion-aide-texte");
-        aide.setWrapText(true);
-        Label titreAide = new Label("Activation et poste de confiance");
-        titreAide.getStyleClass().add("connexion-aide-titre");
-        titreAide.setWrapText(true);
-        titreAide.setMinWidth(0);
-        Label sousTitreAide = new Label("Comment fonctionnent le PIN et le code de connexion ?");
-        sousTitreAide.getStyleClass().add("connexion-aide-sous-titre");
-        sousTitreAide.setWrapText(true);
-        sousTitreAide.setMinWidth(0);
-        VBox texteAide = new VBox(3, titreAide, sousTitreAide);
-        texteAide.setMinWidth(0);
-        HBox.setHgrow(texteAide, Priority.ALWAYS);
-        HBox enTeteAide = new HBox(10,
-                icone("M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 M12 10 V17 M12 7 V7.1"), texteAide);
-        enTeteAide.setAlignment(Pos.CENTER_LEFT);
-        enTeteAide.setMinWidth(0);
-        javafx.scene.control.TitledPane aideRepliable = new javafx.scene.control.TitledPane("", aide);
-        aideRepliable.setGraphic(enTeteAide);
-        aideRepliable.setAccessibleText("Activation et poste de confiance : développer l'aide");
-        aideRepliable.getStyleClass().add("connexion-aide");
-        aideRepliable.setExpanded(false);
-        aideRepliable.setMaxWidth(Double.MAX_VALUE);
+        // Le bloc explicatif de confiance est retiré ; les actions de sécurité sont conservées.
 
         formulaireAnime = new VBox(10, titreFormulaire, sousTitreFormulaire,
                 etiquetteInvitation, codeInvitation, etiquetteNom, nom, etiquetteEmail, champEmail,
                 etiquetteMotDePasse, champMotDePasse,
-                etiquetteConfirmation, champConfirmation, etiquetteCodeConnexion, codeConnexion,
+                etiquetteConfirmation, champConfirmation, etiquetteCodeConnexion, codeConnexion, renvoyerConnexion,
                 confiance, ligne, bandeauEtat, actionsCompte);
         formulaireAnime.setId("connexion-formulaire");
-        VBox carte = new VBox(10, ligneTitre, formulaireAnime);
+        VBox carte = new VBox(10, formulaireAnime);
         carte.getStyleClass().addAll("card", "login-card", "carte-reseau", "connexion-carte-nuit");
         carte.setAlignment(Pos.CENTER_LEFT);
         carte.setMaxWidth(556);
@@ -584,13 +538,17 @@ public class VueConnexionServeur extends StackPane {
         actualiserModeInscription();
 
         Label piedPoste = new Label("Poste " + this.role.label());
+        piedPoste.setId("connexion-role-poste");
         piedPoste.getStyleClass().add("connexion-version");
-        Label version = new Label("v" + fr.ihm2026.core.Config.VERSION + "  ·  " + IdentitePoste.nom());
+        Label version = new Label("v" + fr.ihm2026.core.Config.VERSION);
+        version.setId("connexion-version");
         version.getStyleClass().add("connexion-version");
-        javafx.scene.layout.FlowPane pied = new javafx.scene.layout.FlowPane(16, 8,
-                piedPoste, version, statutReseau);
-        pied.setAlignment(Pos.CENTER_LEFT);
+        version.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        version.setMouseTransparent(true);
+        StackPane.setAlignment(version, Pos.BOTTOM_LEFT);
+        StackPane.setMargin(version, new javafx.geometry.Insets(0, 0, 0, 24));
         statutReseau.setMaxWidth(Double.MAX_VALUE);
+        statutReseau.setId("connexion-detection-plateforme");
 
         // La marque de la maquette est remplacée par un pictogramme neutre.
         StackPane pictogramme = new StackPane(icone("M3 5 C7 4 10 5 12 7 C14 5 17 4 21 5 V19 C17 18 14 19 12 21 C10 19 7 18 3 19 Z M12 7 V21"));
@@ -605,31 +563,46 @@ public class VueConnexionServeur extends StackPane {
         securite.getStyleClass().add("connexion-securite");
         securite.setWrapText(true);
         securite.setMinWidth(0);
-        HBox entetePage = new HBox(12, pictogramme, nomPlateforme, espaceEntete, securite);
+        VBox identitePlateforme = new VBox(4, nomPlateforme, piedPoste);
+        identitePlateforme.setMinWidth(0);
+        VBox etatSecurite = new VBox(4, securite, statutReseau);
+        etatSecurite.setAlignment(Pos.TOP_RIGHT);
+        etatSecurite.setMinWidth(0);
+        etatSecurite.setMaxWidth(320);
+        statutReseau.setAlignment(Pos.CENTER_RIGHT);
+        HBox entetePage = new HBox(12, pictogramme, identitePlateforme, espaceEntete, etatSecurite);
         entetePage.getStyleClass().add("connexion-entete-page");
         entetePage.setAlignment(Pos.CENTER_LEFT);
         entetePage.setMaxWidth(1200);
 
-        VBox colonne = new VBox(18, carte, aideRepliable, pied);
+        VBox colonne = new VBox(18, carte);
+        colonne.setPrefWidth(556);
         colonne.setMaxWidth(556);
         colonne.setMaxHeight(Region.USE_PREF_SIZE);
         colonne.setAlignment(Pos.CENTER);
-        StackPane zoneCentrale = new StackPane(colonne);
+        mascottes=new MascottesConnexion();
+        mascottes.visibleProperty().bind(widthProperty().greaterThanOrEqualTo(1000));mascottes.managedProperty().bind(mascottes.visibleProperty());
+        // La confidentialité dépend de la révélation, jamais du focus du champ masqué.
+        mascottes.secretReveleProperty().bind(ChampSecret.reveleProperty(motDePasse)
+                .or(ChampSecret.reveleProperty(confirmationMotDePasse)));
+        Region espaceAccueil = new Region();
+        HBox.setHgrow(espaceAccueil, Priority.ALWAYS);
+        HBox accueil=new HBox(30,espaceAccueil,colonne);
+        accueil.setId("connexion-accueil");
+        accueil.setAlignment(Pos.CENTER_RIGHT);
+        accueil.setMaxWidth(Double.MAX_VALUE);
+        accueil.setMaxHeight(Region.USE_PREF_SIZE);
+        StackPane zoneCentrale = new StackPane(accueil);
         zoneCentrale.setPadding(new javafx.geometry.Insets(28, 0, 24, 0));
         VBox.setVgrow(zoneCentrale, Priority.ALWAYS);
-        VBox contenu = new VBox(entetePage, zoneCentrale);
-        contenu.setPadding(new javafx.geometry.Insets(24));
+        VBox contenu = new VBox(10, entetePage, zoneCentrale);
+        contenu.setPadding(new javafx.geometry.Insets(24, 24, 40, 24));
         contenu.setAlignment(Pos.TOP_CENTER);
-        ScrollPane defilement = new ScrollPane(contenu);
-        defilementConnexion = defilement;
-        defilement.setId("connexion-defilement");
-        defilement.getStyleClass().add("connexion-scroll");
-        defilement.setFitToWidth(true);
-        defilement.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        contenu.minHeightProperty().bind(defilement.heightProperty().subtract(4));
-        // Les conseils restent derrière le formulaire, et ne capturent jamais la souris.
-        ConseilsFlottantsConnexion conseils = new ConseilsFlottantsConnexion();
-        getChildren().addAll(conseils, defilement);
+        // Ajuster le contenu entier plutôt que masquer une barre et couper les actions.
+        getChildren().add(new DecorCodingConnexion(mascottes));
+        getChildren().add(new ConteneurConnexionAjuste(contenu));
+        // Pied fixe, indépendant du formulaire et de son ajustement à la fenêtre.
+        getChildren().add(version);
         rechercher.run();
         setAlignment(Pos.CENTER);
 
@@ -776,22 +749,9 @@ public class VueConnexionServeur extends StackPane {
     }
 
     private void rendreEtatVisible() {
-        if (defilementConnexion == null || bandeauEtat.getScene() == null) {
-            return;
-        }
-        javafx.scene.Node contenu = defilementConnexion.getContent();
-        if (contenu == null || contenu.getScene() == null) {
-            return;
-        }
-        double hauteurContenu = contenu.getBoundsInLocal().getHeight();
-        double hauteurVisible = defilementConnexion.getViewportBounds().getHeight();
-        double defilable = hauteurContenu - hauteurVisible;
-        if (defilable <= 0) {
-            return;
-        }
-        double hautBandeau = bandeauEtat.localToScene(0, 0).getY()
-                - contenu.localToScene(0, 0).getY();
-        defilementConnexion.setVvalue(Math.max(0, Math.min(1, (hautBandeau - 16) / defilable)));
+        // Un nouveau message peut modifier la hauteur : recalculer l’ajustement.
+        requestLayout();
+        if (bandeauEtat.getParent() != null) bandeauEtat.getParent().requestLayout();
     }
 
     /** Écran d'accueil du rôle : c'est le seul endroit où le rôle choisit une destination. */
@@ -799,7 +759,7 @@ public class VueConnexionServeur extends StackPane {
         return switch (role) {
             case ENSEIGNANT -> Router.RESULTATS;
             case ADMINISTRATEUR -> Router.COMPTES;
-            default -> Router.PARCOURS;
+            default -> Router.TABLEAU_BORD;
         };
     }
 
@@ -832,7 +792,11 @@ public class VueConnexionServeur extends StackPane {
         char[] secret = motDePasse.getText().toCharArray();
         if (identifiant == null || identifiant.isBlank() || secret.length == 0) {
             java.util.Arrays.fill(secret, '\0');
-            etat.setText("Saisissez votre adresse e-mail et votre mot de passe.");
+            if (identifiant == null || identifiant.isBlank()) {
+                etat.setText("Saisissez votre adresse e-mail."); email.requestFocus();
+            } else {
+                etat.setText("Saisissez votre mot de passe."); motDePasse.requestFocus();
+            }
             return;
         }
         motDePasse.clear();
@@ -868,6 +832,7 @@ public class VueConnexionServeur extends StackPane {
                 java.util.Arrays.fill(secret, '\0');
             }
         }, demande -> {
+            mascottes.reagirAuthentification(true);
             if (demande.sessionDirecte() != null) {
                 terminerConnexion(demande.sessionDirecte());
                 return;
@@ -881,12 +846,15 @@ public class VueConnexionServeur extends StackPane {
             portChallenge = demande.port();
             identifiantChallenge = demande.challenge().identifiant();
             attenteCodeConnexion = true;
+            prochainCodeConnexion=java.time.Instant.now().plusSeconds(60);
+            renvoyerConnexion.setVisible(true);renvoyerConnexion.setManaged(true);renvoyerConnexion.setDisable(true);
+            delaiCodeConnexion.playFromStart();
             codeConnexion.setVisible(true);
             codeConnexion.setManaged(true);
             etiquetteCodeConnexion.setVisible(true);
             etiquetteCodeConnexion.setManaged(true);
             connecter.setText("Valider le code");
-            inscription.setText("Annuler");
+            inscription.setText("Changer d’adresse / Annuler");
             inscription.setVisible(true);
             inscription.setManaged(true);
             oublierAppareil.setVisible(false);
@@ -902,11 +870,43 @@ public class VueConnexionServeur extends StackPane {
             codeConnexion.requestFocus();
         }, erreur -> {
             definirChampsActifs(true);
+            signalerRefusIdentifiants(erreur);
             etat.setText(erreur instanceof ClientReseau.ErreurReseau
                     || erreur instanceof ClientAuthentificationHttps.ErreurAuthentification
                     ? erreur.getMessage()
                     : "Connexion impossible : " + erreur.getMessage());
             email.requestFocus();
+        });
+    }
+
+    private void renvoyerCodeConnexion() {
+        if(!attenteCodeConnexion || connecter.isDisabled() || java.time.Instant.now().isBefore(prochainCodeConnexion))return;
+        String identifiant=email.getText().strip();
+        Dialog<ButtonType> verification=new Dialog<>();
+        verification.initOwner(getScene().getWindow());verification.setTitle("Confirmer le renvoi du code");
+        verification.setHeaderText("Pour votre sécurité, confirmez votre mot de passe.");
+        PasswordField motDePasseRenvoi=new PasswordField();motDePasseRenvoi.setAccessibleText("Mot de passe pour renvoyer le code de connexion");
+        verification.getDialogPane().setContent(ChampSecret.envelopper(motDePasseRenvoi));
+        verification.getDialogPane().getButtonTypes().addAll(ButtonType.OK,ButtonType.CANCEL);
+        verification.getDialogPane().lookupButton(ButtonType.OK).disableProperty().bind(motDePasseRenvoi.textProperty().isEmpty());
+        Dialogue.appliquerTheme(verification.getDialogPane(),getScene().getWindow());
+        if(verification.showAndWait().filter(ButtonType.OK::equals).isEmpty()){motDePasseRenvoi.clear();return;}
+        char[] secret=motDePasseRenvoi.getText().toCharArray();motDePasseRenvoi.clear();
+        String hote=hoteServeur;int port=portChallenge;
+        connecter.setDisable(true);inscription.setDisable(true);codeConnexion.setDisable(true);renvoyerConnexion.setDisable(true);
+        etat.setText("Envoi d’un nouveau code de connexion à "+identifiant.replaceFirst("(^.).*(@.*$)","$1***$2")+"…");
+        TaskRunner.run(() -> {
+            try {return ClientAuthentificationHttps.demanderCodeConnexion(hote,port,identifiant,secret);}
+            finally {java.util.Arrays.fill(secret,'\0');}
+        },challenge -> {
+            identifiantChallenge=challenge.identifiant();
+            prochainCodeConnexion=java.time.Instant.now().plusSeconds(60);
+            connecter.setDisable(false);inscription.setDisable(false);codeConnexion.setDisable(false);codeConnexion.clear();
+            etat.setText(challenge.message()+" Utilisez le dernier code de connexion reçu (six chiffres), pas le PIN d’activation.");codeConnexion.requestFocus();
+        },erreur -> {
+            prochainCodeConnexion=java.time.Instant.now().plusSeconds(60);
+            connecter.setDisable(false);inscription.setDisable(false);codeConnexion.setDisable(false);
+            etat.setText("Nouvel envoi non confirmé. Le précédent code peut ne plus être valable. Patientez avant de réessayer ou changez d’adresse. "+erreur.getMessage());codeConnexion.requestFocus();
         });
     }
 
@@ -930,8 +930,10 @@ public class VueConnexionServeur extends StackPane {
                     identifiantChallenge, code.strip(), memoriser, IdentitePoste.libelle());
             return preparerSession(session, hoteServeur, true);
         }, session -> {
+            mascottes.reagirAuthentification(true);
             terminerConnexion(session);
         }, erreur -> {
+            signalerRefusIdentifiants(erreur);
             inscription.setDisable(false);
             memoriserAppareil.setDisable(false);
             oublierAppareil.setDisable(false);
@@ -955,6 +957,12 @@ public class VueConnexionServeur extends StackPane {
                     : "Connexion impossible : " + erreur.getMessage());
             codeConnexion.requestFocus();
         });
+    }
+
+    private void signalerRefusIdentifiants(Throwable erreur){
+        // Une panne réseau, une erreur TLS ou serveur ne signifie pas « mauvais mot de passe ».
+        if(erreur instanceof ClientAuthentificationHttps.ErreurAuthentification refus && refus.codeHttp()==401)
+            mascottes.reagirAuthentification(false);
     }
 
     /** Le code a été consommé : une nouvelle authentification est nécessaire. */
@@ -989,6 +997,7 @@ public class VueConnexionServeur extends StackPane {
     }
 
     private void terminerConnexion(ClientAuthentificationHttps session) {
+        delaiCodeConnexion.stop();
         session.appareilConfiance().ifPresent(confiance -> MemoireAppareilConfiance.ecrire(
                 session.compte().email(), role, confiance.jeton(), confiance.expireLe()));
         Reseau.installerAuthentification(session);
@@ -1031,51 +1040,115 @@ public class VueConnexionServeur extends StackPane {
     }
 
     private void saisirCodeReinitialisation(String adresse, String identifiant) {
-        javafx.scene.control.Dialog<java.util.List<String>> dialogue = new javafx.scene.control.Dialog<>();
+        javafx.scene.control.Dialog<Void> dialogue = new javafx.scene.control.Dialog<>();
         if (getScene() != null && getScene().getWindow() != null) dialogue.initOwner(getScene().getWindow());
-        dialogue.setTitle("Nouveau mot de passe");
-        dialogue.setHeaderText("Code reçu par e-mail pour " + identifiant);
+        dialogue.setTitle("Réinitialiser mon mot de passe");
+        String destination = identifiant.replaceFirst("(^.).*(@.*$)", "$1***$2");
+        dialogue.setHeaderText("Code de réinitialisation envoyé à " + destination);
         TextField code = new TextField(); code.setPromptText("Code à 8 chiffres");
+        code.setAccessibleText("Code de réinitialisation du mot de passe, huit chiffres, valable dix minutes");
         PasswordField secret = new PasswordField(); secret.setPromptText("Nouveau mot de passe");
+        secret.setAccessibleText("Nouveau mot de passe");
         PasswordField confirmation = new PasswordField(); confirmation.setPromptText("Confirmer le mot de passe");
-        var contenu = new VBox(8, new Label("Vérifiez aussi les indésirables. Aucun code ? Vérifiez le SMTP sur PC1."),
-                new Label("Code (valable 10 minutes)"), code,
-                new Label("Nouveau mot de passe (12 caractères minimum)"), secret,
-                new Label("Confirmation"), confirmation);
-        dialogue.getDialogPane().setContent(contenu);
-        var valider = new javafx.scene.control.ButtonType("Modifier", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
-        dialogue.getDialogPane().getButtonTypes().addAll(valider, javafx.scene.control.ButtonType.CANCEL);
-        dialogue.setResultConverter(b -> b == valider
-                ? java.util.List.of(code.getText(), secret.getText(), confirmation.getText()) : null);
-        var resultat = dialogue.showAndWait();
-        secret.clear(); confirmation.clear(); code.clear();
-        if (resultat.isEmpty()) return;
-        String valeur = resultat.get().get(1);
-        if (!resultat.get().get(0).matches("[0-9]{8}") || !valeur.equals(resultat.get().get(2))
-                || valeur.codePointCount(0, valeur.length()) < 12
-                || valeur.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
-            etat.setText("Code à 8 chiffres et mots de passe identiques de 12 caractères minimum (72 octets maximum) requis. Vous pouvez saisir le code à nouveau.");
-            return;
-        }
-        char[] nouveau = valeur.toCharArray();
-        String codeSaisi = resultat.get().get(0);
-        definirChampsActifs(false);
-        etat.setText("Modification du mot de passe…");
-        TaskRunner.run(() -> {
-            try {
-                String hote = ClientReseau.choisirHote(adresse, IdentitePoste.port());
-                ClientAuthentificationHttps.confirmerReinitialisation(hote, portHttpsPour(hote), identifiant, codeSaisi, nouveau);
-                return true;
-            } finally { java.util.Arrays.fill(nouveau, '\0'); }
-        }, ok -> {
-            definirChampsActifs(true);
-            MemoireAppareilConfiance.oublier(identifiant, role);
-            motDePasse.clear();
-            etat.setText("Mot de passe modifié. Connectez-vous avec le nouveau mot de passe et le code de connexion.");
-        }, erreur -> {
-            definirChampsActifs(true);
-            etat.setText("Modification non confirmée. Vérifiez le code et son expiration, puis réessayez : " + erreur.getMessage());
+        confirmation.setAccessibleText("Confirmation du nouveau mot de passe");
+        Label message = new Label("Utilisez le code de réinitialisation, valable 10 minutes. Ce n’est ni le PIN d’activation ni le code de connexion.");
+        message.setWrapText(true);
+        message.setFocusTraversable(true);
+        Label exigences = new Label("Au moins 12 caractères. Évitez un mot de passe déjà utilisé.");
+        exigences.setWrapText(true);
+        secret.textProperty().addListener((o, avant, texte) -> {
+            int caracteres = texte.codePointCount(0, texte.length());
+            exigences.setText(caracteres + " caractère(s) sur 12 minimum. "
+                    + (texte.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72
+                    ? "Trop long : certains caractères accentués ou symboles occupent plus de place. Raccourcissez le mot de passe."
+                    : "La confirmation doit être identique."));
         });
+        var contenu = new VBox(10, message, new Label("Code reçu par e-mail"), code,
+                new Label("Nouveau mot de passe"), ChampSecret.envelopper(secret), exigences,
+                new Label("Confirmation"), ChampSecret.envelopper(confirmation));
+        dialogue.getDialogPane().setContent(contenu);
+        var validerType = new javafx.scene.control.ButtonType("Modifier le mot de passe", javafx.scene.control.ButtonBar.ButtonData.OTHER);
+        var renvoyerType = new javafx.scene.control.ButtonType("Renvoyer le code", javafx.scene.control.ButtonBar.ButtonData.OTHER);
+        dialogue.getDialogPane().getButtonTypes().addAll(validerType, renvoyerType, javafx.scene.control.ButtonType.CANCEL);
+        Dialogue.appliquerTheme(dialogue.getDialogPane(), getScene() == null ? null : getScene().getWindow());
+        Button valider = (Button) dialogue.getDialogPane().lookupButton(validerType);
+        Button renvoyer = (Button) dialogue.getDialogPane().lookupButton(renvoyerType);
+        boolean[] occupe = {false};
+        int[] attente = {0};
+        javafx.animation.Timeline delai = new javafx.animation.Timeline(new javafx.animation.KeyFrame(
+                javafx.util.Duration.seconds(1), e -> {
+                    if (attente[0] > 0) attente[0]--;
+                    renvoyer.setText(attente[0] > 0 ? "Renvoyer dans " + attente[0] + " s" : "Renvoyer le code");
+                    renvoyer.setDisable(occupe[0] || attente[0] > 0);
+                }));
+        delai.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        Runnable reactiver = () -> {
+            occupe[0] = false;
+            contenu.setDisable(false); valider.setDisable(false);
+            renvoyer.setDisable(attente[0] > 0);
+        };
+        dialogue.setOnCloseRequest(e -> { if (occupe[0]) e.consume(); });
+        dialogue.setOnHidden(e -> { delai.stop(); secret.clear(); confirmation.clear(); code.clear(); });
+        renvoyer.addEventFilter(javafx.event.ActionEvent.ACTION, e -> {
+            e.consume();
+            if (occupe[0] || attente[0] > 0) return;
+            occupe[0] = true; contenu.setDisable(true); valider.setDisable(true); renvoyer.setDisable(true);
+            message.setText("Demande d’un nouveau code pour " + destination + "… Veuillez patienter.");
+            TaskRunner.run(() -> {
+                String hote = ClientReseau.choisirHote(adresse, IdentitePoste.port());
+                ClientAuthentificationHttps.demanderReinitialisation(hote, portHttpsPour(hote), identifiant);
+                return true;
+            }, ok -> {
+                attente[0] = 60; delai.playFromStart(); reactiver.run();
+                message.setText("Si le compte est éligible, un nouveau code a été envoyé à " + destination
+                        + ". Utilisez le dernier reçu, valable 10 minutes. Vérifiez les indésirables.");
+                code.clear(); code.requestFocus();
+            }, erreur -> {
+                reactiver.run();
+                message.setText("Nouvel envoi non confirmé. Votre saisie est conservée. Réessayez ou demandez de l’aide au responsable de la plateforme. " + erreur.getMessage());
+            });
+        });
+        valider.addEventFilter(javafx.event.ActionEvent.ACTION, e -> {
+            e.consume();
+            if (occupe[0]) return;
+            if (!code.getText().strip().matches("[0-9]{8}")) {
+                message.setText("Code attendu : exactement 8 chiffres. Vous pouvez coller le code reçu."); code.requestFocus(); return;
+            }
+            String valeur = secret.getText();
+            if (valeur.codePointCount(0, valeur.length()) < 12) {
+                message.setText("Le nouveau mot de passe doit contenir au moins 12 caractères."); secret.requestFocus(); return;
+            }
+            if (valeur.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+                message.setText("Mot de passe trop long : raccourcissez-le, notamment s’il contient beaucoup de symboles."); secret.requestFocus(); return;
+            }
+            if (!valeur.equals(confirmation.getText())) {
+                message.setText("La confirmation ne correspond pas au nouveau mot de passe."); confirmation.requestFocus(); return;
+            }
+            char[] nouveau = valeur.toCharArray();
+            String codeSaisi = code.getText().strip();
+            occupe[0] = true; contenu.setDisable(true); valider.setDisable(true); renvoyer.setDisable(true);
+            message.setText("Modification du mot de passe en cours…");
+            TaskRunner.run(() -> {
+                try {
+                    String hote = ClientReseau.choisirHote(adresse, IdentitePoste.port());
+                    ClientAuthentificationHttps.confirmerReinitialisation(hote, portHttpsPour(hote), identifiant, codeSaisi, nouveau);
+                    return true;
+                } finally { java.util.Arrays.fill(nouveau, '\0'); }
+            }, ok -> {
+                occupe[0] = false;
+                MemoireAppareilConfiance.oublier(identifiant, role);
+                email.setText(identifiant); motDePasse.clear(); memoriserAppareil.setSelected(false);
+                dialogue.close();
+                etat.setText("Mot de passe modifié. Connectez-vous avec le nouveau mot de passe.");
+                motDePasse.requestFocus();
+            }, erreur -> {
+                reactiver.run();
+                message.setText("Modification non confirmée. Vérifiez le code et son expiration ou demandez un nouveau code. Vos champs sont conservés. " + erreur.getMessage());
+                code.requestFocus();
+            });
+        });
+        dialogue.setOnShown(e -> code.requestFocus());
+        dialogue.showAndWait();
     }
 
     private void oublierAppareilConfiance() {
@@ -1143,10 +1216,11 @@ public class VueConnexionServeur extends StackPane {
             etat.setText("Attendez la détection de la plateforme, cliquez sur Réessayer ou utilisez les options avancées.");
             return;
         }
-        String emailSaisi = email.getText();
+        String emailSaisi = email.getText().strip();
         String pin = codeInvitation.getText().strip();
         if (emailSaisi.isBlank() || !pin.matches("[0-9]{8}")) {
-            etat.setText("Saisissez votre e-mail et le PIN d'activation à 8 chiffres reçu après acceptation.");
+            etat.setText("Saisissez votre e-mail et le PIN d'activation à 8 chiffres reçu après acceptation. Ce n’est pas le code de connexion à 6 chiffres.");
+            if(emailSaisi.isBlank())email.requestFocus();else codeInvitation.requestFocus();
             return;
         }
         definirChampsActifs(false);
@@ -1165,8 +1239,8 @@ public class VueConnexionServeur extends StackPane {
             motDePasse.requestFocus();
         }, erreur -> {
             definirChampsActifs(true);
-            codeInvitation.clear();
-            etat.setText(erreur.getMessage());
+            etat.setText("Activation non confirmée : "+erreur.getMessage()+" Vérifiez l’adresse et le PIN à 8 chiffres. S’il a expiré, demandez un nouveau PIN à l’administrateur ; seul le dernier reçu est utilisable.");
+            codeInvitation.requestFocus();
         });
     }
 
@@ -1241,10 +1315,10 @@ public class VueConnexionServeur extends StackPane {
     }
 
     private void actualiserModeInscription() {
-        titreFormulaire.setText(modeInscription ? "Créer un compte"
+        titreFormulaire.setText(modeInscription ? "Demander un compte " + role.label().toLowerCase(java.util.Locale.FRENCH)
                 : modeActivation ? "Activer mon compte" : "Connexion");
-        sousTitreFormulaire.setText(modeInscription ? "Rejoignez votre espace d'apprentissage."
-                : modeActivation ? "Activez votre compte avec le PIN reçu par e-mail."
+        sousTitreFormulaire.setText(modeInscription ? "Demande → acceptation → activation par e-mail. L’accès à une formation se demande ensuite."
+                : modeActivation ? "Après acceptation, utilisez le dernier PIN à 8 chiffres (valable 48 h). PIN absent ou expiré ? Demandez son renvoi à l’administrateur. Le code de connexion à 6 chiffres est une autre étape."
                 : "Retrouvez votre espace d'apprentissage.");
         inscription.setVisible(role != Session.Role.ADMINISTRATEUR || attenteCodeConnexion || modeActivation);
         inscription.setManaged(inscription.isVisible());
@@ -1272,6 +1346,9 @@ public class VueConnexionServeur extends StackPane {
         etiquetteCodeConnexion.setManaged(attenteCodeConnexion && !modeInscription);
         codeConnexion.setVisible(attenteCodeConnexion && !modeInscription);
         codeConnexion.setManaged(attenteCodeConnexion && !modeInscription);
+        renvoyerConnexion.setVisible(attenteCodeConnexion && !modeInscription && !modeActivation);
+        renvoyerConnexion.setManaged(renvoyerConnexion.isVisible());
+        if (!attenteCodeConnexion) delaiCodeConnexion.stop();
         boolean connexionCompte = !modeActivation && !modeInscription;
         memoriserAppareil.setVisible(connexionCompte);
         memoriserAppareil.setManaged(connexionCompte);
@@ -1281,15 +1358,14 @@ public class VueConnexionServeur extends StackPane {
         motDePasseOublie.setManaged(motDePasseOublie.isVisible());
         inscription.setText(modeActivation ? "Retour à la connexion" : modeInscription ? "J'ai déjà un compte" : "Créer un compte");
         if (attenteCodeConnexion) {
-            inscription.setText("Annuler");
+            inscription.setText("Changer d’adresse / Annuler");
         }
         connecter.setText(modeActivation ? "Activer mon compte" : modeInscription ? "Envoyer ma demande"
                 : attenteCodeConnexion ? "Valider le code" : "Se connecter");
         connecter.setDefaultButton(true);
         etat.setText(modeActivation ? "Après acceptation : saisissez votre e-mail et le PIN reçu (48 heures)." : modeInscription
                 ? "Votre demande sera traitée selon la politique du serveur : pré-acceptation possible pour certains apprenants, sinon décision d'un administrateur."
-                : "version " + fr.ihm2026.core.Config.VERSION + " · poste " + IdentitePoste.nom()
-                        + " · rôle fixé : " + role.label());
+                : "Rôle du poste : " + role.label());
     }
 
     private void definirChampsActifs(boolean actifs) {

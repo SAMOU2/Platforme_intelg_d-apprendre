@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#faf6f9">
+  <title>Mon espace · Plateforme d’apprentissage</title>
+  <link rel="manifest" href="/mobile/manifest.webmanifest">
+  <link rel="icon" href="/mobile/icon.svg">
+  <link rel="stylesheet" href="/mobile/style.css">
+  <script type="module" src="/mobile/app.js"></script>
+</head>
+<body>
+  <header class="marque"><a href="/mobile/" aria-label="Plateforme d’apprentissage, connexion"><img src="/mobile/icon.svg" alt="" width="36" height="36"><span>Apprendre<span class="marque-detail">Plateforme d’apprentissage</span></span></a><span class="securite"><span class="point"></span>Connexion HTTPS</span></header>
+  <main>
+    <details class="apparence">
+      <summary>Apparence</summary>
+      <div class="reglages-apparence">
+        <label for="couleur-interface">Votre couleur</label>
+        <input id="couleur-interface" type="color" value="#78385f" aria-describedby="aide-couleur">
+        <button id="retablir-couleur" class="bouton-secondaire" type="button">Rétablir le prune</button>
+        <p id="aide-couleur">Choisissez une couleur. Les contrastes sont ajustés automatiquement. Ce choix reste sur ce navigateur.</p>
+        <p id="etat-couleur" role="status" aria-live="polite"></p>
+      </div>
+    </details>
+    <div id="etat" class="notification" role="status" aria-live="polite" aria-atomic="true"></div>
+    <section id="connexion" class="connexion-layout" aria-labelledby="titre-connexion">
+      <aside class="connexion-presentation">
+        <span class="surtitre">VOTRE ESPACE, PARTOUT</span>
+        <h1>La suite de votre parcours commence ici.</h1>
+        <p>Retrouvez vos cours, poursuivez vos exercices et gardez le lien avec votre formation.</p>
+        <div class="illustration-code" aria-hidden="true"><span>&lt;</span><div class="code-feuille"><i></i><i></i><i></i><i></i></div><span>/&gt;</span></div>
+        <div class="connexion-promesse"><span class="promesse-icone">↗</span><p><strong>Du poste au téléphone</strong><br>Vos réponses enregistrées restent sur PC1.</p></div>
+      </aside>
+      <div class="carte-connexion">
+        <span class="surtitre">BIENVENUE</span>
+        <h2 id="titre-connexion">Heureux de vous retrouver.</h2>
+        <p class="texte-secondaire">Connectez-vous pour accéder à votre espace personnel.</p>
+        <p id="role" class="role-connexion"></p>
+        <form id="identifiants">
+          <label for="email">Adresse e-mail</label><input id="email" type="email" autocomplete="username" placeholder="vous@exemple.fr" required maxlength="254">
+          <label for="secret">Mot de passe</label><input id="secret" type="password" autocomplete="current-password" placeholder="Votre mot de passe" required>
+          <p class="aide-champ">Un code de vérification vous sera envoyé par e-mail.</p>
+          <button class="bouton-principal" type="submit">Accéder à mon espace <span aria-hidden="true">→</span></button>
+        </form>
+        <form id="verification" hidden>
+          <label for="code">Code de vérification</label><input id="code" class="champ-code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" placeholder="000000" required maxlength="6">
+          <p class="aide-champ">Saisissez les six chiffres reçus par e-mail. Ne partagez jamais ce code.</p>
+          <button class="bouton-principal" type="submit">Confirmer ma connexion <span aria-hidden="true">→</span></button>
+          <button id="annuler" class="bouton-texte" type="button">Revenir à la connexion</button>
+        </form>
+        <div class="actions-auth" id="actions-auth">
+          <label class="confiance-mobile"><input id="faire-confiance" type="checkbox" aria-describedby="aide-confiance"><span>Faire confiance à ce téléphone pendant 2 jours</span></label>
+          <p id="aide-confiance" class="aide-champ">Sur votre téléphone personnel uniquement. Le mot de passe reste demandé ; le code e-mail peut être évité pendant 48 h.</p>
+          <button id="oublier-telephone" class="bouton-texte" type="button">Oublier ce téléphone</button>
+          <button id="ouvrir-activation" class="bouton-texte" type="button">Activer avec mon PIN</button>
+          <button id="ouvrir-recuperation" class="bouton-texte" type="button">Mot de passe oublié ?</button>
+        </div>
+        <section id="gestion-compte" hidden aria-label="Gestion du compte">
+          <form id="activer" hidden>
+            <h3>Activer mon compte</h3><p class="aide-champ">Après acceptation, utilisez le dernier PIN à 8 chiffres reçu par e-mail. PIN absent ou expiré : demandez son renvoi à l’administration.</p>
+            <label for="activation-email">E-mail du compte à activer</label><input id="activation-email" type="email" autocomplete="email" maxlength="254" required>
+            <label for="activation-role">Rôle du compte</label><select id="activation-role"><option value="APPRENANT">Apprenant</option><option value="ENSEIGNANT">Enseignant</option><option value="ADMINISTRATEUR">Administrateur</option></select>
+            <label for="activation-pin">PIN d’activation</label><input id="activation-pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required>
+            <button class="bouton-principal">Activer mon compte</button>
+          </form>
+          <form id="recuperer" hidden>
+            <h3>Retrouver mon accès</h3><p class="aide-champ">Si votre compte est éligible, un code de récupération sera envoyé par e-mail.</p>
+            <label for="recuperation-email">E-mail du compte à récupérer</label><input id="recuperation-email" type="email" autocomplete="email" maxlength="254" required>
+            <button class="bouton-principal">Demander un code de récupération</button>
+          </form>
+          <button id="code-deja-recu" type="button" class="bouton-texte" hidden>J’ai déjà mon code de récupération</button>
+          <form id="reinitialiser" hidden>
+            <h3>Définir un nouveau mot de passe</h3>
+            <label for="reset-email">E-mail du compte</label><input id="reset-email" type="email" autocomplete="email" maxlength="254" required>
+            <label for="reset-code">Code de récupération à 8 chiffres</label><input id="reset-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required>
+            <label for="reset-secret">Nouveau mot de passe</label><input id="reset-secret" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+            <label for="reset-confirmation">Confirmer le nouveau mot de passe</label><input id="reset-confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+            <button class="bouton-principal">Enregistrer mon nouveau mot de passe</button>
+          </form>
+          <button id="retour-auth" class="bouton-texte" type="button">Retour à la connexion</button>
+        </section>
+      </div>
+    </section>
+    <section id="espace" class="application" hidden>
+      <header class="entete-espace"><div class="identite"><span id="avatar" class="avatar" aria-hidden="true"></span><div><span class="surtitre">ESPACE PERSONNEL</span><h1 id="bienvenue"></h1></div></div><button id="sortir" class="bouton-secondaire">Déconnexion</button></header>
+      <nav id="navigation" class="navigation" aria-label="Navigation principale"></nav>
+      <div id="squelette" class="squelette" hidden aria-hidden="true">
+        <div class="squelette-hero"><span class="squelette-bloc squelette-court"></span><span class="squelette-bloc squelette-titre"></span><span class="squelette-bloc"></span></div>
+        <div class="squelette-grille">
+          <div class="squelette-carte"><span class="squelette-bloc squelette-icone"></span><span class="squelette-bloc squelette-court"></span><span class="squelette-bloc"></span></div>
+          <div class="squelette-carte"><span class="squelette-bloc squelette-icone"></span><span class="squelette-bloc squelette-court"></span><span class="squelette-bloc"></span></div>
+          <div class="squelette-carte"><span class="squelette-bloc squelette-icone"></span><span class="squelette-bloc squelette-court"></span><span class="squelette-bloc"></span></div>
+        </div>
+        <div class="squelette-carte"><span class="squelette-bloc squelette-titre"></span><span class="squelette-bloc"></span><span class="squelette-bloc"></span><span class="squelette-bloc squelette-court"></span></div>
+      </div>
+      <article id="lecture" class="lecture" aria-label="Contenu de votre espace" tabindex="-1"></article>
+    </section>
+  </main>
+  <footer><span class="point"></span> Hébergé sur PC1 <span>·</span> Vos données restent sur la plateforme. Une connexion au serveur est nécessaire.</footer>
+</body>
+</html>

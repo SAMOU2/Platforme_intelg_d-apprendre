@@ -14,12 +14,12 @@ CSS = ROOT / 'src/main/resources/fr/ihm2026/css/app.css'
 class AmeliorationUxTest(unittest.TestCase):
     def test_connexion_affiche_etat_pres_action_principale(self):
         source = (JAVA / 'ui/commun/VueConnexionServeur.java').read_text()
-        self.assertIn('memoriserAppareil, ligne, bandeauEtat, actionsCompte, aide', source)
+        self.assertIn('confiance, ligne, bandeauEtat, actionsCompte', source)
         self.assertNotIn('actionsCompte, etat, aide', source)
         for attendu in [
                 'connexion-bandeau-etat', 'ProgressIndicator', 'etat-formulaire',
                 'etat-symbole', 'indicateur-chargement', 'rendreEtatVisible',
-                'nature + " : " + texte', 'defilementConnexion = defilement']:
+                'nature + " : " + texte', 'new ConteneurConnexionAjuste(contenu)']:
             self.assertIn(attendu, source)
         for symbole in ['"↻"', '"✓"', '"⚠"', '"✕"', '"ℹ"']:
             self.assertIn(symbole, source)

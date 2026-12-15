@@ -26,6 +26,10 @@ class RouterAuthorizationTest {
     void inscriptionEtAtelierReservesAuxApprenants() {
         // L'apprenant choisit lui-même son enseignant, puis enchaîne cours → exercices → test
         // dans une seule fenêtre : les deux écrans lui appartiennent.
+        assertTrue(Router.autorise(Session.Role.APPRENANT, Router.BANQUE_EXERCICES));
+        assertFalse(Router.autorise(Session.Role.ENSEIGNANT, Router.BANQUE_EXERCICES));
+        assertFalse(Router.autorise(Session.Role.ADMINISTRATEUR, Router.BANQUE_EXERCICES));
+        assertFalse(Router.autorise(null, Router.BANQUE_EXERCICES));
         assertTrue(Router.autorise(Session.Role.APPRENANT, Router.OFFRES));
         assertTrue(Router.autorise(Session.Role.APPRENANT, Router.ATELIER));
         assertFalse(Router.autorise(Session.Role.ENSEIGNANT, Router.OFFRES));

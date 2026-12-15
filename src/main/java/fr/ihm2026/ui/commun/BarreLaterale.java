@@ -86,12 +86,13 @@ public class BarreLaterale extends VBox {
         switch (role) {
             case APPRENANT -> {
                 getChildren().add(entete("Apprendre"));
+                getChildren().add(entree("Tableau de bord", Router.TABLEAU_BORD, ICONE_BORD, "nav-bord"));
                 getChildren().add(entree("Parcours", Router.PARCOURS, ICONE_PARCOURS, "nav-parcours"));
+                getChildren().add(entree("Exercices", Router.BANQUE_EXERCICES, ICONE_RESULTATS, "nav-exercices"));
                 getChildren().add(entree("Enseignants et inscription", Router.OFFRES, ICONE_OFFRES,
                         "nav-offres"));
                 getChildren().add(entree("Mes copies et décisions", Router.RESULTAT, ICONE_RESULTATS,
                         "nav-resultats"));
-                getChildren().add(entree("Tableau de bord", Router.TABLEAU_BORD, ICONE_BORD, "nav-bord"));
                 getChildren().addAll(entete("Parcours"), sectionParcours);
                 for (Session.Langage langage : Session.Langage.values()) {
                     sectionParcours.getChildren().add(ligneParcours(langage));
@@ -138,7 +139,10 @@ public class BarreLaterale extends VBox {
         libelles.add(texte);
         ligne.getChildren().addAll(tuile, texte);
         Button bouton = boutonNavigation(libelle, ligne);
-        bouton.setOnAction(e -> router.go(route));
+        bouton.setOnAction(e -> {
+            // Un clic répété sur la destination active ne détruit pas la vue et ses saisies.
+            if (!route.equals(router.current())) router.go(route);
+        });
         lignes.put(route, bouton);
         return bouton;
     }
@@ -169,9 +173,10 @@ public class BarreLaterale extends VBox {
         Button bouton = boutonNavigation("Parcours " + langage.label(), ligne);
         bouton.setOnAction(e -> {
             if (Session.langage() != langage) {
+                if (!router.peutQuitterVue()) return;
                 Session.setLangage(langage);
                 String route = router.current();
-                router.go(route == null ? Router.PARCOURS : route);
+                router.go(role == Session.Role.APPRENANT ? Router.PARCOURS : Router.CONDITIONS);
             }
         });
         lignes.put("parcours:" + langage.code(), bouton);
@@ -222,6 +227,7 @@ public class BarreLaterale extends VBox {
         sortie.setAccessibleText("Se déconnecter de la plateforme");
         sortie.setTooltip(new javafx.scene.control.Tooltip("Quitter la session"));
         sortie.setOnAction(e -> {
+            if (!router.peutQuitterVue()) return;
             fr.ihm2026.reseau.Reseau.deconnecter();
             router.go(Router.RESEAU);
         });

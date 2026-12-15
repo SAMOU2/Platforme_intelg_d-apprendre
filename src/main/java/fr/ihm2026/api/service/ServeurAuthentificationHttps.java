@@ -36,6 +36,7 @@ public final class ServeurAuthentificationHttps implements AutoCloseable {
         serveur = ouvrirPort(port);
         serveur.setHttpsConfigurator(new HttpsConfigurator(tls));
         serveur.createContext("/api/", new AuthentificationApiHttps(authentification, comptes));
+        serveur.createContext("/mobile/", new PortailMobileHttps());
         executants = Executors.newFixedThreadPool(8);
         serveur.setExecutor(executants);
         serveur.start();

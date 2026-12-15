@@ -15,6 +15,9 @@ import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.TitledPane;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -311,12 +314,15 @@ public class ComptesView extends BorderPane {
 
         Button actualiser = new Button("Actualiser");
         actualiser.setOnAction(e -> actualiserComptes());
-        Button audit = new Button("Journal d'audit");
-        audit.setOnAction(e -> Dialogue.info(getScene().getWindow(), "Journal d'audit",
+        Button journal=new Button("Journal des actions serveur");
+        journal.setOnAction(e->{javafx.scene.control.Dialog<ButtonType> dialogue=new javafx.scene.control.Dialog<>();dialogue.initOwner(fenetre());dialogue.setTitle("Journal des comptes et actions serveur");
+            dialogue.getDialogPane().setContent(new JournalComptesView());dialogue.getDialogPane().setPrefSize(950,650);dialogue.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);Dialogue.appliquerTheme(dialogue.getDialogPane(),fenetre());dialogue.setResizable(true);dialogue.showAndWait();});
+        Button audit = new Button("Diagnostic IA");
+        audit.setOnAction(e -> Dialogue.info(getScene().getWindow(), "Diagnostic IA de cette session",
                 journalTexte()));
 
         FlowPane barre = new FlowPane(8, 8, creer, genererInvitation, accepter, refuser,
-                accepterLot, refuserLot, supprimerLot, activer, desactiver, actualiser, audit);
+                accepterLot, refuserLot, activer, desactiver, actualiser, journal, audit);
         barre.getStyleClass().add("barre-actions");
 
         resumeInscriptions.getStyleClass().add("texte-secondaire");
@@ -324,8 +330,16 @@ public class ComptesView extends BorderPane {
         Label note = new Label("Les comptes en attente ne peuvent pas se connecter. Le bot ne pré-accepte que des apprenants ; les cas particuliers se valident ici. Toute décision est journalisée.");
         note.getStyleClass().add("texte-secondaire");
         note.setWrapText(true);
+        Label danger = new Label("Privilégiez Désactiver : les notes et contenus restent conservés. La suppression définitive est réservée aux comptes sans historique pédagogique ; elle est refusée sinon pour tout le lot.");
+        danger.setWrapText(true);
+        TitledPane suppressions = new TitledPane("Zone sensible — suppression des comptes cochés", new VBox(10, danger, supprimerLot));
+        suppressions.setExpanded(false);
+        Button transfert=new Button("Transférer un professeur…"),archiver=new Button("Archiver un compte…"),restaurer=new Button("Restaurer une archive…");
+        transfert.setOnAction(e->conserverSelection("transfert"));archiver.setOnAction(e->conserverSelection("archiver"));restaurer.setOnAction(e->conserverSelection("restaurer"));
+        TitledPane conservation=new TitledPane("Transfert et archives — un compte coché à la fois",new FlowPane(8,8,transfert,archiver,restaurer));
+        conservation.setExpanded(false);
         VBox contenu = new VBox(12, resumeInscriptions, filtres, bandeauEtatListe, table, pagination, barre,
-                note);
+                note, conservation, suppressions);
         contenu.getStyleClass().add("colonne");
         setCenter(contenu);
         BorderPane.setMargin(contenu, new Insets(4, 0, 0, 0));
@@ -599,19 +613,99 @@ public class ComptesView extends BorderPane {
         });
     }
 
+    private void conserverSelection(String action) {
+        if(operationCompteEnCours)return;
+        List<String> emails=table.getItems().stream().filter(c->emailsCoches.contains(c.getEmail())).map(UtilisateurVM::getEmail).toList();
+        if(emails.size()!=1){Dialogue.info(fenetre(),"Un compte requis","Cochez exactement un compte visible sur cette page.");return;}
+        String email=emails.getFirst();
+        TextInputDialog saisie=new TextInputDialog();saisie.initOwner(fenetre());saisie.setTitle(action.equals("transfert")?"Transfert pédagogique intégral":"Archive du compte");saisie.setHeaderText(email);
+        saisie.setContentText(action.equals("transfert")?"E-mail du professeur destinataire actif :":"Motif obligatoire (5 à 1000 caractères) :");
+        Dialogue.appliquerTheme(saisie.getDialogPane(),fenetre());var reponse=saisie.showAndWait();if(reponse.isEmpty())return;
+        String valeur=reponse.get().strip();if(valeur.isEmpty())return;
+        var client=fr.ihm2026.reseau.Reseau.sessionAuthentification();
+        operationCompteEnCours=true;table.setDisable(true);actualiserBoutonsLot();
+        if(action.equals("transfert")) {
+            TaskRunner.run(()->client.conserverCompte(action,email,valeur,"",true),bilan->{
+                operationCompteEnCours=false;table.setDisable(false);actualiserBoutonsLot();
+                StringBuilder impact=new StringBuilder(email+" → "+valeur+"\n");
+                bilan.fields().forEachRemaining(champ->impact.append(champ.getKey()).append(" : ").append(champ.getValue().asInt()).append("\n"));
+                impact.append("\nTransfert intégral, sans fusion de parcours. Les copies non publiées passent au destinataire ; les notes publiées conservent leur correcteur. Les brouillons privés ne sont pas transférés. Le compte source reste actif.\nLes comptes et conflits seront revérifiés lors du transfert.");
+                if(Dialogue.confirmer(fenetre(),"Confirmer le transfert pédagogique ?",impact.toString(),"Transférer")) executerConservation(action,email,valeur,"");
+            },erreur->{operationCompteEnCours=false;table.setDisable(false);actualiserBoutonsLot();Dialogue.erreur(fenetre(),"Transfert impossible",messageErreur(erreur));});
+        }else {
+            operationCompteEnCours=false;table.setDisable(false);actualiserBoutonsLot();
+            String effet=action.equals("archiver")?"Le compte sera fermé et marqué comme archivé, avec date, auteur et motif. Les données restent conservées ; les apprenants ne sont pas automatiquement transférés.":"Le marquage d’archive sera retiré. Le compte restera inactif ; une réactivation distincte sera nécessaire.";
+            if(Dialogue.confirmer(fenetre(),"Confirmer : "+action,email+"\n"+effet+"\nMotif : "+valeur,"Confirmer"))executerConservation(action,email,"",valeur);
+        }
+    }
+    private void executerConservation(String action,String email,String destination,String motif) {
+        operationCompteEnCours=true;table.setDisable(true);actualiserBoutonsLot();
+        var client=fr.ihm2026.reseau.Reseau.sessionAuthentification();
+        TaskRunner.run(()->client.conserverCompte(action,email,destination,motif,false),resultat->{
+            operationCompteEnCours=false;table.setDisable(false);emailsCoches.clear();
+            Dialogue.info(fenetre(),"Opération confirmée",action.equals("transfert")?"Transfert pédagogique effectué vers "+destination:resultat.path("message").asText());chargerComptes();
+        },erreur->{operationCompteEnCours=false;table.setDisable(false);actualiserBoutonsLot();Dialogue.erreur(fenetre(),"Opération non confirmée",messageErreur(erreur)+"\nActualisez avant de réessayer.");chargerComptes();});
+    }
+
     private void supprimerSelection() {
         if (operationCompteEnCours) return;
         List<String> emails = table.getItems().stream()
                 .filter(compte -> emailsCoches.contains(compte.getEmail()))
                 .map(UtilisateurVM::getEmail).toList();
         if (emails.isEmpty()) return;
-        String texte = "Supprimer définitivement ces " + emails.size() + " compte(s) ?\n\n"
-                + String.join("\n", emails) + "\n\nCette action est irréversible : résultats, "
-                + "progressions, copies et contenus associés seront supprimés. La suppression "
-                + "d’un enseignant peut aussi supprimer ses parcours et les résultats d’autres apprenants. "
-                + "Les affectations et invitations créées par ces comptes seront supprimées. Le journal d’audit est conservé. "
-                + "Votre propre compte ne peut pas être supprimé.";
-        if (!Dialogue.confirmer(fenetre(), "Suppression définitive", texte, "Supprimer définitivement")) return;
+        operationCompteEnCours = true; table.setDisable(true); actualiserBoutonsLot();
+        var client=fr.ihm2026.reseau.Reseau.sessionAuthentification();
+        TaskRunner.run(() -> client.apercuSuppression(emails), impact -> {
+            operationCompteEnCours=false; table.setDisable(false); actualiserBoutonsLot();
+            StringBuilder details=new StringBuilder("État actuel, revérifié par le serveur lors de la suppression.\n");
+            boolean possible=true;
+            for(var ligne:impact) {
+                possible &= ligne.path("suppressionPossible").asBoolean();
+                details.append("\n").append(ligne.path("nom").asText()).append(" <").append(ligne.path("email").asText()).append(">\n");
+                for(String champ:List.of("copies","niveaux","progressions","affectations","parcours","reponses_exercices")) details.append(champ).append(" : ").append(ligne.path(champ).asLong()).append(" · ");
+                if(!ligne.path("archiveLe").isNull())details.append("\nARCHIVÉ le ").append(ligne.path("archiveLe").asText()).append(" — ").append(ligne.path("motifArchive").asText());
+                details.append("\nApprenants concernés (50 premiers maximum) :\n");
+                for(var personne:ligne.path("apprenantsAffectes"))details.append("• ").append(personne.asText()).append("\n");
+            }
+            javafx.scene.control.Alert choix=new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION);
+            choix.initOwner(fenetre());choix.setTitle("Impact des comptes cochés");
+            choix.setHeaderText(possible?"Aucun historique pédagogique détecté":"Suppression interdite : données pédagogiques à conserver");
+            javafx.scene.control.TextArea lectureImpact=new javafx.scene.control.TextArea(details.toString());
+            lectureImpact.setEditable(false);lectureImpact.setWrapText(true);lectureImpact.setPrefSize(680,380);
+            choix.getDialogPane().setContent(lectureImpact);
+            ButtonType archiver=new ButtonType("Désactiver et conserver les données",javafx.scene.control.ButtonBar.ButtonData.OTHER);
+            ButtonType supprimer=new ButtonType("Continuer vers la suppression",javafx.scene.control.ButtonBar.ButtonData.OTHER);
+            choix.getButtonTypes().setAll(ButtonType.CANCEL,archiver);
+            if(possible)choix.getButtonTypes().add(supprimer);
+            Dialogue.appliquerTheme(choix.getDialogPane(),fenetre());
+            var resultat=choix.showAndWait();
+            if(resultat.isEmpty() || resultat.get()==ButtonType.CANCEL)return;
+            if(resultat.get()==supprimer){confirmerSuppression(emails);return;}
+            if(!Dialogue.confirmer(fenetre(),"Désactiver ces comptes ?",String.join("\n",emails)
+                    +"\nL’accès sera fermé. Les copies, notes, cours et affectations seront conservés. Il ne s’agit pas d’un transfert vers un autre professeur.","Désactiver"))return;
+            operationCompteEnCours=true;table.setDisable(true);actualiserBoutonsLot();
+            TaskRunner.run(()->{
+                StringBuilder bilan=new StringBuilder();
+                for(String email:emails){try{client.definirCompteActif(email,false);bilan.append(email).append(" : désactivé\n");}
+                    catch(RuntimeException erreur){bilan.append(email).append(" : échec — ").append(erreur.getMessage()).append("\n");}}
+                return bilan.toString();
+            },bilan->{operationCompteEnCours=false;table.setDisable(false);Dialogue.info(fenetre(),"Résultat des désactivations",bilan);chargerComptes();},
+              erreur->{operationCompteEnCours=false;table.setDisable(false);Dialogue.erreur(fenetre(),"Désactivation non confirmée",messageErreur(erreur));chargerComptes();});
+        },erreur->{operationCompteEnCours=false;table.setDisable(false);actualiserBoutonsLot();Dialogue.erreur(fenetre(),"Impact indisponible — aucune suppression",messageErreur(erreur));});
+    }
+
+    private void confirmerSuppression(List<String> emails) {
+        TextInputDialog confirmation = new TextInputDialog();
+        confirmation.initOwner(fenetre());
+        confirmation.setTitle("Suppression définitive — comptes cochés uniquement");
+        confirmation.setHeaderText("Vérifiez les " + emails.size() + " compte(s) ciblé(s)");
+        confirmation.setContentText(String.join("\n", emails)
+                + "\n\nLe serveur refusera tout le lot si un compte est lié à un historique pédagogique."
+                + "\nPour confirmer cette action irréversible, saisissez SUPPRIMER :");
+        Dialogue.appliquerTheme(confirmation.getDialogPane(), fenetre());
+        confirmation.getDialogPane().lookupButton(ButtonType.OK).disableProperty().bind(
+                confirmation.getEditor().textProperty().isNotEqualTo("SUPPRIMER"));
+        if (confirmation.showAndWait().filter("SUPPRIMER"::equals).isEmpty()) return;
         operationCompteEnCours = true;
         table.setDisable(true);
         actualiserBoutonsLot();
@@ -704,52 +798,43 @@ public class ComptesView extends BorderPane {
         form.addRow(3, new Label("Rôle"), role);
         form.addRow(4, new Label("État"), actif);
 
-        javafx.scene.control.Dialog<ButtonTypeResultat> dialogue = new javafx.scene.control.Dialog<>();
-        dialogue.setTitle("Créer un compte");
-        dialogue.setHeaderText("Un seul rôle par compte (ALT du modèle AD1).");
-        dialogue.getDialogPane().setContent(form);
-        var boutonCreer = new javafx.scene.control.ButtonType("Créer",
-                javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
-        dialogue.getDialogPane().getButtonTypes().addAll(boutonCreer,
-                new javafx.scene.control.ButtonType("Annuler", javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE));
-        dialogue.setResultConverter(b -> b == boutonCreer ? new ButtonTypeResultat(nom.getText(),
-                email.getText(), motDePasse.getText().toCharArray(), role.getValue(),
-                actif.isSelected()) : null);
-
-        dialogue.initOwner(getScene().getWindow());
-        Dialogue.appliquerTheme(dialogue.getDialogPane(), getScene().getWindow());
-        dialogue.showAndWait().ifPresent(resultat -> {
-            if (resultat.nom() == null || resultat.nom().isBlank() || resultat.email() == null
-                    || resultat.email().isBlank()) {
-                java.util.Arrays.fill(resultat.motDePasse(), '\0');
-                Dialogue.erreur(getScene().getWindow(), "Champs incomplets",
-                        "Le nom et l'e-mail sont obligatoires pour créer un compte.");
-                return;
+        Label retour=new Label();retour.setWrapText(true);retour.setFocusTraversable(true);
+        nom.setAccessibleText("Nom et prénom du nouveau compte");email.setAccessibleText("Adresse e-mail du nouveau compte");
+        motDePasse.setAccessibleText("Mot de passe temporaire, au moins 12 caractères et au plus 72 octets UTF-8");
+        role.setAccessibleText("Rôle du nouveau compte");
+        javafx.scene.control.Dialog<ButtonType> dialogue=new javafx.scene.control.Dialog<>();
+        dialogue.setTitle("Créer un compte");dialogue.setHeaderText("Un seul rôle par compte. Aucun e-mail d’invitation n’est envoyé par cette création.");
+        dialogue.getDialogPane().setContent(new VBox(10,form,retour));
+        ButtonType boutonCreer=new ButtonType("Créer",javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
+        dialogue.getDialogPane().getButtonTypes().addAll(boutonCreer,ButtonType.CANCEL);
+        Button confirmer=Dialogue.bouton(dialogue.getDialogPane(),boutonCreer);
+        boolean[] envoi={false};
+        dialogue.setOnCloseRequest(e->{if(envoi[0])e.consume();});
+        confirmer.addEventFilter(javafx.event.ActionEvent.ACTION,e->{
+            e.consume();if(envoi[0])return;
+            String nomSaisi=nom.getText().strip(),emailSaisi=email.getText().strip();
+            if(nomSaisi.isEmpty()){retour.setText("Le nom est obligatoire.");nom.requestFocus();return;}
+            if(!emailSaisi.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")){retour.setText("Saisissez une adresse e-mail valide.");email.requestFocus();return;}
+            if(role.getValue()==null){retour.setText("Sélectionnez un rôle.");role.requestFocus();return;}
+            char[] secret=motDePasse.getText().toCharArray();
+            if(Character.codePointCount(secret,0,secret.length)<12
+                    ||java.nio.charset.StandardCharsets.UTF_8.encode(java.nio.CharBuffer.wrap(secret)).remaining()>72){
+                java.util.Arrays.fill(secret,'\0');retour.setText("Mot de passe : au moins 12 caractères et au plus 72 octets UTF-8.");motDePasse.requestFocus();return;
             }
-
-            if (resultat.role() == null) {
-                Dialogue.erreur(getScene().getWindow(), "Rôle manquant",
-                        "Sélectionnez un rôle pour créer le compte.");
-                java.util.Arrays.fill(resultat.motDePasse(), '\0');
-                return;
-            }
-            if (resultat.motDePasse().length < 12
-                    || new String(resultat.motDePasse()).getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
-                java.util.Arrays.fill(resultat.motDePasse(), '\0');
-                Dialogue.erreur(getScene().getWindow(), "Mot de passe invalide",
-                        "Le mot de passe doit contenir au moins 12 caractères et au plus 72 octets UTF-8.");
-                return;
-            }
-            try {
-                AdminApi.creerCompte(resultat.nom(), resultat.email(),
-                        resultat.motDePasse(), resultat.role(), resultat.actif());
-                chargerComptes();
-            } catch (IllegalArgumentException | IllegalStateException | UnsupportedOperationException
-                    | ClientAuthentificationHttps.ErreurAuthentification e) {
-                java.util.Arrays.fill(resultat.motDePasse(), '\0');
-                Dialogue.erreur(getScene().getWindow(), "Création impossible", e.getMessage());
-            }
+            Session.Role roleSaisi=role.getValue();boolean actifSaisi=actif.isSelected();
+            envoi[0]=true;form.setDisable(true);confirmer.setDisable(true);Dialogue.bouton(dialogue.getDialogPane(),ButtonType.CANCEL).setDisable(true);
+            retour.setText("Création du compte en cours…");
+            TaskRunner.run(()->AdminApi.creerCompte(nomSaisi,emailSaisi,secret,roleSaisi,actifSaisi),compte->{
+                java.util.Arrays.fill(secret,'\0');envoi[0]=false;motDePasse.clear();dialogue.close();chargerComptes();
+                Dialogue.info(fenetre(),"Compte créé",emailSaisi+" — "+roleSaisi+" — "+(actifSaisi?"actif":"inactif")+". Aucun e-mail envoyé ; utiliser l’action d’invitation si nécessaire.");
+            },erreur->{
+                java.util.Arrays.fill(secret,'\0');envoi[0]=false;form.setDisable(false);confirmer.setDisable(false);Dialogue.bouton(dialogue.getDialogPane(),ButtonType.CANCEL).setDisable(false);
+                retour.setText("Création non confirmée ; saisies conservées dans cette fenêtre. Si la réponse réseau a été perdue, vérifiez l’annuaire avant de réessayer. "+erreur.getMessage());
+                retour.requestFocus();
+            });
         });
+        dialogue.initOwner(fenetre());Dialogue.appliquerTheme(dialogue.getDialogPane(),fenetre());
+        try{dialogue.showAndWait();}finally{motDePasse.clear();}
     }
 
     private void creerInvitation() {
