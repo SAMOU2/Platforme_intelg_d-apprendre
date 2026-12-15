@@ -14,6 +14,11 @@ récupérée et revérifiée avant livraison ; version Maven **0.15.1**.
 La branche de session a intégré cette version en conservant la présentation existante.
 Ce rapport ne constitue pas une actualisation du PPTX précédent, qui garde sa propre référence.
 
+## Autre édition : version courte avec diagrammes
+
+Une [version synthétique de 15 pages avec les diagrammes v2](../rapport-synthetique/README.md)
+est disponible en DOCX et PDF. Le présent rapport complet de 28 pages reste inchangé.
+
 ## Contenu
 
 Rapport en français, environ **6 900 mots**, organisé en **28 pages logiques** : contexte,

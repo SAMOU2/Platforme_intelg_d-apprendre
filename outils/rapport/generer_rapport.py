@@ -141,7 +141,7 @@ def add_doc_table(doc, data):
     doc.add_paragraph().paragraph_format.space_after=Pt(1)
 
 
-def make_docx(pages):
+def make_docx(pages, *, out=OUT, figures=FIG, filename='Rapport-projet-main-277b7be.docx'):
     doc=Document();s=doc.sections[0]
     s.page_width=Cm(21);s.page_height=Cm(29.7)
     s.top_margin=Cm(1.8);s.bottom_margin=Cm(1.8);s.left_margin=Cm(1.9);s.right_margin=Cm(1.9)
@@ -175,13 +175,13 @@ def make_docx(pages):
         for t in page.get('paragraphs',[]):doc.add_paragraph(t)
         for sub in page.get('subsections',[]):doc.add_heading(sub['title'],2);doc.add_paragraph(sub['text'])
         if 'figure' in page:
-            doc.add_picture(str(FIG/page['figure']),width=Cm(17))
+            doc.add_picture(str(figures/page['figure']),width=Cm(17))
             doc.add_paragraph(page['caption'],style='Caption')
         if 'screens' in page:
             tab=doc.add_table(rows=1,cols=2)
             for j,f in enumerate(page['screens']):
                 p=tab.cell(0,j).paragraphs[0];p.alignment=WD_ALIGN_PARAGRAPH.CENTER
-                p.add_run().add_picture(str(FIG/'mobile'/f),height=Cm(12.2))
+                p.add_run().add_picture(str(figures/'mobile'/f),height=Cm(12.2))
             doc.add_paragraph(page['caption'],style='Caption')
         if 'table' in page:add_doc_table(doc,page['table'])
         for t in page.get('paragraphs_after',[]):doc.add_paragraph(t)
@@ -195,10 +195,10 @@ def make_docx(pages):
                 r=p.add_run(f'[{key}] {label} — {path}');r.font.size=Pt(8)
             p=doc.add_paragraph('Chemins de classes abrégés : sous src/main/java/fr/ihm2026/ ; ressources sous src/main/resources/fr/ihm2026/.');p.style='Caption'
         if page.get('sources'):doc.add_paragraph('Sources : '+', '.join('['+x+']' for x in page['sources']),style='Caption')
-    path=OUT/'Rapport-projet-main-277b7be.docx';doc.save(path);return path
+    path=out/filename;doc.save(path);return path
 
 
-def make_pdf(pages):
+def make_pdf(pages, *, out=OUT, figures=FIG, filename='Rapport-projet-main-277b7be.pdf'):
     pdfmetrics.registerFont(TTFont('DV',str(REG)));pdfmetrics.registerFont(TTFont('DVB',str(BOLD)))
     pdfmetrics.registerFontFamily('DV',normal='DV',bold='DVB',italic='DV',boldItalic='DVB')
     styles=getSampleStyleSheet()
@@ -221,13 +221,13 @@ def make_pdf(pages):
         for t in page.get('paragraphs',[]):flow.append(P(t))
         for sub in page.get('subsections',[]):flow.extend([P(sub['title'],'H2FR'),P(sub['text'])])
         if 'figure' in page:
-            im=Image.open(FIG/page['figure']);h=width*im.height/im.width
-            flow.extend([PDFImage(str(FIG/page['figure']),width=width,height=h),Spacer(1,6),P(page['caption'],'SmallFR')])
+            im=Image.open(figures/page['figure']);h=width*im.height/im.width
+            flow.extend([PDFImage(str(figures/page['figure']),width=width,height=h),Spacer(1,6),P(page['caption'],'SmallFR')])
         if 'screens' in page:
             row=[]
             for f in page['screens']:
-                im=Image.open(FIG/'mobile'/f);h=335;w=h*im.width/im.height
-                row.append(PDFImage(str(FIG/'mobile'/f),width=w,height=h))
+                im=Image.open(figures/'mobile'/f);h=335;w=h*im.width/im.height
+                row.append(PDFImage(str(figures/'mobile'/f),width=w,height=h))
             tab=Table([row],colWidths=[width/2]*2);tab.setStyle(TableStyle([('ALIGN',(0,0),(-1,-1),'CENTER'),('VALIGN',(0,0),(-1,-1),'TOP')]))
             flow.extend([tab,Spacer(1,8),P(page['caption'],'SmallFR')])
         if 'table' in page:
@@ -250,7 +250,7 @@ def make_pdf(pages):
         c.line(54,42,A4[0]-54,42)
         c.drawString(54,29,'Référence main : 277b7be  •  PDF de référence, pas une conversion Word')
         c.drawRightString(A4[0]-54,29,str(d.page))
-    path=OUT/'Rapport-projet-main-277b7be.pdf'
+    path=out/filename
     SimpleDocTemplate(str(path),pagesize=A4,leftMargin=54,rightMargin=54,topMargin=54,bottomMargin=54,title='Rapport du projet — main 277b7be',author='Équipe projet').build(flow,onFirstPage=footer,onLaterPages=footer)
     return path
 

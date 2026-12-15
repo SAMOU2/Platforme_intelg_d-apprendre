@@ -1,0 +1,209 @@
+[
+  {
+    "title":"Plateforme intelligente d’apprentissage de la programmation",
+    "tag":"RAPPORT SYNTHÉTIQUE · CONCEPTION ET RÉALISATION",
+    "intro":"Java · Python · C++\nVersion courte illustrée — 15 pages prévues",
+    "paragraphs":[
+      "Référence fonctionnelle : main 277b7be, application 0.15.1 et migrations PostgreSQL 01 à 25. Cette édition résume le rapport complet sans le remplacer et conserve le même périmètre logiciel.",
+      "La plateforme relie comptes, offres d’enseignants, cours, exercices, évaluations et progression. PC1 centralise les autorisations et les données ; JavaFX et le portail mobile donnent accès aux services selon le rôle. L’IA aide l’entraînement sans noter ni valider les niveaux.",
+      "Les huit diagrammes demandés proviennent du dossier docs/preuves/diagrammes-v2 : cas d’utilisation, deux vues de données/classes métier, états-transitions et quatre séquences. Ils sont reproduits sans modification ; leur périmètre historique est précisé lorsqu’il diffère de la version récente."
+    ],
+    "table":{"headers":["Pages","Lecture du rapport"],"rows":[["2–3","Problématique, fonctionnalités et architecture"],["4–7","Cas d’utilisation, structure métier et transitions"],["8–11","Séquences : inscription, connexion, test et IA"],["12–13","Évolutions récentes et interface mobile"],["14–15","Sécurité, validation, bilan et sources"]]},
+    "callout":"Les PNG v2 sont des schémas de conception, pas des captures d’exécution. Les deux captures mobiles sont des rendus Chromium sur données simulées.",
+    "sources":["S01","S02"]
+  },
+  {
+    "title":"1. Problématique et fonctionnalités essentielles",
+    "tag":"BESOIN ET RÔLES",
+    "paragraphs":[
+      "Le projet vise un parcours continu : choisir une formation, comprendre le cours, s’entraîner, soumettre une copie et consulter la décision de l’enseignant. L’objectif est d’accompagner sans confondre aide automatisée et évaluation pédagogique. Aucun gain chiffré de réussite scolaire n’est revendiqué.",
+      "L’activation d’un compte et l’admission aux cours sont séparées. Après activation et connexion, l’apprenant demande l’accès à une offre ; l’enseignant ou le bot de l’offre décide. Les droits réels sont vérifiés sur PC1, indépendamment du rôle configuré dans le lanceur."
+    ],
+    "table":{"headers":["Rôle","Principales fonctions actuelles"],"rows":[["Administrateur","Créer et filtrer les comptes ; accepter/refuser ; activer/désactiver ; archiver/restaurer ; transférer un enseignant ; consulter le journal."],["Enseignant","Publier son offre ; traiter les demandes ; créer les niveaux ; éditer et prévisualiser cours/exercices/tests ; corriger et publier les décisions."],["Apprenant","Choisir une offre ; suivre son parcours ; enregistrer ses réponses ; réviser ; passer/reprendre un test ; consulter ses copies et sa progression."],["Assistant et bots","IA : expliquer pendant l’entraînement. Bots à règles : trier les comptes ou accepter des demandes, sans noter les apprenants."]]},
+    "paragraphs_after":[
+      "Le parcours principal rassemble Cours, Exercices et Test dans un atelier de niveau. La bibliothèque libre de 54 exercices est distincte des activités des formations : elle propose de l’auto-révision sans note officielle ni déblocage.",
+      "L’administrateur n’affecte plus directement l’apprenant à un enseignant et ne publie pas les contenus de cet enseignant. Une validation humaine publiée, et non une réponse du modèle IA, commande la progression."
+    ],
+    "sources":["S01","S05","S08","S14"]
+  },
+  {
+    "title":"2. Architecture et choix techniques",
+    "tag":"SERVEUR CENTRAL ET CLIENTS",
+    "paragraphs":[
+      "PC1 héberge le service de salle/découverte, l’API HTTPS et l’accès PostgreSQL 16 dans Docker. PC2, PC3 et PC4 désignent des rôles clients JavaFX ; ils n’accèdent pas directement à la base. Le portail /mobile/ est servi par le même service HTTPS et utilise les mêmes API.",
+      "Java 25, JavaFX, Maven Wrapper, Jackson, Angus/Jakarta Mail et ZXing constituent les principaux outils applicatifs. SMTP et NVIDIA sont appelés depuis PC1, sans distribuer les secrets aux clients. pgvector est présent dans PostgreSQL, mais le runtime NVIDIA actuel sélectionne lexicalement des extraits embarqués."
+    ],
+    "figure":"docs/rapport/figures/architecture.png",
+    "caption":"Figure 1 — Architecture actuelle, reprise du rapport complet. Schéma explicatif ; pas une capture d’application.",
+    "paragraphs_after":[
+      "La centralisation facilite la cohérence des droits, des sauvegardes et des décisions. Elle crée aussi une dépendance : PC1 doit être accessible ; SMTP et l’assistance distante exigent leurs services externes. Un téléphone doit joindre PC1 avec un certificat reconnu."
+    ],
+    "sources":["S01","S07","S09","S10"]
+  },
+  {
+    "title":"3. Diagramme de cas d’utilisation",
+    "tag":"ACTEURS ET SERVICES",
+    "paragraphs":[
+      "Cette vue présente les trois acteurs humains et les services externes. L’apprenant apprend et soumet ; l’enseignant publie et corrige ; l’administrateur gère les accès et l’exploitation. L’authentification serveur conditionne les opérations."
+    ],
+    "figure":"docs/preuves/diagrammes-v2/01-cas-utilisation.png",
+    "caption":"Figure 2 — Diagramme d’origine : 01-cas-utilisation.png, dossier diagrammes-v2, reproduit sans modification.",
+    "subsections":[
+      {"title":"Précision pour la version actuelle","text":"Le libellé historique « Gérer comptes, PIN et affectations » ne signifie plus que l’administrateur affecte les apprenants : l’accès aux cours passe désormais par une demande acceptée à l’offre. Le portail mobile, la révision libre, l’archivage et la sauvegarde ne sont pas détaillés dans cette vue ancienne."}
+    ],
+    "sources":["S01","S05","D01"]
+  },
+  {
+    "title":"4. Structure métier — identité et comptes",
+    "tag":"MODÈLE DE CLASSES / DONNÉES · VUE 1",
+    "paragraphs":[
+      "Le dossier v2 fournit un modèle de données avec entités, attributs et liens : il sert ici de vue structurelle des classes métier persistées. Ce n’est pas un diagramme exhaustif des classes Java avec méthodes, héritages et interfaces."
+    ],
+    "figure":"docs/preuves/diagrammes-v2/02-donnees-identite.png",
+    "caption":"Figure 3 — Modèle d’identité d’origine : 02-donnees-identite.png. Les PK/FK décrivent la persistance relationnelle, non des signatures Java.",
+    "paragraphs_after":[
+      "L’utilisateur est relié aux sessions, aux codes de connexion et aux appareils de confiance. Les enregistrements de limitation et d’audit complètent la gestion des accès. Session active, preuve e-mail et confiance de 48 heures sont des objets distincts.",
+      "La vue s’arrête aux migrations indiquées dans son en-tête. Les tables de récupération du mot de passe et les attributs d’archivage ajoutés plus tard ne sont pas représentés. L’archivage conserve les données et laisse le compte inactif ; restaurer n’équivaut pas à réactiver."
+    ],
+    "sources":["S04","S06","S07","D01"]
+  },
+  {
+    "title":"5. Structure métier — pédagogie et progression",
+    "tag":"MODÈLE DE CLASSES / DONNÉES · VUE 2",
+    "paragraphs":[
+      "Le second modèle relie langage, parcours, niveau, contenus, test, copie et progression. Un parcours contient des niveaux ; les copies conservent le sujet et le seuil utilisés. La décision publiée par l’enseignant permet d’actualiser la progression."
+    ],
+    "figure":"docs/preuves/diagrammes-v2/03-donnees-pedagogie.png",
+    "caption":"Figure 4 — Modèle pédagogique d’origine : 03-donnees-pedagogie.png, reproduit sans modification.",
+    "paragraphs_after":[
+      "Compléments de la version 0.15.1 : offres et demandes d’inscription, brouillons privés de contenus et d’offres, révisions de publication, réponses privées d’entraînement, archives de niveaux, points de lecture et catégories/thèmes d’exercices.",
+      "Les migrations 16 puis 18 à 25 précisent ces évolutions. Les tables SQL font autorité ; cette image historique ne doit pas être présentée comme un modèle complet de la base récente."
+    ],
+    "sources":["S07","S11","S14","D01"]
+  },
+  {
+    "title":"6. Diagramme d’états-transitions",
+    "tag":"CYCLES DE VIE",
+    "paragraphs":[
+      "Les transitions différencient compte, copie, contenu et session. Une demande de compte acceptée reste inactive avant activation ; une copie soumise ne devient corrigée qu’à la publication humaine. Un brouillon pédagogique reste invisible aux apprenants."
+    ],
+    "figure":"docs/preuves/diagrammes-v2/04-etats-transitions.png",
+    "caption":"Figure 5 — États-transitions d’origine : 04-etats-transitions.png. Vue de conception, pas journal d’une exécution.",
+    "paragraphs_after":[
+      "La version récente complète ces cycles par l’archivage/restauration des comptes et des niveaux. Une sauvegarde de réponses est une opération interne à EN_COURS ; elle ne transmet pas la copie à l’enseignant. L’horloge est indicative et ne provoque pas de soumission automatique.",
+      "Le compte, le jeton de session et le périphérique de confiance ne partagent pas la même durée de vie. La révocation d’un accès et la conservation de son historique sont également des décisions distinctes."
+    ],
+    "sources":["S04","S06","S07","S14","D01"]
+  },
+  {
+    "title":"7. Séquence — inscription et activation",
+    "tag":"DU COMPTE DEMANDÉ AU COMPTE ACTIF",
+    "paragraphs":[
+      "Le client transmet une demande ; PC1 contrôle et stocke le dossier. Après acceptation humaine ou bot autorisé, le PIN est envoyé par SMTP. L’activation est confirmée côté serveur après validation de ce PIN."
+    ],
+    "figure":"docs/preuves/diagrammes-v2/05-sequence-inscription-activation.png",
+    "caption":"Figure 6 — Séquence d’origine : 05-sequence-inscription-activation.png.",
+    "paragraphs_after":[
+      "Le bot de tri est un moteur de règles explicables : aucune pré-acceptation automatique d’un rôle enseignant. L’activation du compte ne remplace pas l’admission dans une offre de formation.",
+      "Cette séquence concerne l’inscription de compte, disponible sur desktop. Le portail mobile récent ne propose plus de création de compte, mais conserve l’activation par PIN des comptes existants. Un envoi SMTP accepté et une réception effective sont deux observations différentes."
+    ],
+    "sources":["S04","S05","S09","D01"]
+  },
+  {
+    "title":"8. Séquence — connexion et poste de confiance",
+    "tag":"IDENTITÉ ET SESSION",
+    "paragraphs":[
+      "Le mot de passe est vérifié par PC1. Une connexion complète demande ensuite le code reçu par e-mail ; un périphérique déjà reconnu pendant 48 heures peut éviter ce nouvel OTP, mais pas la saisie du mot de passe."
+    ],
+    "figure":"docs/preuves/diagrammes-v2/06-sequence-connexion-confiance.png",
+    "caption":"Figure 7 — Séquence d’origine : 06-sequence-connexion-confiance.png.",
+    "paragraphs_after":[
+      "La session et le jeton de confiance sont distincts. Déconnexion et oubli de l’appareil n’ont donc pas la même conséquence. Les contrôles de rôle, d’état actif et d’expiration restent exécutés sur PC1.",
+      "Sur mobile, le jeton de session reste en mémoire. Le jeton de confiance utilise un cookie Secure, HttpOnly, SameSite=Strict limité à 48 heures. La couleur personnalisée peut être stockée localement, mais jamais comme substitut d’un mot de passe ou d’une session."
+    ],
+    "sources":["S04","S06","S09","D01"]
+  },
+  {
+    "title":"9. Séquence — test et correction humaine",
+    "tag":"DE LA COPIE À LA PROGRESSION",
+    "paragraphs":[
+      "PC1 vérifie l’accès et la progression avant de commencer une tentative. L’apprenant soumet sa copie ; l’enseignant prépare puis publie note, commentaire et décision. Le niveau suivant se débloque après validation autorisée."
+    ],
+    "figure":"docs/preuves/diagrammes-v2/07-sequence-test-correction.png",
+    "caption":"Figure 8 — Séquence d’origine : 07-sequence-test-correction.png.",
+    "paragraphs_after":[
+      "La version récente intercale un pré-écran sans création automatique de tentative et des sauvegardes/reprises de réponses. Les clients à jour transmettent une révision pour refuser les écritures concurrentes obsolètes.",
+      "La copie conserve son sujet photographié ; une publication ultérieure du cours ou du test ne réécrit pas son histoire. L’IA est refusée pendant une copie ouverte ; elle ne produit ni note ni décision pédagogique."
+    ],
+    "sources":["S11","S12","S14","D01"]
+  },
+  {
+    "title":"10. Séquence — assistance IA à l’entraînement",
+    "tag":"CONTEXTE, CORPUS ET GARDE-FOUS",
+    "paragraphs":[
+      "La question et le code éventuel passent par PC1. Après contrôles de session, de tentative et de quota, le service joint des extraits au fournisseur NVIDIA et vérifie la réponse structurée avant affichage. La clé reste sur le serveur."
+    ],
+    "figure":"docs/preuves/diagrammes-v2/10-sequence-ia-entrainement.png",
+    "caption":"Figure 9 — Séquence d’origine : 10-sequence-ia-entrainement.png.",
+    "paragraphs_after":[
+      "Le runtime actuel classe lexicalement jusqu’à quatre extraits du corpus embarqué et peut utiliser trois échanges récents. Les cours personnalisés en PostgreSQL n’alimentent pas automatiquement cet assistant. Les salutations simples peuvent être traitées localement.",
+      "Les citations doivent correspondre aux extraits transmis ; cela ne garantit pas toute la justesse pédagogique. Les garde-fous cherchent à refuser les solutions complètes, les notes et la validation de niveau. Le texte libre ne doit contenir aucune donnée privée."
+    ],
+    "sources":["S06","S10","S14","D01"]
+  },
+  {
+    "title":"11. Fonctionnalités récentes à retenir",
+    "tag":"COMPLÉMENTS AUX DIAGRAMMES HISTORIQUES",
+    "paragraphs":[
+      "Les figures v2 expliquent les mécanismes fondamentaux, mais ne suffisent pas à décrire le produit récent. Les fonctions suivantes complètent le périmètre sans modifier le principe de correction humaine."
+    ],
+    "table":{"headers":["Domaine","Apports de la version étudiée"],"rows":[["Contenus et offres","Éditeurs structurés, prévisualisation, brouillons privés, publication versionnée ; modification et archivage/restauration des niveaux."],["Travail de l’apprenant","Réponses privées d’exercices enregistrées sur PC1, autosauvegarde et reprise des copies ; bilan et points de lecture."],["Catalogue d’exercices","Recherche et filtres dans les formations inscrites ; confidentialité des contenus verrouillés."],["Révision libre","54 exercices : 18 par langage, répartis en QCM, pratique et théorie. Les 18 QCM ont quatre choix et deux bonnes réponses."],["Administration","Archivage/restauration, transfert d’enseignant, journal paginé ; protection des suppressions sensibles."],["Interface","Lecture et édition agrandies, question par question, clavier et mouvement réduit ; décor sans accès aux valeurs des secrets."]]},
+    "paragraphs_after":[
+      "Les QCM de révision à réponses multiples ne changent pas le format des tests notés, qui restent à choix unique pour leurs questions QCM. La révision ne publie aucune note et ne fait pas progresser le parcours.",
+      "La sauvegarde durable concerne les activités reliées au serveur. Les brouillons de révision libre restent en mémoire dans leur vue. Le code saisi n’est pas exécuté par ce parcours connecté."
+    ],
+    "sources":["S07","S08","S12","S14"]
+  },
+  {
+    "title":"12. Portail mobile et illustrations d’interface",
+    "tag":"EXTENSION RESPONSIVE",
+    "paragraphs":[
+      "Le QR desktop est réservé à l’écran apprenant dans 277b7be. Il contient une adresse, jamais une session. Le portail permet aux apprenants de consulter cours et offres, enregistrer exercices et tests, reprendre et consulter leurs copies. Les fonctions mobiles enseignant/administrateur restent limitées ; l’édition avancée, la correction et l’IA restent sur desktop."
+    ],
+    "screens":["docs/rapport/figures/mobile/connexion-extrait.png","docs/rapport/figures/mobile/tableau-de-bord-extrait.png"],
+    "caption":"Figures 10–11 — Vrais rendus Chromium sur API et compte synthétiques : connexion (extrait y=400–1244) et accueil (y=0–844), largeur 390 px. Ce ne sont pas des captures du PC1 réel.",
+    "paragraphs_after":[
+      "Un certificat reconnu et un accès réseau à PC1 sont nécessaires. Les captures réutilisent les preuves du rapport complet ; aucun nouvel essai de téléphone physique, SMTP ou serveur réel n’est revendiqué."
+    ],
+    "sources":["S02","S09","S17"]
+  },
+  {
+    "title":"13. Sécurité, déploiement et validation",
+    "tag":"GARANTIES ET PREUVES IDENTIFIÉES",
+    "paragraphs":[
+      "Les contrôles d’accès reposent sur les sessions et la propriété des objets côté serveur, avec HTTPS et mots de passe hachés. Les secrets SMTP, base et NVIDIA ne sont pas distribués aux clients. Les versions et révisions réduisent les écrasements concurrents ; les clients anciens doivent être mis à jour.",
+      "Le déploiement exige sauvegarde, migrations jusqu’à 25 et redémarrage coordonné. Les MSI de classe doivent être liés à l’autorité publique PC1 vérifiée ; les MSI de CI à CA éphémère ne sont pas distribuables sur l’installation réelle."
+    ],
+    "table":{"headers":["Preuve déjà consignée","Résultat et portée"],"rows":[["Python local","198 tests réussis ; contrats structurels, pas une recette JavaFX."],["JavaScript local","23 tests réussis sur la logique du portail."],["Chromium local","1 scénario multi-rôles réussi sur fixtures ; source des captures."],["CI Java/PostgreSQL","266 recensés, 261 exécutés, 5 ignorés, 0 échec/erreur ; run 49187266415 sur 78d3e9b, inclus dans main."],["CI Windows","Workflow 49187266343 réussi ; pas une recette du poste PC1 de l’utilisateur."]]},
+    "paragraphs_after":[
+      "Ces résultats sont repris du dossier de preuves du rapport complet, pas annoncés comme une nouvelle exécution pour cette mise en forme. Aucun rendu Microsoft Word/LibreOffice n’est disponible ici ; le PDF compagnon est composé et contrôlé séparément.",
+      "L’audit UI/UX conserve 8 constats corrigés côté code, 60 partiels et 1 ouvert. NVDA, appareils physiques, restauration de sauvegarde et pertes réseau métier demandent une recette humaine dédiée."
+    ],
+    "sources":["S03","S07","S13","S15","S16","S17","S18"]
+  },
+  {
+    "title":"14. Bilan, limites et références",
+    "tag":"CONCLUSION",
+    "paragraphs":[
+      "La plateforme relie accès, publication pédagogique, travail sauvegardé et décisions humaines dans un environnement centralisé. L’IA reste une aide ; ni une révision réussie, ni une sauvegarde, ni une réponse du modèle ne remplacent la publication de l’enseignant.",
+      "Les priorités sont la recette réelle multi-postes/téléphone, la restauration des sauvegardes, l’accessibilité et l’évaluation pédagogique de l’IA. Le raccordement des cours enseignants au corpus reste un chantier. Ce rapport ne revendique ni conformité globale, ni performance mesurée, ni validation d’examen à enjeu."
+    ],
+    "subsections":[
+      {"title":"Références principales","text":"[S01–S02] README.md, pom.xml et code à la référence main 277b7be.\n[D01] docs/sources-v2/diagrammes-du-projet-v2.md et docs/preuves/diagrammes-v2/*.png : référentiel v2 historique, images reproduites sans modification.\n[S04–S07, S11, S14] Services HTTPS, dépôts PostgreSQL, classes d’interface et migrations 01–25.\n[S08–S10] docs/revision-rapide.md, docs/portail-mobile.md, docs/assistant-conversation.md et docs/ia/nvidia-nemotron.md.\n[S03, S12–S13] Matrice d’audit, suivi UI/UX, preuves de validation et protocole de recette humaine.\n[S17–S18] docs/rapport/preuves/ et docs/installateurs-windows.md."},
+      {"title":"Exécutions CI citées","text":"[S15] github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/49187266415\n[S16] github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/49187266343"},
+      {"title":"Registre des illustrations","text":"Figure 1 : architecture du rapport complet. Figures 2–9 : huit PNG originaux de diagrammes-v2 (cas d’utilisation, deux modèles de données, transitions, quatre séquences). Figures 10–11 : extraits Chromium déjà documentés, sur données simulées. Les modèles de données sont des vues structurelles métier, pas une extraction des classes Java."}
+    ],
+    "callout":"Bilan : une progression structurée, une assistance encadrée et une décision pédagogique qui reste humaine.",
+    "sources":[]
+  }
+]

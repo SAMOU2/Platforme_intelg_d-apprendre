@@ -8,6 +8,10 @@ mobile. Il comprend 28 pages logiques et 8 illustrations, dont 4 captures Chromi
 synthétiques. Les documents historiques ci-dessous conservent leur périmètre d’origine ; ne pas
 les considérer comme une description exhaustive des fonctions ajoutées depuis.
 
+Une [édition synthétique de 15 pages](rapport-synthetique/README.md) est également disponible,
+avec les diagrammes de cas d’utilisation, de structure métier/données, d’états-transitions et
+de séquence du dossier `preuves/diagrammes-v2`, accompagnés des précisions sur leur portée historique.
+
 ## Documents historiques de conception
 
 Référence logicielle : application **0.15.1**, migrations PostgreSQL 01 à 16.

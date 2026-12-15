@@ -1,0 +1,28 @@
+{
+  "reference_main": "277b7bea0cd2cf3e9145555e2e83023dfa5404ed",
+  "version": "0.15.1",
+  "pages_logiques_docx": 15,
+  "pages_pdf_verifiees": 15,
+  "rapport_initial_pages": 28,
+  "sauts_page_docx": 14,
+  "illustrations_docx": 11,
+  "diagrammes_v2_incorpores_sans_modification": {
+    "docs/preuves/diagrammes-v2/01-cas-utilisation.png": "0c9fbecf4dd798c3ac1a0bfd1cf27c5d404c3adbb8d945905b4cf2cad3695083",
+    "docs/preuves/diagrammes-v2/02-donnees-identite.png": "8596c3cec57f1896c38bdde6eef4a363daa8935f1943b0c7952807b358b07a3e",
+    "docs/preuves/diagrammes-v2/03-donnees-pedagogie.png": "dab75e1b6ada41f99412cf35586de43bfa274a8e2e8d6fef1d1b6126211f6c7e",
+    "docs/preuves/diagrammes-v2/04-etats-transitions.png": "2840b41441ceea7362a3c0d0ee3c52e08817dd0621c002dba986d7e835369321",
+    "docs/preuves/diagrammes-v2/05-sequence-inscription-activation.png": "d0e6adc9d0aa38bc87d5309f2aa1e8726696b614cd41e8db22b9a12da4df44e0",
+    "docs/preuves/diagrammes-v2/06-sequence-connexion-confiance.png": "4ff6ef64afb8eb7d2eebabd0c09c1e1cbb186521ab5feeb3b629f3b6bd07f796",
+    "docs/preuves/diagrammes-v2/07-sequence-test-correction.png": "6c01be842a199f0d497dee2807cfb1ee3d47a2635680a0f1ce015db860fb7b7f",
+    "docs/preuves/diagrammes-v2/10-sequence-ia-entrainement.png": "34528d9a978cba5c25b18721037b42d094bbac920d67e6267a3c942cf2c68249"
+  },
+  "autres_illustrations": {
+    "architecture": 1,
+    "captures_chromium_deja_existantes_sur_fixtures": 2
+  },
+  "modeles_structurels": "Les PNG 02 et 03 sont des modèles de données/classes métier, pas une extraction des classes Java.",
+  "mots_pdf_hors_textes_des_images": 2782,
+  "rendu_word_ou_libreoffice": false,
+  "nouvelle_execution_tests_application": false,
+  "rapport_complet_conserve": true
+}
