@@ -1,0 +1,148 @@
+TAP version 13
+# Subtest: le QR de rôle ne crée pas de session
+ok 1 - le QR de rôle ne crée pas de session
+  ---
+  duration_ms: 5.502026
+  type: 'test'
+  ...
+# Subtest: un compte du mauvais rôle est révoqué, pas ouvert
+ok 2 - un compte du mauvais rôle est révoqué, pas ouvert
+  ---
+  duration_ms: 1.503403
+  type: 'test'
+  ...
+# Subtest: requêtes pédagogiques de même origine avec Bearer et sans cookie
+ok 3 - requêtes pédagogiques de même origine avec Bearer et sans cookie
+  ---
+  duration_ms: 1.044849
+  type: 'test'
+  ...
+# Subtest: conflit desktop/mobile : réponse saisie conservée, jamais marquée sauvée
+ok 4 - conflit desktop/mobile : réponse saisie conservée, jamais marquée sauvée
+  ---
+  duration_ms: 1.923482
+  type: 'test'
+  ...
+# Subtest: déconnexion : révocation du vrai jeton et nettoyage mémoire
+ok 5 - déconnexion : révocation du vrai jeton et nettoyage mémoire
+  ---
+  duration_ms: 1.259298
+  type: 'test'
+  ...
+# Subtest: les contenus non fiables sont du texte, pas du HTML
+ok 6 - les contenus non fiables sont du texte, pas du HTML
+  ---
+  duration_ms: 0.840837
+  type: 'test'
+  ...
+# Subtest: réponse réseau tardive après déconnexion ne réaffiche pas les données
+ok 7 - réponse réseau tardive après déconnexion ne réaffiche pas les données
+  ---
+  duration_ms: 1.160382
+  type: 'test'
+  ...
+# Subtest: connexion : mot de passe effacé, pas de session avant code e-mail
+ok 8 - connexion : mot de passe effacé, pas de session avant code e-mail
+  ---
+  duration_ms: 1.096433
+  type: 'test'
+  ...
+# Subtest: sauvegarde confirmée : version PC1 réutilisée à la sauvegarde suivante
+ok 9 - sauvegarde confirmée : version PC1 réutilisée à la sauvegarde suivante
+  ---
+  duration_ms: 1.897179
+  type: 'test'
+  ...
+# Subtest: accueil apprenant : compteurs calculés depuis les bilans, pas des valeurs décoratives
+ok 10 - accueil apprenant : compteurs calculés depuis les bilans, pas des valeurs décoratives
+  ---
+  duration_ms: 2.712169
+  type: 'test'
+  ...
+# Subtest: navigation annulée avec réponse non sauvée : conserve la vue et l’onglet
+ok 11 - navigation annulée avec réponse non sauvée : conserve la vue et l’onglet
+  ---
+  duration_ms: 1.091621
+  type: 'test'
+  ...
+# Subtest: échec de chargement : état d’erreur accessible, aucune progression inventée
+ok 12 - échec de chargement : état d’erreur accessible, aucune progression inventée
+  ---
+  duration_ms: 0.980916
+  type: 'test'
+  ...
+# Subtest: mot de passe nouveau : confirmation, longueur et limite UTF-8
+ok 13 - mot de passe nouveau : confirmation, longueur et limite UTF-8
+  ---
+  duration_ms: 1.534447
+  type: 'test'
+  ...
+# Subtest: confiance explicite : cookie même origine, aucun jeton dans le corps et oubli serveur
+ok 14 - confiance explicite : cookie même origine, aucun jeton dans le corps et oubli serveur
+  ---
+  duration_ms: 2.401054
+  type: 'test'
+  ...
+# Subtest: récupération de compte : réponse neutre, étape code, aucun accès automatique
+ok 15 - récupération de compte : réponse neutre, étape code, aucun accès automatique
+  ---
+  duration_ms: 1.051913
+  type: 'test'
+  ...
+# Subtest: consulter les consignes ne démarre aucune tentative
+ok 16 - consulter les consignes ne démarre aucune tentative
+  ---
+  duration_ms: 1.134972
+  type: 'test'
+  ...
+# Subtest: durée expirée : avertissement seulement et questions manquantes numérotées
+ok 17 - durée expirée : avertissement seulement et questions manquantes numérotées
+  ---
+  duration_ms: 0.859932
+  type: 'test'
+  ...
+# Subtest: évaluation incomplète : pas de soumission, retour à la première question vide
+ok 18 - évaluation incomplète : pas de soumission, retour à la première question vide
+  ---
+  duration_ms: 1.710505
+  type: 'test'
+  ...
+# Subtest: sans consentement : confiance désactivée et échec oubli signalé sans confirmation trompeuse
+ok 19 - sans consentement : confiance désactivée et échec oubli signalé sans confirmation trompeuse
+  ---
+  duration_ms: 1.008342
+  type: 'test'
+  ...
+# Subtest: squelette pendant le chargement, puis contenu réel sans délai artificiel
+ok 20 - squelette pendant le chargement, puis contenu réel sans délai artificiel
+  ---
+  duration_ms: 1.132972
+  type: 'test'
+  ...
+# Subtest: échec : masque le squelette sans détruire le brouillon précédent
+ok 21 - échec : masque le squelette sans détruire le brouillon précédent
+  ---
+  duration_ms: 0.839329
+  type: 'test'
+  ...
+# Subtest: chargements concurrents et déconnexion : un résultat tardif ne retire pas le squelette courant
+ok 22 - chargements concurrents et déconnexion : un résultat tardif ne retire pas le squelette courant
+  ---
+  duration_ms: 1.052809
+  type: 'test'
+  ...
+# Subtest: personnalisation : hexadécimal strict uniquement et stockage facultatif
+ok 23 - personnalisation : hexadécimal strict uniquement et stockage facultatif
+  ---
+  duration_ms: 1.4828
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 123.918495

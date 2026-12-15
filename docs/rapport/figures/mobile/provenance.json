@@ -1,0 +1,70 @@
+{
+  "source": "outils/tests/mobile/recette-navigateur.cjs",
+  "source_sha256": "3d781dd213fb194a30b1170331661c5940da47030b43e873c73637b7fd3a8aa9",
+  "reference_main": "277b7bea0cd2cf3e9145555e2e83023dfa5404ed",
+  "moteur": "Chromium headless via Playwright",
+  "largeur_viewport": 390,
+  "api": "Routes interceptées et réponses synthétiques ; aucun PC1 réel.",
+  "captures": [
+    {
+      "original": "connexion.png",
+      "dimensions": [
+        390,
+        1362
+      ],
+      "extrait": "connexion-extrait.png",
+      "rectangle_extrait": [
+        0,
+        400,
+        390,
+        1244
+      ],
+      "sha256_original": "945b85422b299384a53d18852d4334e708dc828f111280d260113f1ff38981ef"
+    },
+    {
+      "original": "tableau-de-bord.png",
+      "dimensions": [
+        390,
+        1664
+      ],
+      "extrait": "tableau-de-bord-extrait.png",
+      "rectangle_extrait": [
+        0,
+        0,
+        390,
+        844
+      ],
+      "sha256_original": "264a5bd9e2080b5461687475a1fef6de80f5c7acefdc7b7ce0fcae99673e8013"
+    },
+    {
+      "original": "preparation-test.png",
+      "dimensions": [
+        390,
+        944
+      ],
+      "extrait": "preparation-test-extrait.png",
+      "rectangle_extrait": [
+        0,
+        0,
+        390,
+        844
+      ],
+      "sha256_original": "806c2e182733c45fc633b636139c2acac03c2f771f20af2095a14b069f6b6ce2"
+    },
+    {
+      "original": "evaluation.png",
+      "dimensions": [
+        390,
+        1513
+      ],
+      "extrait": "evaluation-extrait.png",
+      "rectangle_extrait": [
+        0,
+        0,
+        390,
+        844
+      ],
+      "sha256_original": "8c86778a6a7b3598909f876e490f8128f77819e210afb87977f63d7eef7d7730"
+    }
+  ]
+}

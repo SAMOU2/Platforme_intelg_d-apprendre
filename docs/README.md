@@ -1,5 +1,15 @@
 # Livrables de conception
 
+## Rapport actualisé de la version récente
+
+Le [rapport Word et son PDF de référence](rapport/README.md) décrivent **main `277b7be`**, version
+0.15.1, migrations **01 à 25**, avec sauvegardes, éditeurs structurés, révision rapide et portail
+mobile. Il comprend 28 pages logiques et 8 illustrations, dont 4 captures Chromium sur données
+synthétiques. Les documents historiques ci-dessous conservent leur périmètre d’origine ; ne pas
+les considérer comme une description exhaustive des fonctions ajoutées depuis.
+
+## Documents historiques de conception
+
 Référence logicielle : application **0.15.1**, migrations PostgreSQL 01 à 16.
 
 | Fichier | Version | Contenu |

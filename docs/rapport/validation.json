@@ -1,0 +1,28 @@
+{
+  "reference_main": "277b7bea0cd2cf3e9145555e2e83023dfa5404ed",
+  "version": "0.15.1",
+  "pages_logiques_docx": 28,
+  "pages_pdf_verifiees": 28,
+  "sauts_page_docx": 27,
+  "illustrations_incorporees": 8,
+  "captures_chromium": 4,
+  "donnees_captures": "Synthétiques, API interceptées ; pas de PC1 réel.",
+  "mots_pdf_approx": 6914,
+  "rendu_word_ou_libreoffice": false,
+  "tests_locaux": {
+    "python_reussis": 198,
+    "node_reussis": 23,
+    "scenario_chromium_reussi": 1
+  },
+  "ci_reference": "78d3e9b6416815d3a083169d2fde784bc80b775f",
+  "ci_java": {
+    "run": 49187266415,
+    "tests_recenses": 266,
+    "executes": 261,
+    "ignores": 5,
+    "echecs": 0,
+    "erreurs": 0
+  },
+  "polices_docx": "Arial",
+  "polices_pdf": "DejaVu Sans"
+}

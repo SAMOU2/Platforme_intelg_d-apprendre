@@ -1,0 +1,162 @@
+{
+  "java": {
+    "headSha": "78d3e9b6416815d3a083169d2fde784bc80b775f",
+    "url": "https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/49187266415",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "verifier",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "conclusion": "success"
+          },
+          {
+            "name": "Initialize containers",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/setup-java@v5",
+            "conclusion": "success"
+          },
+          {
+            "name": "Migrer la base de test jetable",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vérifier les contrats structurels Python",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "conclusion": "success"
+          },
+          {
+            "name": "Tester le portail mobile sans dépendances externes",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vérifier les écrans mobiles dans Chromium (données synthétiques)",
+            "conclusion": "success"
+          },
+          {
+            "name": "Tester les envois et la recuperation en base",
+            "conclusion": "success"
+          },
+          {
+            "name": "Resumer les resultats verifies",
+            "conclusion": "success"
+          },
+          {
+            "name": "Conserver les preuves de test",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/setup-java@v5",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "conclusion": "success"
+          },
+          {
+            "name": "Stop containers",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ]
+  },
+  "windows": {
+    "headSha": "78d3e9b6416815d3a083169d2fde784bc80b775f",
+    "url": "https://github.com/SAMOU2/Platforme_intelg_d-apprendre/actions/runs/49187266343",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "construire-et-verifier",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/setup-java@v5",
+            "conclusion": "success"
+          },
+          {
+            "name": "Tester la navigation dans une scène JavaFX Windows",
+            "conclusion": "success"
+          },
+          {
+            "name": "Conserver les diagnostics Windows",
+            "conclusion": "success"
+          },
+          {
+            "name": "Préparer le certificat public",
+            "conclusion": "success"
+          },
+          {
+            "name": "Refuser un cache WiX corrompu",
+            "conclusion": "success"
+          },
+          {
+            "name": "Construire les trois MSI",
+            "conclusion": "success"
+          },
+          {
+            "name": "Installer, inspecter et désinstaller les trois postes",
+            "conclusion": "success"
+          },
+          {
+            "name": "Publier les MSI liés à PC1",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Conserver les MSI de recette — CA jetable",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Résumer les tests JavaFX",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/setup-java@v5",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ]
+  },
+  "annotations_java": [
+    "SUITE CIBLE {'{http://www.w3.org/2001/XMLSchema-instance}noNamespaceSchemaLocation': 'https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd', 'version': '3.0', 'name': 'fr.ihm2026.api.persistence.GestionComptesIntegrationTest', 'time': '9.35', 'tests': '6', 'errors': '0', 'skipped': '0', 'failures': '0'}",
+    "SUITE CIBLE {'{http://www.w3.org/2001/XMLSchema-instance}noNamespaceSchemaLocation': 'https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd', 'version': '3.0', 'name': 'fr.ihm2026.api.persistence.PostgresPedagogieRepositoryIntegrationTest', 'time': '1.663', 'tests': '2', 'errors': '0', 'skipped': '0', 'failures': '0'}",
+    "SUITE CIBLE {'{http://www.w3.org/2001/XMLSchema-instance}noNamespaceSchemaLocation': 'https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd', 'version': '3.0', 'name': 'fr.ihm2026.api.persistence.PostgresCompteRepositoryIntegrationTest', 'time': '10.363', 'tests': '7', 'errors': '0', 'skipped': '0', 'failures': '0'}",
+    "TOTAL SUREFIRE {'tests': 266, 'failures': 0, 'errors': 0, 'skipped': 5}"
+  ]
+}
